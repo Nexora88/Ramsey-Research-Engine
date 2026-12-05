@@ -59,7 +59,7 @@ def main() -> None:
     solve_sat = sub.add_parser("solve-sat")
     solve_sat.add_argument("--vertices", type=int, required=True)
     solve_sat.add_argument("--output-dir", default="rre-solver-runs")
-    solve_sat.add_argument("--timeout-seconds", type=int, default=0)
+    solve_sat.add_argument("--conflict-budget", type=int, default=0)
     solve_sat.add_argument("--json", action="store_true")
     solve_smt = sub.add_parser("solve-smt")
     solve_smt.add_argument("--vertices", type=int, required=True)
@@ -88,9 +88,9 @@ def main() -> None:
         if not valid:
             sys.exit(2)
     elif args.command == "solve-sat":
-        if args.vertices < 0 or args.timeout_seconds < 0:
-            parser.error("vertices and timeout-seconds must be non-negative")
-        result = run_pysat(args.vertices, args.output_dir, timeout_seconds=args.timeout_seconds)
+        if args.vertices < 0 or args.conflict_budget < 0:
+            parser.error("vertices and conflict-budget must be non-negative")
+        result = run_pysat(args.vertices, args.output_dir, conflict_budget=args.conflict_budget)
         _emit(result.__dict__ if hasattr(result, "__dict__") else {
             field: getattr(result, field) for field in result.__dataclass_fields__
         }, args.json)
