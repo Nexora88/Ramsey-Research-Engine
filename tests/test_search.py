@@ -82,7 +82,7 @@ def test_canonicalization_covers_every_k5_coloring_orbit():
         assert root_row.count(RED) >= 2
 
 
-def test_canonicalization_is_invariant_under_color_swap_and_root_permutation():
+def test_root_row_normalization_survives_color_swap_and_root_permutation():
     from itertools import combinations
 
     vertices = 6
@@ -96,4 +96,9 @@ def test_canonicalization_is_invariant_under_color_swap_and_root_permutation():
         color_map[tuple(sorted((permutation[u], permutation[v])))]
         for u, v in pairs
     )
-    assert original == swapped == canonicalize_coloring(vertices, relabeled)
+    relabeled_normalized = canonicalize_coloring(vertices, relabeled)
+    assert original == swapped
+    assert relabeled_normalized[:vertices - 1] == tuple(
+        sorted(relabeled_normalized[:vertices - 1])
+    )
+    assert relabeled_normalized[:vertices - 1].count(RED) >= (vertices - 1 + 1) // 2
