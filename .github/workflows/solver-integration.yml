@@ -80,3 +80,40 @@ jobs:
           --timeout-seconds 60 --json
       - name: Test adapter and lint
         run: python -m pytest tests/test_external_proof.py && ruff check .
+
+  external-alethe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Checkout pinned Carcara source
+        uses: actions/checkout@v4
+        with:
+          repository: ufmg-smite/carcara
+          ref: e3f72308bd09236a260024fad08ed284a53ef950
+          path: third_party/carcara
+      - name: Build independent Alethe checker
+        run: cargo build --release --manifest-path third_party/carcara/Cargo.toml --package carcara-cli
+      - name: Install RRE with pinned cvc5
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,solvers,research]"
+      - name: Generate Alethe proof with cvc5
+        run: >-
+          python -m rre.cli solve-smt2-cvc5
+          --smt2 tests/fixtures/cvc5-contradiction.smt2
+          --output-dir runs/cvc5-proof --timeout-ms 30000 --json
+      - name: Independently verify Alethe proof with Carcara
+        run: >-
+          python -m rre.cli verify-alethe
+          --smt2 tests/fixtures/cvc5-contradiction.smt2
+          --proof runs/cvc5-proof/cvc5-contradiction.alethe
+          --checker third_party/carcara/target/release/carcara
+          --timeout-seconds 60 --json
+      - name: Verify cvc5 SAT model extraction
+        run: >-
+          python -m rre.cli solve-cvc5 --vertices 5
+          --output-dir runs/cvc5-sat --timeout-ms 30000 --json
+      - name: Test cvc5 integration and lint
+        run: python -m pytest tests/test_cvc5.py tests/test_compare.py && ruff check .
