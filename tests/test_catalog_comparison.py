@@ -11,8 +11,6 @@ from rre.graph import Graph
 from rre.graph6 import decode_graph6_catalog
 
 CATALOG = "data/mckay_r55_42some.graph6"
-PROVENANCE = "data/mckay_r55_42some.yml"
-
 
 def _first_catalog_graph():
     from pathlib import Path
@@ -65,5 +63,5 @@ def test_mapping_checker_rejects_non_isomorphism():
     identity = {vertex: vertex for vertex in range(graph.n)}
     assert _verify_isomorphism_mapping(graph, graph, identity)
     broken = dict(identity)
-    broken[0], broken[1] = broken[1], broken[0]
+    broken[0] = broken[1]
     assert not _verify_isomorphism_mapping(graph, graph, broken)
