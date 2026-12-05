@@ -64,6 +64,12 @@ def main() -> None:
     search.add_argument("--no-symmetry-breaking", action="store_true")
     search.add_argument("--output", default="candidate.json")
     search.add_argument("--json", action="store_true")
+    search_native = sub.add_parser("search-native")
+    search_native.add_argument("--vertices", type=int, required=True)
+    search_native.add_argument("--node-limit", type=int, default=100000)
+    search_native.add_argument("--no-symmetry-breaking", action="store_true")
+    search_native.add_argument("--output", default="native-candidate.json")
+    search_native.add_argument("--json", action="store_true")
     encode_sat = sub.add_parser("encode-sat")
     encode_sat.add_argument("--vertices", type=int, required=True)
     encode_sat.add_argument("--format", choices=("dimacs", "smt2"), default="dimacs")
@@ -365,6 +371,44 @@ def main() -> None:
         if result.status == "budget_exhausted":
             sys.exit(3)
         if result.status == "exhausted":
+            sys.exit(2)
+    elif args.command == "search-native":
+        if args.vertices < 0 or args.node_limit < 1:
+            parser.error("vertices must be non-negative and node-limit must be positive")
+        from .native import search_r55_candidate_native
+        symmetry_breaking = not args.no_symmetry_breaking
+        result = search_r55_candidate_native(
+            args.vertices, node_limit=args.node_limit,
+            symmetry_breaking=symmetry_breaking,
+        )
+        output = {
+            "status": result["status"], "vertices": args.vertices,
+            "decision_nodes": result["decision_nodes"],
+            "pruned_branches": result["pruned_branches"],
+            "symmetry_breaking": result["symmetry_breaking"],
+            "certificate": None,
+        }
+        if result["status"] == "found":
+            graph = Graph.from_edges(args.vertices, result["red_edges"])
+            verification = verify_graph(graph)
+            if not verification["valid"]:
+                raise RuntimeError("native search candidate failed independent verification")
+            export_certificate(
+                graph, Path(args.output),
+                {"name": "rre-cpp20-bitboard-dfs-v1",
+                 "node_limit": args.node_limit,
+                 "symmetry_breaking": symmetry_breaking,
+                 "decision_nodes": result["decision_nodes"],
+                 "pruned_branches": result["pruned_branches"],
+                 "status": result["status"]},
+            )
+            output["certificate"] = args.output
+            output["graph_sha256"] = graph.digest()
+            output["verification"] = verification
+        _emit(output, args.json)
+        if result["status"] == "budget_exhausted":
+            sys.exit(3)
+        if result["status"] == "exhausted":
             sys.exit(2)
     elif args.command == "parallel-search":
         if args.vertices < 0 or args.prefix_depth < 0 or args.prefix_depth > 16:
