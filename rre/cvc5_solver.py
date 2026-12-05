@@ -87,7 +87,7 @@ def _check_smt2(smt2_path: Path, timeout_ms: int):
             if not proof:
                 proof_error = "cvc5 returned an empty proof vector"
             else:
-                proof_text = solver.proofToString(proof, cvc5.ProofFormat.ALETHE)
+                proof_text = solver.proofToString(proof[0], cvc5.ProofFormat.ALETHE)
                 if not proof_text.strip():
                     proof_text = None
                     proof_error = "cvc5 returned an empty Alethe proof"
