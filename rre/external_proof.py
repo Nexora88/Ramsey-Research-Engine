@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import platform
 import re
 import subprocess
@@ -39,7 +40,11 @@ def verify_with_drat_trim(
     checker = Path(checker_path)
     if not cnf.is_file() or not proof.is_file() or not checker.is_file():
         raise FileNotFoundError("CNF, proof, and DRAT-trim checker must all exist")
-    if type(timeout_seconds) not in (int, float) or timeout_seconds <= 0:
+    if (
+        type(timeout_seconds) not in (int, float)
+        or not math.isfinite(timeout_seconds)
+        or timeout_seconds <= 0
+    ):
         raise ValueError("timeout_seconds must be positive")
 
     started = time.perf_counter()
@@ -62,8 +67,14 @@ def verify_with_drat_trim(
         stderr = completed.stderr or ""
     except subprocess.TimeoutExpired as exc:
         timed_out = True
-        stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-        stderr = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        stdout = (
+            exc.stdout.decode("utf-8", errors="replace")
+            if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        )
+        stderr = (
+            exc.stderr.decode("utf-8", errors="replace")
+            if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+        )
 
     elapsed = time.perf_counter() - started
     verified_line = any(
