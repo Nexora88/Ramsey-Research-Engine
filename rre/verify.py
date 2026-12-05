@@ -1,7 +1,6 @@
 """Exact monochromatic-clique verification."""
 from __future__ import annotations
 
-from itertools import combinations
 from time import perf_counter
 from typing import Any
 
