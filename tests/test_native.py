@@ -26,9 +26,9 @@ def test_native_matches_python_reference_when_available():
 def test_native_dfs_matches_python_search_when_available():
     if not native_available():
         return
+    from rre.graph import Graph
     from rre.native import search_r55_candidate_native
     from rre.search import search_r55_candidate
-    from rre.graph import Graph
 
     for vertices in range(5, 9):
         for symmetry in (False, True):
