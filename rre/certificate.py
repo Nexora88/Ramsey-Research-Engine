@@ -26,7 +26,7 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 def export_certificate(graph: Graph, path: str | Path,
                        generator: dict[str, Any] | None = None) -> None:
     if generator is not None and not isinstance(generator, dict):
-        raise ValueError("generator metadata must be a JSON object")
+        raise TypeError("generator metadata must be a JSON object")
     document = {
         "schema": "rre.graph-certificate",
         "schema_version": SCHEMA_VERSION,
@@ -48,7 +48,7 @@ def import_certificate(path: str | Path) -> Graph:
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ValueError("certificate is not valid UTF-8 JSON") from exc
     if not isinstance(data, dict):
-        raise ValueError("certificate root must be a JSON object")
+        raise TypeError("certificate root must be a JSON object")
     required = {"schema", "schema_version", "vertices", "color_convention",
                 "edges", "graph_sha256", "generator", "verification"}
     if set(data) != required:
@@ -63,10 +63,10 @@ def import_certificate(path: str | Path) -> Graph:
     if data["color_convention"] != _COLOR_CONVENTION:
         raise ValueError("unsupported color convention")
     if not isinstance(data["generator"], dict):
-        raise ValueError("generator metadata must be a JSON object")
+        raise TypeError("generator metadata must be a JSON object")
     edges = data["edges"]
     if not isinstance(edges, list):
-        raise ValueError("edges must be a JSON array")
+        raise TypeError("edges must be a JSON array")
     normalized: list[tuple[int, int]] = []
     previous: tuple[int, int] | None = None
     for edge in edges:
@@ -74,7 +74,7 @@ def import_certificate(path: str | Path) -> Graph:
             raise ValueError("each edge must be a two-element array")
         u, v = edge
         if type(u) is not int or type(v) is not int:
-            raise ValueError("edge endpoints must be integers")
+            raise TypeError("edge endpoints must be integers")
         if not (0 <= u < v < vertices):
             raise ValueError("edges must satisfy 0 <= u < v < vertices")
         pair = (u, v)
@@ -91,7 +91,7 @@ def import_certificate(path: str | Path) -> Graph:
 
     stored = data["verification"]
     if not isinstance(stored, dict):
-        raise ValueError("verification metadata must be a JSON object")
+        raise TypeError("verification metadata must be a JSON object")
     actual = verify_graph(graph)
     stable_fields = ("valid", "vertices", "edges", "monochromatic_k5",
                      "graph_sha256", "method")
