@@ -26,7 +26,8 @@ run has completed or that any particular Ramsey bound is proved.
 DIMACS variable IDs follow lexicographic edge order, starting at 1. The file
 includes comments mapping each variable back to its edge. SMT-LIB2 uses named
 Boolean edge variables and emits the same constraint family directly. Both
-exporters are deterministic and require no third-party solver package.
+exporters are deterministic and require no third-party solver package. The CLI
+streams large formulas to disk rather than materializing all clauses in memory.
 
 ## Independent checking and proof limits
 
@@ -34,8 +35,8 @@ The verify_boolean_model function checks a complete Boolean assignment against
 every CNF clause; it does not trust a solver's SAT label. A SAT assignment can
 be decoded to red edges and checked again with RRE's graph verifier. The test
 suite compares the CNF truth value against that graph verifier for all 32,768
-colorings of K6, and exhaustively confirms that the K5 formula is UNSAT by its
-1,024 assignments.
+colorings of K6, and exhaustively checks all 1,024 K5 edge colorings: exactly
+the two monochromatic assignments are rejected, while the other 1,022 pass.
 
 This milestone exports and checks formulas; it does NOT yet invoke an external
 SAT/SMT solver, parse solver proof logs, or certify UNSAT. A solver's bare UNSAT
