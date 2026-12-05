@@ -90,9 +90,10 @@ std::uint64_t count_induced_triangles(
             const Mask bit_b = scan_b & (~scan_b + 1);
             scan_b ^= bit_b;
             const int b = static_cast<int>(std::countr_zero(bit_b));
-            const Mask later = candidates & greater_than(b, vertices);
-            total += static_cast<std::uint64_t>(
-                std::popcount(rows[static_cast<std::size_t>(b)] & later));
+            const Mask later = rows[static_cast<std::size_t>(a)]
+                & rows[static_cast<std::size_t>(b)]
+                & candidates & greater_than(b, vertices);
+            total += static_cast<std::uint64_t>(std::popcount(later));
         }
     }
     return total;
