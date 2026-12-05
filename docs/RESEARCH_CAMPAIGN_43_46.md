@@ -28,7 +28,7 @@ rre research-campaign --vertices 43 44 45 46 \
 ```
 
 Each order is stored independently under `n43/run-001`, ..., `n46/run-001`.
-Each order invokes the isolated DFS/SAT/SMT comparison harness. The campaign
+Each order invokes the isolated DFS/Glucose4/Z3/cvc5 comparison harness. The campaign
 checkpoint is atomically updated after each order. A completed order is reused
 only if its comparison manifest still matches the recorded SHA-256. An
 interrupted attempt is preserved; resume creates a new numbered attempt
@@ -58,11 +58,14 @@ limits as inconclusive.
   upper bound R(5,5) <= 46, would establish R(5,5) = 46.
 - A complete exact exhaustion at n=43 would establish R(5,5) <= 43; together
   with the known lower bound 43 this would establish R(5,5) = 43.
-- A Glucose4 UNSAT result counts as a certified result only when its DRUP
-  artifact passes RRE's checker and a separate external checker. A bare
-  solver UNSAT status is not a mathematical proof.
-- Z3 UNSAT currently has no independently checked proof artifact in RRE.
-- DFS `budget_exhausted`, SAT `unknown`, SMT `unknown`, a process timeout,
+- A Glucose4 UNSAT result counts as certified only when its DRUP artifact
+  passes both RRE's checker and external DRAT-trim. Windows builds may not
+  emit the proof stream; those statuses remain uncertified.
+- cvc5 UNSAT counts as certified only when its Alethe artifact is accepted by
+  pinned Carcara against the exact SMT-LIB2 input.
+- Z3 UNSAT remains a solver result only; no independently checked proof
+  artifact is currently attached to Z3.
+- DFS `budget_exhausted`, SAT `unknown`, Z3/cvc5 `unknown`, a process timeout,
   crash, or memory limit is inconclusive.
 - A K46 candidate would conflict with the published upper bound and must be
   treated as a likely implementation, encoding, or provenance error until
