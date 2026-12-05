@@ -18,10 +18,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: ${{ matrix.python-version}}
       - uses: lukka/get-cmake@latest
       - name: Install package and development tools
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+      - name: Compile Python sources
+        run: python -m compileall -q rre tests
       - name: Run tests
         run: python -m pytest
       - name: Lint
