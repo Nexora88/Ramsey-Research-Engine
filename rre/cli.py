@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .certificate import export_certificate, import_certificate
+from .catalog import compare_candidate_to_catalog
 from .compare import run_comparison
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
@@ -39,6 +40,12 @@ def main() -> None:
     catalog = sub.add_parser("verify-catalog")
     catalog.add_argument("graph6_file")
     catalog.add_argument("--json", action="store_true")
+    compare_catalog = sub.add_parser("compare-catalog")
+    compare_catalog.add_argument("--candidate", required=True)
+    compare_catalog.add_argument("--catalog", default="data/mckay_r55_42some.graph6")
+    compare_catalog.add_argument("--provenance", default="data/mckay_r55_42some.yml")
+    compare_catalog.add_argument("--match-sample-limit", type=int, default=100)
+    compare_catalog.add_argument("--json", action="store_true")
     bench = sub.add_parser("benchmark")
     bench.add_argument("--json", action="store_true")
     random_graph = sub.add_parser("generate-random")
@@ -101,7 +108,14 @@ def main() -> None:
     parallel_search.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
-    if args.command == "verify-drup":
+    if args.command == "compare-catalog":
+        candidate = import_certificate(args.candidate)
+        result = compare_candidate_to_catalog(
+            candidate, catalog_path=args.catalog, provenance_path=args.provenance,
+            match_sample_limit=args.match_sample_limit,
+        )
+        _emit(result, args.json)
+    elif args.command == "verify-drup":
         valid, message = verify_drup_files(args.cnf, args.proof)
         _emit({"valid": valid, "message": message}, args.json)
         if not valid:
