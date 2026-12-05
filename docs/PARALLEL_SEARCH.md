@@ -2,11 +2,14 @@
 
 ## Work partitioning
 
-The coordinator enumerates lexicographic edge-color prefixes of a fixed depth.
-Each prefix defines a disjoint subtree of the deterministic DFS search from
-Milestone 3. With color-swap symmetry enabled, the first edge is fixed red in
-every task. The remaining prefix colors enumerate every subtree exactly once.
-No graph-isomorphism equivalence is assumed.
+The coordinator enumerates disjoint prefixes of the deterministic DFS search.
+With stronger symmetry enabled, each task first fixes the complete canonical
+root row: red neighbors of vertex 0 precede blue neighbors, and red degree is
+at least ceil((n-1)/2). It then appends up to prefix_depth further edge colors
+to split the remaining search tree. Thus prefix_depth counts the extra split
+edges after the root-row symmetry assignment, not the root row itself. Without
+symmetry breaking, prefixes are the ordinary first prefix_depth edge colors.
+No graph-isomorphism equivalence beyond the documented root stabilizer is assumed.
 
 Tasks run in separate worker processes. The coordinator collects every task
 result and selects a candidate from the lowest-index successful task, making
@@ -61,7 +64,9 @@ rre parallel-search --vertices 20 --workers 4 --prefix-depth 2 \
 The coordinator uses worker processes, not Python threads. This permits
 multi-core execution for the Python search implementation. The best worker
 count and prefix depth depend on machine memory and search-tree shape; neither
-is assumed to improve performance universally.
+is assumed to improve performance universally. Stronger root-row symmetry may
+produce fewer distinct tasks at very small n; the partitioner creates only
+nonempty canonical subtrees.
 
 ## Limits and proof discipline
 
