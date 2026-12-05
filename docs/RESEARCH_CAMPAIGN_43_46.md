@@ -71,6 +71,25 @@ limits as inconclusive.
   treated as a likely implementation, encoding, or provenance error until
   independently resolved.
 
+## What each order can establish
+
+Each statement below requires either a graph candidate independently verified
+by RRE or a complete UNSAT proof checked by the required independent proof
+checker. A solver status by itself does not trigger any of these implications.
+
+| Order | Verified SAT candidate implies | Independently certified UNSAT implies |
+|---:|---|---|
+| 43 | R(5,5) >= 44 | R(5,5) <= 43; with the known lower bound 43, exact value 43 |
+| 44 | R(5,5) >= 45 | R(5,5) <= 44; if order 43 is SAT, exact value 44 |
+| 45 | R(5,5) >= 46; with published upper bound 46, exact value 46 | R(5,5) <= 45; further evidence is needed to determine 43, 44 or 45 |
+| 46 | Contradicts the published upper bound 46; stop and audit the data, encoding and verifier | Consistent with the known upper bound, but does not improve it |
+
+A candidate at order n gives a lower bound R(5,5) >= n+1. A certified
+UNSAT result at order n gives an upper bound R(5,5) <= n. The implication
+from order 44 UNSAT to an exact value therefore requires a verified order-43
+candidate; the implication from order 45 SAT uses the published upper bound.
+The four experiments must not be conflated.
+
 ## Catalog and provenance
 
 The current imported 42-vertex reference catalog is McKay's published
