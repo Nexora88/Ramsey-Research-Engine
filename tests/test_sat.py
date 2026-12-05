@@ -24,7 +24,7 @@ def test_cnf_matches_graph_verifier_for_every_k6_coloring():
         assert verify_boolean_model(formula, assignment) is graph_result
 
 
-def test_k5_formula_is_unsatisfiable_by_exhaustive_truth_table():
+def test_k5_formula_forbids_only_the_two_monochromatic_colorings():
     formula = build_r55_cnf(5)
     assert formula.variable_count == 10
     assert formula.clause_count == 2
