@@ -150,7 +150,7 @@ def run_extension_campaign(
         proof_path = work / "extension.drup"
         model_path = work / "extension.model.json"
         manifest_path = work / "manifest.json"
-        with cnf_path.open("w", encoding="ascii", newline="\\n") as stream:
+        with cnf_path.open("w", encoding="ascii", newline="\n") as stream:
             write_extension_dimacs(formula, stream)
         proof_path.unlink(missing_ok=True)
         model_path.unlink(missing_ok=True)
@@ -186,9 +186,9 @@ def run_extension_campaign(
                 "core_sha256": core.digest(), "graph_sha256": extended.digest(),
                 "vertices": extended.n, "red_edges": list(extended.edges()),
                 "verification": graph_result,
-            }, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+            }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         elif answer is False and proof_lines:
-            proof_path.write_text("\\n".join(proof_lines) + "\\n", encoding="ascii")
+            proof_path.write_text("\n".join(proof_lines) + "\n", encoding="ascii")
             internal_ok, internal_message = verify_drup(
                 formula.clauses, proof_lines, variable_count=formula.variable_count
             )
@@ -213,11 +213,11 @@ def run_extension_campaign(
             "external_drat_trim": external_proof,
             "formula_sha256": _sha256(cnf_path),
         }
-        manifest_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\\n",
+        manifest_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n",
                                  encoding="utf-8")
         completed[key] = record
         temporary = checkpoint_path.with_suffix(".tmp")
-        temporary.write_text(json.dumps(checkpoint, indent=2, sort_keys=True) + "\\n",
+        temporary.write_text(json.dumps(checkpoint, indent=2, sort_keys=True) + "\n",
                               encoding="utf-8")
         temporary.replace(checkpoint_path)
 
