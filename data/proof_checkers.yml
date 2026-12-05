@@ -7,7 +7,7 @@ checkers:
     source_commit: effa1dcce85c878236f8313133dff1a2b766cd7c
     source_commit_date: 2024-04-27
     source_file: drat-trim.c
-    build_command: make drat-trim
+    build_command: gcc -D_GNU_SOURCE -std=c99 -O2 -o drat-trim drat-trim.c
     license: MIT
     acceptance_rule: Exit code 0 and explicit "s VERIFIED" output line
     limitations:
