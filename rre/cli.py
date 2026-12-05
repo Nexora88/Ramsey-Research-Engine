@@ -15,6 +15,7 @@ from .graph6 import decode_graph6_catalog
 from .native import native_available
 from .parallel import parallel_search_r55_candidate
 from .search import search_r55_candidate
+from .sat import build_r55_cnf, to_dimacs, to_smt2
 from .verify import verify_graph
 
 
@@ -48,6 +49,10 @@ def main() -> None:
     search.add_argument("--no-symmetry-breaking", action="store_true")
     search.add_argument("--output", default="candidate.json")
     search.add_argument("--json", action="store_true")
+    encode_sat = sub.add_parser("encode-sat")
+    encode_sat.add_argument("--vertices", type=int, required=True)
+    encode_sat.add_argument("--format", choices=("dimacs", "smt2"), default="dimacs")
+    encode_sat.add_argument("--output", default=None)
     parallel_search = sub.add_parser("parallel-search")
     parallel_search.add_argument("--vertices", type=int, required=True)
     parallel_search.add_argument("--workers", type=int, default=None)
@@ -60,7 +65,27 @@ def main() -> None:
     parallel_search.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
-    if args.command in {"verify", "inspect"}:
+    if args.command == "encode-sat":
+        if args.vertices < 0:
+            parser.error("vertices must be non-negative")
+        if args.format == "dimacs":
+            formula = build_r55_cnf(args.vertices)
+            rendered = to_dimacs(formula)
+            details = {"format": "dimacs", "vertices": args.vertices,
+                       "variables": formula.variable_count, "clauses": formula.clause_count}
+        else:
+            rendered = to_smt2(args.vertices)
+            details = {"format": "smt2", "vertices": args.vertices,
+                       "variables": args.vertices * (args.vertices - 1) // 2,
+                       "clauses": 2 * (args.vertices * (args.vertices - 1) * (args.vertices - 2) * (args.vertices - 3) * (args.vertices - 4) // 120) if args.vertices >= 5 else 0}
+        if args.output:
+            Path(args.output).write_text(rendered, encoding="utf-8", newline="\\n")
+            details["output"] = args.output
+        else:
+            print(rendered, end="")
+        if args.json:
+            print(json.dumps(details, indent=2))
+    elif args.command in {"verify", "inspect"}:
         graph = import_certificate(args.graph)
         if args.command == "verify":
             result = verify_graph(graph)
