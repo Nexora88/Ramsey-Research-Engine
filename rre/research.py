@@ -190,7 +190,7 @@ def run_research_campaign(
             }
             completed[key] = record
             errors.pop(key, None)
-        except Exception as exc:  # recorded and retried on explicit resume
+        except (OSError, ValueError, RuntimeError, TypeError, ImportError) as exc:  # retry on resume
             errors[key] = {
                 "order": n, "attempt": attempt,
                 "error_type": type(exc).__name__, "error": str(exc),
