@@ -1,0 +1,27 @@
+schema: rre.external-witness/v1
+name: Exoo R(5,5) lower-bound witness
+claim: R(5,5) >= 43
+graph_file: exoo_r55_lower_43.graph6
+format: graph6
+vertices: 42
+edges: 428
+degree_values: [19, 20, 21, 22]
+file_sha256: 07e8a521cb26061c2e174e2912f41c9ec52788ab0743598dfec3a6a2c7109afa
+canonical_graph_sha256: ed60caf0ad5c27900523eefffa99a5eeaf4e37ddd86bb5dc5887557e766587c1
+primary_reference:
+  authors: [Geoffrey Exoo]
+  title: A lower bound for r(5, 5)
+  journal: Journal of Graph Theory
+  volume: 13
+  year: 1989
+  pages: 97-98
+  doi: 10.1002/jgt.3190130113
+data_transport:
+  repository: daniel-munro/leaps-in-bounds
+  path: certificates/ramsey/ramsey-5-5-lower-43.g6
+  declared_original_source: https://isu.indstate.edu/ge/RAMSEY/g55.42
+  independently_retrieved_original_bytes: false
+verification:
+  method: RRE exact bitset clique search on graph and complement
+  expected: no monochromatic K5
+  status: locally_reproduced-before-commit
