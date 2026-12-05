@@ -96,7 +96,7 @@ Build DRAT-trim from that exact source commit:
 ```sh
 git clone https://github.com/marijnheule/drat-trim third_party/drat-trim
 git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
-make -C third_party/drat-trim drat-trim
+gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
 ```
 
 Then run both independent checks on the same original DIMACS formula and
