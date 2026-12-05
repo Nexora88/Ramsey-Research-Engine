@@ -15,7 +15,7 @@ class Graph:
 
     def __post_init__(self) -> None:
         if not isinstance(self.adjacency, tuple):
-            raise ValueError("adjacency must be an immutable tuple")
+            raise TypeError("adjacency must be an immutable tuple")
         n = len(self.adjacency)
         limit = (1 << n) - 1
         for v, row in enumerate(self.adjacency):
