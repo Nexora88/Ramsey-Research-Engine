@@ -13,6 +13,7 @@ from .certificate import export_certificate, import_certificate
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
 from .native import native_available
+from .parallel import parallel_search_r55_candidate
 from .search import search_r55_candidate
 from .verify import verify_graph
 
@@ -47,6 +48,16 @@ def main() -> None:
     search.add_argument("--no-symmetry-breaking", action="store_true")
     search.add_argument("--output", default="candidate.json")
     search.add_argument("--json", action="store_true")
+    parallel_search = sub.add_parser("parallel-search")
+    parallel_search.add_argument("--vertices", type=int, required=True)
+    parallel_search.add_argument("--workers", type=int, default=None)
+    parallel_search.add_argument("--prefix-depth", type=int, default=2)
+    parallel_search.add_argument("--node-limit-per-task", type=int, default=100000)
+    parallel_search.add_argument("--no-symmetry-breaking", action="store_true")
+    parallel_search.add_argument("--checkpoint", default="rre-checkpoint.json")
+    parallel_search.add_argument("--resume", action="store_true")
+    parallel_search.add_argument("--output", default="parallel-candidate.json")
+    parallel_search.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
     if args.command in {"verify", "inspect"}:
@@ -135,6 +146,43 @@ def main() -> None:
         if result.status == "budget_exhausted":
             sys.exit(3)
         if result.status == "exhausted":
+            sys.exit(2)
+    elif args.command == "parallel-search":
+        if args.vertices < 0 or args.prefix_depth < 0 or args.prefix_depth > 16:
+            parser.error("vertices must be non-negative and prefix-depth in [0, 16]")
+        if args.workers is not None and args.workers < 1:
+            parser.error("workers must be positive")
+        if args.node_limit_per_task < 1:
+            parser.error("node-limit-per-task must be positive")
+        result = parallel_search_r55_candidate(
+            args.vertices, workers=args.workers, prefix_depth=args.prefix_depth,
+            node_limit_per_task=args.node_limit_per_task,
+            symmetry_breaking=not args.no_symmetry_breaking,
+            checkpoint_path=args.checkpoint, resume=args.resume,
+        )
+        output = {key: value for key, value in result.items() if key != "candidate_edges"}
+        if result["candidate_edges"] is not None:
+            graph = Graph.from_edges(args.vertices, result["candidate_edges"])
+            verification = verify_graph(graph)
+            if not verification["valid"]:
+                raise RuntimeError("parallel candidate failed independent verification")
+            export_certificate(
+                graph, Path(args.output),
+                {"name": "rre-parallel-prefix-search-v1",
+                 "workers": args.workers, "prefix_depth": result["prefix_depth"],
+                 "node_limit_per_task": args.node_limit_per_task,
+                 "symmetry_breaking": result["symmetry_breaking"],
+                 "task_count": result["task_count"],
+                 "decision_nodes": result["decision_nodes"]},
+            )
+            output["certificate"] = args.output
+            output["verification"] = verification
+        else:
+            output["certificate"] = None
+        _emit(output, args.json)
+        if result["status"] == "budget_exhausted":
+            sys.exit(3)
+        if result["status"] == "exhausted":
             sys.exit(2)
 
 
