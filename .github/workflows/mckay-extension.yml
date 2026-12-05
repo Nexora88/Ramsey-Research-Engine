@@ -1,0 +1,61 @@
+name: McKay 42-to-43 extension pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Number of McKay representatives (pilot 10; full catalog 328)"
+        required: true
+        default: "10"
+        type: choice
+        options:
+          - "10"
+          - "328"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mckay-extension-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      RRE_SOURCE_REVISION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Checkout pinned DRAT-trim source
+        uses: actions/checkout@v4
+        with:
+          repository: marijnheule/drat-trim
+          ref: effa1dcce85c878236f8313133dff1a2b766cd7c
+          path: third_party/drat-trim
+      - name: Build independent DRAT-trim checker
+        run: gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Install pinned RRE solver dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,solvers,research]"
+      - name: Compile and test
+        run: python -m compileall -q rre tests && python -m pytest
+      - name: Lint
+        run: ruff check .
+      - name: Run resumable McKay extension campaign
+        run: >-
+          python -m rre.cli extend-mckay
+          --limit "${{ inputs.limit }}"
+          --output-dir runs/mckay-42-to-43
+          --drat-trim-checker third_party/drat-trim/drat-trim
+          --proof-timeout-seconds 600 --json
+      - name: Upload reproducible campaign artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mckay-42-to-43-${{ inputs.limit }}-${{ github.run_id }}
+          path: runs/mckay-42-to-43/
+          if-no-files-found: warn
+          retention-days: 30

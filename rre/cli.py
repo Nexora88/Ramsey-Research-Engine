@@ -13,6 +13,7 @@ from .catalog import compare_candidate_to_catalog
 from .certificate import export_certificate, import_certificate
 from .compare import run_comparison
 from .cvc5_solver import run_cvc5, run_cvc5_smt2
+from .extension import run_extension_campaign
 from .external_alethe import verify_with_carcara
 from .external_proof import verify_with_drat_trim
 from .graph import Graph
@@ -108,6 +109,13 @@ def main() -> None:
     campaign.add_argument("--carcara-checker", default=None)
     campaign.add_argument("--proof-timeout-seconds", type=float, default=3600.0)
     campaign.add_argument("--json", action="store_true")
+    extension = sub.add_parser("extend-mckay")
+    extension.add_argument("--output-dir", default="rre-mckay-42-to-43")
+    extension.add_argument("--limit", type=int, default=328)
+    extension.add_argument("--no-resume", action="store_true")
+    extension.add_argument("--drat-trim-checker", default=None)
+    extension.add_argument("--proof-timeout-seconds", type=float, default=600.0)
+    extension.add_argument("--json", action="store_true")
     verify_drup_cmd = sub.add_parser("verify-drup")
     verify_drup_cmd.add_argument("--cnf", required=True)
     verify_drup_cmd.add_argument("--proof", required=True)
@@ -141,6 +149,13 @@ def main() -> None:
         result = compare_candidate_to_catalog(
             candidate, catalog_path=args.catalog, provenance_path=args.provenance,
             match_sample_limit=args.match_sample_limit,
+        )
+        _emit(result, args.json)
+    elif args.command == "extend-mckay":
+        result = run_extension_campaign(
+            args.output_dir, limit=args.limit, resume=not args.no_resume,
+            drat_trim_checker=args.drat_trim_checker,
+            proof_timeout_seconds=args.proof_timeout_seconds,
         )
         _emit(result, args.json)
     elif args.command == "verify-drat-external":
