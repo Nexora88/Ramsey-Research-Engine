@@ -7,7 +7,7 @@ import json
 import random
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from .catalog import compare_candidate_to_catalog
 from .certificate import export_certificate, import_certificate
@@ -389,7 +389,8 @@ def main() -> None:
             "certificate": None,
         }
         if result["status"] == "found":
-            graph = Graph.from_edges(args.vertices, result["red_edges"])
+            red_edges = cast(list[tuple[int, int]], result["red_edges"])
+            graph = Graph.from_edges(args.vertices, red_edges)
             verification = verify_graph(graph)
             if not verification["valid"]:
                 raise RuntimeError("native search candidate failed independent verification")
