@@ -26,7 +26,7 @@ RRE does not claim to have determined the exact value of R(5,5).
     rre search --vertices 20 --node-limit 100000 --output candidate.json --json
     rre parallel-search --vertices 20 --workers 4 --prefix-depth 2 --checkpoint rre-checkpoint.json --json
     rre verify candidate.json --json
-    python -m pip install -e ".[dev,solvers]"
+    python -m pip install -e ".[dev,solvers,research]"
     rre solve-sat --vertices 6 --output-dir runs --json
     rre solve-smt --vertices 6 --output-dir runs --json
     rre benchmark --json
