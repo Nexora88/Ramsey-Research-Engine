@@ -21,8 +21,9 @@ global color swap chooses the orientation in which vertex 0 has at least as
 many red incident edges as blue, so at least ceil((n-1)/2) of those edges are
 red. Second, because the remaining vertices may be permuted arbitrarily while
 vertex 0 stays fixed, their labels are chosen so all red edges from vertex 0
-precede all blue edges. This gives a canonical representative for every orbit
-under color swap and the stabilizer S_(n-1) of vertex 0. The rule is enforced
+precede all blue edges. This selects at least one representative from every orbit
+under color swap and the stabilizer S_(n-1) of vertex 0; permutations within
+the red-neighbor and blue-neighbor classes may remain. The rule is enforced
 during branching, not as a post-hoc filter. It is not full graph-isomorphism
 canonicalization and makes no claim to remove symmetries outside this subgroup.
 
