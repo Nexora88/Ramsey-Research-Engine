@@ -38,8 +38,8 @@ def test_z3_runs_rre_smt_and_writes_verified_manifest(tmp_path):
 
 def test_glucose4_unsat_proof_is_independently_checked():
     with Glucose4(with_proof=True) as solver:
-        solver.append_formula([[1], [-1]])
+        solver.append_formula([[1, 2], [1, -2], [-1, 2], [-1, -2]])
         assert solver.solve() is False
         proof = solver.get_proof()
-    valid, explanation = verify_drup([[1], [-1]], proof, variable_count=1)
+    valid, explanation = verify_drup([[1, 2], [1, -2], [-1, 2], [-1, -2]], proof, variable_count=2)
     assert valid, explanation
