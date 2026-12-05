@@ -111,7 +111,6 @@ def compare_candidate_to_catalog(
     catalog_file = Path(catalog_path)
     provenance_file = Path(provenance_path)
     catalog_bytes = catalog_file.read_bytes()
-    provenance_bytes = provenance_file.read_bytes()
     catalog_graphs = decode_graph6_catalog(catalog_bytes)
     if any(graph.n != CATALOG_ORDER for graph in catalog_graphs):
         raise ValueError("catalog contains a graph whose order is not 42")
