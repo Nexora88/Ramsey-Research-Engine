@@ -43,9 +43,10 @@ jobs:
           path: runs/mckay-42-to-43
           key: rre-mckay-42-to-43-v1-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            rre-mckay-42-to-43-v1-${{ github.sha }}-
+            rre-mckay-42-to-43-v1-
       - name: Run or resume all 328 fixed-core extensions
         run: |
+          mkdir -p runs
           python -m rre.cli extend-mckay \
             --output-dir runs/mckay-42-to-43 \
             --limit 328 \
