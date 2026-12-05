@@ -253,6 +253,7 @@ def run_research_campaign(
     expected = {
         "schema": _SCHEMA,
         "version": _VERSION,
+        "rre_source_revision": _source_revision(),
         "vertices": list(vertices),
         "dfs_node_limit": dfs_node_limit,
         "sat_conflict_budget": sat_conflict_budget,
