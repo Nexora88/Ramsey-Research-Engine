@@ -75,7 +75,7 @@ def verify_drup(
     additions = 0
     for line_number, raw in enumerate(proof_lines, start=1):
         line = raw.strip()
-        if not line or line.startswith("c") or line.startswith("p"):
+        if not line or line.startswith(("c", "p")):
             continue
         deleting = line.startswith("d ")
         if deleting:
