@@ -34,13 +34,13 @@ jobs:
           root = Path("runs/external-proof-smoke")
           root.mkdir(parents=True, exist_ok=True)
           cnf = root / "rre-k5-forced-red.cnf"
-          with cnf.open("w", encoding="ascii", newline="\\n") as stream:
-              stream.write(f"p cnf {formula.variable_count} {len(clauses) + formula.variable_count}\\n")
+          with cnf.open("w", encoding="ascii", newline="\n") as stream:
+              stream.write(f"p cnf {formula.variable_count} {len(clauses) + formula.variable_count}\n")
               for clause in clauses:
-                  stream.write(" ".join(map(str, clause)) + " 0\\n")
+                  stream.write(" ".join(map(str, clause)) + " 0\n")
               for variable in range(1, formula.variable_count + 1):
-                  stream.write(f"{variable} 0\\n")
-          (root / "rre-k5-forced-red.drup").write_text("0\\n", encoding="ascii")
+                  stream.write(f"{variable} 0\n")
+          (root / "rre-k5-forced-red.drup").write_text("0\n", encoding="ascii")
           PY
       - name: Verify generated RRE CNF with RRE's own checker
         run: >-
