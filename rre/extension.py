@@ -101,3 +101,136 @@ def write_extension_dimacs(formula: ExtensionCNF, stream: TextIO) -> None:
     )
     stream.write(f"p cnf {formula.variable_count} {formula.clause_count}\n")
     stream.writelines(" ".join(map(str, clause)) + " 0\n" for clause in formula.clauses)
+
+
+def run_extension_campaign(
+    output_dir: str | Path,
+    *,
+    limit: int = EXPECTED_CATALOG_RECORDS,
+    resume: bool = True,
+    drat_trim_checker: str | Path | None = None,
+    proof_timeout_seconds: float = 600.0,
+) -> dict[str, object]:
+    """Run resumable Glucose4 fixed-core extension jobs with proof/model checks."""
+    import json
+    import os
+    import time
+    from importlib.metadata import version
+
+    import psutil
+    from pysat.solvers import Glucose4
+
+    if not 1 <= limit <= EXPECTED_CATALOG_RECORDS:
+        raise ValueError("limit must be between 1 and 328")
+    if version("python-sat") != "1.8.dev24":
+        raise RuntimeError("python-sat version mismatch; expected 1.8.dev24")
+    if proof_timeout_seconds <= 0:
+        raise ValueError("proof_timeout_seconds must be positive")
+
+    root = Path(output_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    checkpoint_path = root / "checkpoint.json"
+    checkpoint: dict[str, object] = {"schema": "rre.mckay-extension-checkpoint/v1", "cores": {}}
+    if resume and checkpoint_path.exists():
+        checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+        if checkpoint.get("schema") != "rre.mckay-extension-checkpoint/v1":
+            raise ValueError("unsupported checkpoint schema")
+    core_records = load_mckay_cores()
+    completed = checkpoint["cores"]
+    assert isinstance(completed, dict)
+    process = psutil.Process(os.getpid())
+
+    for index, core in enumerate(core_records[:limit], start=1):
+        key = f"{index:03d}-{core.digest()}"
+        previous = completed.get(key)
+        if isinstance(previous, dict) and previous.get("terminal"):
+            continue
+        work = root / key
+        work.mkdir(parents=True, exist_ok=True)
+        formula = build_extension_cnf(core)
+        cnf_path = work / "extension.cnf"
+        proof_path = work / "extension.drup"
+        model_path = work / "extension.model.json"
+        manifest_path = work / "manifest.json"
+        with cnf_path.open("w", encoding="ascii", newline="\\n") as stream:
+            write_extension_dimacs(formula, stream)
+        proof_path.unlink(missing_ok=True)
+        model_path.unlink(missing_ok=True)
+        peak_rss = process.memory_info().rss
+        started = time.perf_counter()
+        with Glucose4(with_proof=True) as solver:
+            solver.append_formula(list(formula.clauses))
+            answer = solver.solve()
+            model = solver.get_model() if answer is True else None
+            proof_lines = solver.get_proof() if answer is False else None
+        elapsed = time.perf_counter() - started
+        peak_rss = max(peak_rss, process.memory_info().rss)
+        status = "unknown" if answer is None else ("sat" if answer else "unsat")
+        proof_verified = False
+        external_proof: dict[str, object] | None = None
+
+        if model is not None:
+            assignment = {i: False for i in range(1, formula.variable_count + 1)}
+            assignment.update({abs(lit): lit > 0 for lit in model
+                               if abs(lit) <= formula.variable_count})
+            cnf_valid = all(
+                any(assignment[abs(lit)] == (lit > 0) for lit in clause)
+                for clause in formula.clauses
+            )
+            if not cnf_valid:
+                raise RuntimeError(f"core {index}: SAT model fails reduced-CNF verification")
+            red_edges = list(core.edges())
+            red_edges.extend((i, core.n) for i in range(core.n) if assignment[i + 1])
+            extended = Graph.from_edges(core.n + 1, red_edges)
+            graph_result = verify_graph(extended)
+            if not graph_result["valid"]:
+                raise RuntimeError(f"core {index}: SAT extension fails independent RRE verification")
+            model_path.write_text(json.dumps({
+                "core_sha256": core.digest(), "graph_sha256": extended.digest(),
+                "vertices": extended.n, "red_edges": list(extended.edges()),
+                "verification": graph_result,
+            }, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        elif answer is False and proof_lines:
+            proof_path.write_text("\\n".join(proof_lines) + "\\n", encoding="ascii")
+            internal_ok, internal_message = verify_drup(
+                formula.clauses, proof_lines, variable_count=formula.variable_count
+            )
+            if internal_ok and drat_trim_checker:
+                external_proof = verify_with_drat_trim(
+                    cnf_path, proof_path, drat_trim_checker,
+                    timeout_seconds=proof_timeout_seconds,
+                )
+                proof_verified = bool(external_proof["verified"])
+            else:
+                external_proof = {"verified": False, "reason": (
+                    "DRAT-trim checker not supplied" if internal_ok else internal_message
+                )}
+
+        record = {
+            "core_index": index, "core_sha256": core.digest(), "status": status,
+            "terminal": status == "sat" or (status == "unsat" and proof_verified),
+            "variables": formula.variable_count, "clauses": formula.clause_count,
+            "red_k4": formula.red_k4_count, "blue_k4": formula.blue_k4_count,
+            "elapsed_seconds": elapsed, "peak_rss_bytes_sampled": peak_rss,
+            "proof_verified": proof_verified if status == "unsat" else None,
+            "external_drat_trim": external_proof,
+            "formula_sha256": _sha256(cnf_path),
+        }
+        manifest_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\\n",
+                                 encoding="utf-8")
+        completed[key] = record
+        temporary = checkpoint_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(checkpoint, indent=2, sort_keys=True) + "\\n",
+                              encoding="utf-8")
+        temporary.replace(checkpoint_path)
+
+    records = list(completed.values())
+    return {
+        "requested_limit": limit, "record_count": len(records),
+        "sat_witnesses": sum(item.get("status") == "sat" for item in records),
+        "certified_unsat": sum(item.get("status") == "unsat" and item.get("terminal")
+                               for item in records),
+        "inconclusive": sum(not item.get("terminal") for item in records),
+        "checkpoint": str(checkpoint_path), "records": records,
+        "scope_note": "Catalog-only results; not a complete classification of all 42-vertex cores.",
+    }
