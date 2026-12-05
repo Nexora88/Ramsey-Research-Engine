@@ -1,0 +1,76 @@
+"""Command-line interface for RRE."""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+from pathlib import Path
+from typing import Any
+
+from .certificate import export_certificate, import_certificate
+from .graph import Graph
+from .native import native_available
+from .verify import verify_graph
+
+
+def _emit(value: Any, as_json: bool) -> None:
+    print(json.dumps(value, indent=2) if as_json else value)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="rre")
+    sub = parser.add_subparsers(dest="command", required=True)
+    verify = sub.add_parser("verify")
+    verify.add_argument("graph")
+    verify.add_argument("--json", action="store_true")
+    inspect = sub.add_parser("inspect")
+    inspect.add_argument("graph")
+    inspect.add_argument("--json", action="store_true")
+    bench = sub.add_parser("benchmark")
+    bench.add_argument("--json", action="store_true")
+    random_graph = sub.add_parser("generate-random")
+    random_graph.add_argument("--vertices", type=int, required=True)
+    random_graph.add_argument("--seed", type=int, required=True)
+    random_graph.add_argument("--probability", type=float, default=0.5)
+    random_graph.add_argument("--output", default="random-graph.json")
+    random_graph.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+
+    if args.command in {"verify", "inspect"}:
+        graph = import_certificate(args.graph)
+        if args.command == "verify":
+            result = verify_graph(graph)
+        else:
+            result = {"vertices": graph.n, "edges": graph.edge_count,
+                      "graph_sha256": graph.digest()}
+        _emit(result if args.json else json.dumps(result, indent=2), args.json)
+        if args.command == "verify" and not result["valid"]:
+            sys.exit(2)
+    elif args.command == "benchmark":
+        graph = Graph.from_edges(5, combinations_for_complete_graph(5))
+        result = {"vertices": graph.n, "edges": graph.edge_count,
+                  "verification": verify_graph(graph),
+                  "native_extension_available": native_available(),
+                  "note": "Single deterministic smoke benchmark; not a performance claim."}
+        _emit(result if args.json else json.dumps(result, indent=2), args.json)
+    elif args.command == "generate-random":
+        if args.vertices < 0 or not 0 <= args.probability <= 1:
+            parser.error("vertices must be non-negative and probability in [0, 1]")
+        rng = random.Random(args.seed)
+        edges = [(u, v) for u in range(args.vertices) for v in range(u + 1, args.vertices)
+                 if rng.random() < args.probability]
+        graph = Graph.from_edges(args.vertices, edges)
+        export_certificate(graph, Path(args.output),
+                           {"name": "erdos-renyi-g(n,p)", "seed": args.seed,
+                            "probability": args.probability})
+        _emit({"output": args.output, "vertices": graph.n, "edges": graph.edge_count,
+               "graph_sha256": graph.digest()}, args.json)
+
+
+def combinations_for_complete_graph(n: int) -> list[tuple[int, int]]:
+    return [(u, v) for u in range(n) for v in range(u + 1, n)]
+
+
+if __name__ == "__main__":
+    main()

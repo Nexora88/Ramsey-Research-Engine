@@ -1,0 +1,16 @@
+cmake_minimum_required(VERSION 3.18)
+project(rre_native LANGUAGES CXX)
+
+option(RRE_BUILD_NATIVE "Build the optional pybind11 acceleration module" ON)
+
+if(RRE_BUILD_NATIVE)
+  find_package(pybind11 CONFIG QUIET)
+  if(pybind11_FOUND)
+    pybind11_add_module(_native cpp/src/native.cpp)
+    target_compile_features(_native PRIVATE cxx_std_20)
+    target_include_directories(_native PRIVATE cpp/include)
+    install(TARGETS _native LIBRARY DESTINATION rre)
+  else()
+    message(STATUS "pybind11 not found; building Python-only fallback")
+  endif()
+endif()
