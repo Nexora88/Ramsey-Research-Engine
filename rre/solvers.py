@@ -10,7 +10,6 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Self
 
-
 from .graph import Graph
 from .proof import verify_drup
 from .sat import build_r55_cnf, verify_boolean_model, write_dimacs, write_smt2
