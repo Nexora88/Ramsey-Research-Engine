@@ -30,23 +30,23 @@ def test_certificate_rejects_hash_tampering(tmp_path):
         import_certificate(path)
 
 
-@pytest.mark.parametrize("mutation, message", [
-    (lambda d: d.update(vertices=True), "vertices"),
-    (lambda d: d.update(schema_version=True), "version"),
-    (lambda d: d.update(edges=[[0, 1.0]]), "integers"),
-    (lambda d: d.update(edges=[[1, 0]]), "0 <= u < v"),
-    (lambda d: d.update(edges=[[0, 1], [0, 1]]), "sorted and unique"),
-    (lambda d: d.update(color_convention={"red": "non-edge"}), "color convention"),
-    (lambda d: d.update(generator=[]), "generator metadata"),
-    (lambda d: d.update(verification={"valid": False}), "recomputation"),
+@pytest.mark.parametrize("mutation, exception, message", [
+    (lambda d: d.update(vertices=True), ValueError, "vertices"),
+    (lambda d: d.update(schema_version=True), ValueError, "version"),
+    (lambda d: d.update(edges=[[0, 1.0]]), TypeError, "integers"),
+    (lambda d: d.update(edges=[[1, 0]]), ValueError, "0 <= u < v"),
+    (lambda d: d.update(edges=[[0, 1], [0, 1]]), ValueError, "sorted and unique"),
+    (lambda d: d.update(color_convention={"red": "non-edge"}), ValueError, "color convention"),
+    (lambda d: d.update(generator=[]), TypeError, "generator metadata"),
+    (lambda d: d.update(verification={"valid": False}), ValueError, "recomputation"),
 ])
-def test_certificate_rejects_malformed_metadata(tmp_path, mutation, message):
+def test_certificate_rejects_malformed_metadata(tmp_path, mutation, exception, message):
     graph = Graph.from_edges(5, [])
     path = tmp_path / "valid.json"
     export_certificate(graph, path)
     data = json.loads(path.read_text())
     mutation(data)
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(exception, match=message):
         import_certificate(_write(tmp_path, data))
 
 
