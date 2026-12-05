@@ -22,7 +22,7 @@ def test_rejects_bad_edges():
 
 
 def test_rejects_mutable_or_non_integer_adjacency():
-    with pytest.raises(ValueError, match="immutable tuple"):
+    with pytest.raises(TypeError, match="immutable tuple"):
         Graph([0, 0])  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="invalid adjacency"):
         Graph((False,))
