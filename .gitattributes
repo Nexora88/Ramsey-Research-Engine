@@ -1,0 +1,1 @@
+# Preserve byte-exact graph6 research inputs across Windows and Unix checkouts.\ndata/*.graph6 text eol=lf\n
