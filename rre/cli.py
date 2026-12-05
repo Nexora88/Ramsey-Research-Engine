@@ -12,6 +12,7 @@ from typing import Any
 from .catalog import compare_candidate_to_catalog
 from .certificate import export_certificate, import_certificate
 from .compare import run_comparison
+from .decision import build_decision_report
 from .cvc5_solver import run_cvc5, run_cvc5_smt2
 from .extension import run_extension_campaign
 from .external_alethe import verify_with_carcara
@@ -50,6 +51,9 @@ def main() -> None:
     compare_catalog.add_argument("--provenance", default="data/mckay_r55_42some.yml")
     compare_catalog.add_argument("--match-sample-limit", type=int, default=100)
     compare_catalog.add_argument("--json", action="store_true")
+    decision_report = sub.add_parser("decision-report")
+    decision_report.add_argument("--results", required=True)
+    decision_report.add_argument("--json", action="store_true")
     bench = sub.add_parser("benchmark")
     bench.add_argument("--json", action="store_true")
     random_graph = sub.add_parser("generate-random")
@@ -289,6 +293,12 @@ def main() -> None:
         _emit(result if args.json else json.dumps(result, indent=2), args.json)
         if args.command == "verify" and not result["valid"]:
             sys.exit(2)
+    elif args.command == "decision-report":
+        payload = json.loads(Path(args.results).read_text(encoding="utf-8"))
+        if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+            raise ValueError("results file must be a JSON object with a results array")
+        report = build_decision_report(payload["results"])
+        _emit(report if args.json else json.dumps(report, indent=2), args.json)
     elif args.command == "verify-catalog":
         raw = Path(args.graph6_file).read_bytes()
         graphs = decode_graph6_catalog(raw)
