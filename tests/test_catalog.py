@@ -7,7 +7,7 @@ import pytest
 
 from rre.catalog import compare_candidate_to_catalog
 from rre.graph import Graph
-from rre.graph6 import decode_graph6_catalog
+from rre.graph6 import decode_graph6, decode_graph6_catalog
 
 
 def _single_record_catalog(tmp_path: Path) -> tuple[Graph, Path, Path]:
@@ -84,6 +84,11 @@ def test_non_ramsey_candidate_is_rejected(tmp_path):
 def test_candidate_below_catalog_order_is_not_applicable():
     from rre.catalog import CATALOG_ORDER
 
-    graph = Graph.from_edges(CATALOG_ORDER - 1, [])
+    source = Path("data/exoo_r55_lower_43.graph6").read_bytes().strip()
+    witness = decode_graph6(source)
+    graph = Graph.from_edges(
+        CATALOG_ORDER - 1,
+        [(u, v) for u, v in witness.edges() if v < CATALOG_ORDER - 1],
+    )
     result = compare_candidate_to_catalog(graph)
     assert result["status"] == "not_applicable"
