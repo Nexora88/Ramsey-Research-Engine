@@ -19,6 +19,7 @@ def test_glucose4_runs_rre_cnf_and_writes_verified_manifest(tmp_path):
     assert result.solver_output_sha256
     manifest = json.loads((tmp_path / "r55-6.pysat.manifest.json").read_text())
     assert manifest["input"]["sha256"] == result.formula_sha256
+    assert manifest["rre_source_revision"]
     assert manifest["solver_output"]["sha256"] == result.solver_output_sha256
     model = json.loads((tmp_path / "r55-6.model.json").read_text())
     assert model["verification"]["valid"]
