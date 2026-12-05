@@ -64,7 +64,7 @@ def write_smt2(vertices: int, stream: TextIO) -> None:
     """Stream the Boolean constraints directly in SMT-LIB2."""
     _validate_vertices(vertices)
     edges = tuple(combinations(range(vertices), 2))
-    names = {edge: f"e_{u}_{v}" for u, v in edges}
+    names = {(u, v): f"e_{u}_{v}" for u, v in edges}
     stream.write("; RRE independent R(5,5) Boolean SMT encoding\n")
     stream.write("; true=edge red; false=edge blue\n")
     stream.write("(set-logic QF_UF)\n")
