@@ -75,13 +75,17 @@ def _load_checkpoint(path: Path, expected: dict[str, Any]) -> dict[str, Any]:
 def _prefixes(vertices: int, depth: int, symmetry_breaking: bool) -> list[tuple[int, ...]]:
     edge_count = vertices * (vertices - 1) // 2
     depth = min(depth, edge_count)
-    if depth == 0:
-        return [()]
-    first = (RED,) if symmetry_breaking else (RED, BLUE)
-    if depth == 1:
-        return [(color,) for color in first]
-    return [(first_color,) + tail for first_color in first
-            for tail in product((RED, BLUE), repeat=depth - 1)]
+    if not symmetry_breaking:
+        return list(product((RED, BLUE), repeat=depth)) or [()]
+    root_length = max(0, vertices - 1)
+    required_red = (root_length + 1) // 2
+    extra_depth = min(depth, edge_count - root_length)
+    root_rows = [
+        (RED,) * red_count + (BLUE,) * (root_length - red_count)
+        for red_count in range(required_red, root_length + 1)
+    ]
+    tails = list(product((RED, BLUE), repeat=extra_depth)) or [()]
+    return [root_row + tail for root_row in root_rows for tail in tails]
 
 
 def parallel_search_r55_candidate(
