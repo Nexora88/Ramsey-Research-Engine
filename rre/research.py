@@ -11,9 +11,9 @@ from typing import Any
 
 from .catalog import compare_candidate_to_catalog
 from .certificate import import_certificate
+from .compare import run_comparison
 from .external_alethe import verify_with_carcara
 from .external_proof import verify_with_drat_trim
-from .compare import run_comparison
 from .graph import Graph
 from .solvers import _source_revision, sha256_file
 from .verify import verify_graph
