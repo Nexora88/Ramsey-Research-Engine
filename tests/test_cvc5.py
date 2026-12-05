@@ -5,8 +5,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 from rre.cvc5_solver import run_cvc5, run_cvc5_smt2
 from rre.external_alethe import CARCARA_COMMIT, verify_with_carcara
 
