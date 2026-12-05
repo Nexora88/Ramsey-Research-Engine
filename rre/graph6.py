@@ -14,9 +14,8 @@ def decode_graph6(data: bytes | str) -> Graph:
     inputs and graph6's extended order encodings are intentionally rejected.
     """
     raw = data.encode("ascii") if isinstance(data, str) else data
-    raw = raw.removesuffix(b"\n").removesuffix(b"\r")
-    if raw.startswith(_HEADER):
-        raw = raw[len(_HEADER):]
+    raw = raw.removesuffix(b"\\n").removesuffix(b"\\r")
+    raw = raw.removeprefix(_HEADER)
     if not raw:
         raise ValueError("empty graph6 record")
     if any(byte < 63 or byte > 126 for byte in raw):
@@ -28,8 +27,11 @@ def decode_graph6(data: bytes | str) -> Graph:
         raise ValueError("graph6 order must be at most 62")
     needed = n * (n - 1) // 2
     payload = [byte - 63 for byte in raw[1:]]
-    bits = [(value >> shift) & 1 for value in payload
-            for shift in (5, 4, 3, 2, 1, 0)]
+    bits = [
+        (value >> shift) & 1
+        for value in payload
+        for shift in (5, 4, 3, 2, 1, 0)
+    ]
     if len(bits) < needed:
         raise ValueError(
             f"truncated graph6 payload: need {needed} bits, got {len(bits)}"
