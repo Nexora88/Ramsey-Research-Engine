@@ -40,9 +40,9 @@ def test_comparison_adds_native_dfs_when_extension_is_available(tmp_path, monkey
         return {
             "command": command, "return_code": 0, "timed_out": False,
             "elapsed_seconds": 0.01, "peak_rss_bytes_sampled": 1024,
-            "reported_status": "budget_exhausted", "normalized_status": "unknown",
-            "stdout": '{"status":"budget_exhausted"}', "stderr": "",
-            "parsed_result": {"status": "budget_exhausted"},
+            "reported_status": "sat", "normalized_status": "sat",
+            "stdout": '{"status":"sat"}', "stderr": "",
+            "parsed_result": {"status": "sat"},
         }
 
     monkeypatch.setattr("rre.compare._run_isolated", fake_isolated)
