@@ -80,7 +80,7 @@ def test_root_row_symmetry_keeps_a_representative_of_every_coloring_orbit(vertic
             vertices, tuple(1 if color else 0 for color in colors)
         )
         assignment = {
-            index + 1: bool(color)
+            index + 1: (color == 0)
             for index, color in enumerate(canonical)
         }
         assert verify_boolean_model(formula, assignment)
