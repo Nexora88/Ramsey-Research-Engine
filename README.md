@@ -59,7 +59,7 @@ A DRUP file exists only after an UNSAT run whose solver build emitted a proof. I
 
 ## Cross-solver experiments
 
-Run DFS, Glucose4 SAT, and Z3 SMT in isolated processes on the same graph
+Run DFS, Glucose4 SAT, Z3 SMT, and cvc5 SMT in isolated processes on the same graph
 order, with per-engine limits, sampled peak memory, and SHA-256 artifact
 manifests:
 
@@ -75,13 +75,15 @@ interpretation of SAT/UNSAT, timeouts, resource budgets, and proof limits.
 
 ## R(5,5) order 43-46 research campaign
 
-Run separate DFS/SAT/SMT experiments for the four open orders with restartable
-campaign checkpoints:
+Run separate DFS/Glucose4/Z3/cvc5 experiments for the four open orders with
+restartable campaign checkpoints and external proof checkers:
 
 ```sh
 rre research-campaign --vertices 43 44 45 46 --output-dir runs/r55-43-46 \
   --dfs-node-limit 1000000 --sat-conflict-budget 10000000 \
-  --smt-timeout-ms 300000 --wall-timeout-seconds 900 --json
+  --smt-timeout-ms 300000 --wall-timeout-seconds 900 \\
+  --drat-trim-checker third_party/drat-trim/drat-trim \\
+  --carcara-checker third_party/carcara/target/release/carcara --json
 ```
 
 Resume the same campaign with `--resume`. See
@@ -123,8 +125,12 @@ and DRAT-trim's explicit `s VERIFIED` line. See
 
 ## Proof-producing SMT path
 
-The comparison and research-campaign commands now include pinned cvc5 1.3.4
-alongside DFS, Glucose4 and Z3. cvc5 can emit Alethe proofs; independently
+The comparison and research-campaign commands include pinned cvc5 1.3.4
+alongside DFS, Glucose4 and Z3. The automated public Actions campaign runs each
+order (43, 44, 45, 46) independently on pushes to `main`, on manual dispatch,
+and weekly. Each order gets a separate runner job and archived run artifacts.
+The job restores its previous checkpoint cache and saves a new cache so a
+subsequent run can resume completed work. cvc5 can emit Alethe proofs; independently
 check them with the pinned Carcara adapter:
 
 ```sh
@@ -136,3 +142,13 @@ rre verify-alethe --smt2 runs/cvc5-43/r55-43.smt2 \
 
 A bare Z3 or cvc5 UNSAT status is not a proof. See
 [solver integration](docs/SOLVER_INTEGRATION.md).
+
+
+## Public research operations
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for scientific contribution and provenance
+rules and [Research Operations](docs/RESEARCH_OPERATIONS.md) for the public
+Actions schedule, resource limits, checkpoint behavior, and artifact review.
+The automated campaign records independent DRAT-trim and Carcara checks when
+proof files are emitted. A solver's bare UNSAT result is never upgraded to a
+mathematical proof; Z3 UNSAT remains uncertified in the current adapter.

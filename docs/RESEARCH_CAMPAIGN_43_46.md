@@ -12,7 +12,9 @@ rre research-campaign --vertices 43 44 45 46 \
   --dfs-node-limit 1000000 \
   --sat-conflict-budget 10000000 \
   --smt-timeout-ms 300000 \
-  --wall-timeout-seconds 900 --json
+  --wall-timeout-seconds 900 --proof-timeout-seconds 3600 \\
+  --drat-trim-checker third_party/drat-trim/drat-trim \\
+  --carcara-checker third_party/carcara/target/release/carcara --json
 ```
 
 If the process or machine stops, resume with the exact same parameters and
@@ -24,7 +26,9 @@ rre research-campaign --vertices 43 44 45 46 \
   --dfs-node-limit 1000000 \
   --sat-conflict-budget 10000000 \
   --smt-timeout-ms 300000 \
-  --wall-timeout-seconds 900 --resume --json
+  --wall-timeout-seconds 900 --proof-timeout-seconds 3600 --resume \\
+  --drat-trim-checker third_party/drat-trim/drat-trim \\
+  --carcara-checker third_party/carcara/target/release/carcara --json
 ```
 
 Each order is stored independently under `n43/run-001`, ..., `n46/run-001`.
@@ -108,3 +112,14 @@ A candidate certificate, solver agreement, or campaign completion is not by
 itself proof that R(5,5) has been solved. All mathematical claims require the
 reproducible evidence and independent verification standard in
 [PROOF_STANDARD.md](PROOF_STANDARD.md).
+
+
+## Public automation
+
+The GitHub Actions workflow runs this campaign as four separate order jobs
+after updates to main, on manual dispatch, and weekly. It caps concurrency at
+two jobs, uses a 75-minute per-order job budget, and preserves per-order
+checkpoint/output directories in Actions cache. Each run uploads raw
+manifests, solver outputs, proof artifacts and independent proof-check records
+as a 30-day artifact. See
+[Research Operations](RESEARCH_OPERATIONS.md) for cache and artifact handling.

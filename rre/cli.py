@@ -104,6 +104,9 @@ def main() -> None:
     campaign.add_argument("--smt-timeout-ms", type=int, default=0)
     campaign.add_argument("--wall-timeout-seconds", type=float, default=300.0)
     campaign.add_argument("--resume", action="store_true")
+    campaign.add_argument("--drat-trim-checker", default=None)
+    campaign.add_argument("--carcara-checker", default=None)
+    campaign.add_argument("--proof-timeout-seconds", type=float, default=3600.0)
     campaign.add_argument("--json", action="store_true")
     verify_drup_cmd = sub.add_parser("verify-drup")
     verify_drup_cmd.add_argument("--cnf", required=True)
@@ -202,6 +205,9 @@ def main() -> None:
             smt_timeout_ms=args.smt_timeout_ms,
             wall_timeout_seconds=args.wall_timeout_seconds,
             resume=args.resume,
+            drat_trim_checker=args.drat_trim_checker,
+            carcara_checker=args.carcara_checker,
+            proof_timeout_seconds=args.proof_timeout_seconds,
         )
         summary = {
             "status": result["status"],

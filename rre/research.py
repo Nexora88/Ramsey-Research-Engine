@@ -12,6 +12,8 @@ from typing import Any
 from .catalog import compare_candidate_to_catalog
 from .certificate import import_certificate
 from .compare import run_comparison
+from .external_alethe import verify_with_carcara
+from .external_proof import verify_with_drat_trim
 from .graph import Graph
 from .solvers import _source_revision, sha256_file
 from .verify import verify_graph
@@ -127,6 +129,86 @@ def _audit_candidate_outputs(run_dir: Path, vertices: int) -> list[dict[str, Any
         audits.append({"status": "invalid_candidate_artifacts", "errors": artifact_errors})
     return audits
 
+def _verify_external_proofs(
+    run_dir: Path,
+    vertices: int,
+    comparison: dict[str, Any],
+    *,
+    drat_trim_checker: str | Path | None,
+    carcara_checker: str | Path | None,
+    proof_timeout_seconds: float,
+) -> dict[str, Any]:
+    """Cross-check emitted UNSAT certificates; never promote bare UNSAT to proof."""
+    checks: dict[str, Any] = {}
+    sat_status = comparison["runs"]["sat"]["normalized_status"]
+    cnf = run_dir / "sat" / f"r55-{vertices}.cnf"
+    drup = run_dir / "sat" / f"r55-{vertices}.drup"
+    if drup.is_file():
+        if drat_trim_checker is None:
+            checks["glucose4"] = {
+                "status": "checker_not_configured", "verified": False,
+                "proof_path": str(drup), "proof_sha256": sha256_file(drup),
+            }
+        else:
+            try:
+                checks["glucose4"] = verify_with_drat_trim(
+                    cnf, drup, drat_trim_checker,
+                    timeout_seconds=proof_timeout_seconds,
+                )
+            except (OSError, ValueError, RuntimeError) as exc:
+                checks["glucose4"] = {
+                    "status": "not_verified", "verified": False,
+                    "error_type": type(exc).__name__, "error": str(exc),
+                }
+    else:
+        checks["glucose4"] = {
+            "status": "missing_proof" if sat_status == "unsat" else "not_applicable",
+            "verified": False,
+            "solver_status": sat_status,
+            "reason": "No DRUP artifact was emitted for this run.",
+        }
+
+    cvc5_status = comparison["runs"]["cvc5"]["normalized_status"]
+    smt2 = run_dir / "cvc5" / f"r55-{vertices}.smt2"
+    alethe = run_dir / "cvc5" / f"r55-{vertices}.alethe"
+    if alethe.is_file():
+        if carcara_checker is None:
+            checks["cvc5"] = {
+                "status": "checker_not_configured", "verified": False,
+                "proof_path": str(alethe), "proof_sha256": sha256_file(alethe),
+            }
+        else:
+            try:
+                checks["cvc5"] = verify_with_carcara(
+                    smt2, alethe, carcara_checker,
+                    timeout_seconds=proof_timeout_seconds,
+                )
+            except (OSError, ValueError, RuntimeError) as exc:
+                checks["cvc5"] = {
+                    "status": "not_verified", "verified": False,
+                    "error_type": type(exc).__name__, "error": str(exc),
+                }
+    else:
+        checks["cvc5"] = {
+            "status": "missing_proof" if cvc5_status == "unsat" else "not_applicable",
+            "verified": False,
+            "solver_status": cvc5_status,
+            "reason": "No Alethe artifact was emitted for this run.",
+        }
+
+    z3_status = comparison["runs"]["smt"]["normalized_status"]
+    checks["z3"] = {
+        "status": "solver_only_unsat_uncertified" if z3_status == "unsat" else "no_proof_backend",
+        "verified": False,
+        "solver_status": z3_status,
+        "reason": "This RRE Z3 adapter does not export an independently checked proof.",
+    }
+    check_dir = run_dir / "proof-checks"
+    for name, result in checks.items():
+        _save_json_atomic(check_dir / f"{name}.json", result)
+    return checks
+
+
 def run_research_campaign(
     vertices: tuple[int, ...],
     output_dir: str | Path,
@@ -136,6 +218,9 @@ def run_research_campaign(
     smt_timeout_ms: int = 0,
     wall_timeout_seconds: float = 300.0,
     resume: bool = False,
+    drat_trim_checker: str | Path | None = None,
+    carcara_checker: str | Path | None = None,
+    proof_timeout_seconds: float = 3600.0,
 ) -> dict[str, Any]:
     """Run independent DFS/SAT/SMT/cvc5 comparisons for each requested order.
 
@@ -152,6 +237,8 @@ def run_research_campaign(
         raise ValueError("campaign orders must be unique")
     if type(resume) is not bool:
         raise TypeError("resume must be a bool")
+    if type(proof_timeout_seconds) not in (int, float) or proof_timeout_seconds <= 0:
+        raise ValueError("proof_timeout_seconds must be positive")
     if type(dfs_node_limit) is not int or dfs_node_limit < 1:
         raise ValueError("dfs_node_limit must be positive")
     if type(sat_conflict_budget) is not int or sat_conflict_budget < 0:
@@ -166,11 +253,15 @@ def run_research_campaign(
     expected = {
         "schema": _SCHEMA,
         "version": _VERSION,
+        "rre_source_revision": _source_revision(),
         "vertices": list(vertices),
         "dfs_node_limit": dfs_node_limit,
         "sat_conflict_budget": sat_conflict_budget,
         "smt_timeout_ms": smt_timeout_ms,
         "wall_timeout_seconds": float(wall_timeout_seconds),
+        "drat_trim_checker": str(drat_trim_checker) if drat_trim_checker is not None else None,
+        "carcara_checker": str(carcara_checker) if carcara_checker is not None else None,
+        "proof_timeout_seconds": float(proof_timeout_seconds),
     }
     if resume:
         payload = _load_checkpoint(checkpoint_path, expected)
@@ -189,7 +280,7 @@ def run_research_campaign(
         required_record_fields = {
             "order", "attempt", "run_directory", "manifest_path",
             "manifest_sha256", "cross_solver_consistent", "engine_statuses",
-            "candidate_catalog_audits",
+            "candidate_catalog_audits", "proof_checks",
         }
         if set(record) != required_record_fields:
             raise ValueError("campaign checkpoint completed record has invalid fields")
@@ -234,6 +325,12 @@ def run_research_campaign(
             )
             manifest_path = Path(comparison["manifest_path"])
             candidate_catalog_audits = _audit_candidate_outputs(run_dir, n)
+            proof_checks = _verify_external_proofs(
+                run_dir, n, comparison,
+                drat_trim_checker=drat_trim_checker,
+                carcara_checker=carcara_checker,
+                proof_timeout_seconds=float(proof_timeout_seconds),
+            )
             record = {
                 "order": n,
                 "attempt": attempt,
@@ -246,6 +343,7 @@ def run_research_campaign(
                     for engine, result in comparison["runs"].items()
                 },
                 "candidate_catalog_audits": candidate_catalog_audits,
+                "proof_checks": proof_checks,
             }
             completed[key] = record
             errors.pop(key, None)
@@ -269,9 +367,10 @@ def run_research_campaign(
         "completed": completed,
         "errors": errors,
         "interpretation": (
-            "Each order is an independent experiment. SAT models are graph-verified; "
-            "UNSAT solver statuses are not mathematical proofs unless a proof artifact "
-            "is independently checked. Timeouts and resource limits are inconclusive. "
+            "Each order is an independent experiment. SAT models are graph-verified. "
+            "Glucose4 DRUP and cvc5 Alethe proofs are certified only when the configured "
+            "external checker accepts the exact input and proof bytes. Z3 UNSAT remains "
+            "solver-only and uncertified. Timeouts and resource limits are inconclusive. "
             "This campaign does not itself solve R(5,5)."
         ),
     }

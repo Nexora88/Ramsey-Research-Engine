@@ -20,6 +20,7 @@ def _fake_comparison(vertices, output_dir, **kwargs):
             "dfs": {"normalized_status": "sat"},
             "sat": {"normalized_status": "sat"},
             "smt": {"normalized_status": "sat"},
+            "cvc5": {"normalized_status": "sat"},
         },
     }
 
@@ -82,3 +83,12 @@ def test_campaign_validates_orders_and_configuration(tmp_path):
         run_research_campaign((42,), tmp_path / "invalid")
     with pytest.raises(ValueError, match="unique"):
         run_research_campaign((43, 43), tmp_path / "duplicate")
+
+
+def test_campaign_checkpoint_is_bound_to_source_revision(tmp_path, monkeypatch):
+    monkeypatch.setattr("rre.research.run_comparison", _fake_comparison)
+    output = tmp_path / "campaign"
+    run_research_campaign((43,), output)
+    monkeypatch.setattr("rre.research._source_revision", lambda: "different-revision")
+    with pytest.raises(ValueError, match="rre_source_revision"):
+        run_research_campaign((43,), output, resume=True)
