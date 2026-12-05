@@ -84,6 +84,19 @@ def simulated_annealing_k5_native(
         raise ValueError("initial_temperature must be positive")
     if not 0 < cooling_rate <= 1:
         raise ValueError("cooling_rate must be in (0, 1]")
-    return dict(_native.simulated_annealing_k5(
+    result = dict(_native.simulated_annealing_k5(
         vertices, red_edges, iterations, seed, initial_temperature, cooling_rate,
     ))
+    if result["best_energy"] == 0:
+        from .graph import Graph
+        from .verify import verify_graph
+
+        verification = verify_graph(Graph.from_edges(vertices, result["best_red_edges"]))
+        result["verification"] = verification
+        result["witness_verified"] = bool(verification["valid"])
+        if not verification["valid"]:
+            raise RuntimeError("zero-energy local-search candidate failed independent RRE verification")
+    else:
+        result["verification"] = None
+        result["witness_verified"] = None
+    return result
