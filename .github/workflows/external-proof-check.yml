@@ -24,11 +24,34 @@ jobs:
         run: gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
       - name: Install RRE
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
-      - name: Verify upstream DRAT example with the pinned external checker
+      - name: Generate a tiny UNSAT extension of RRE's own K5 CNF
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from rre.sat import build_r55_cnf
+          formula = build_r55_cnf(5)
+          clauses = list(formula.clauses)
+          root = Path("runs/external-proof-smoke")
+          root.mkdir(parents=True, exist_ok=True)
+          cnf = root / "rre-k5-forced-red.cnf"
+          with cnf.open("w", encoding="ascii", newline="\\n") as stream:
+              stream.write(f"p cnf {formula.variable_count} {len(clauses) + formula.variable_count}\\n")
+              for clause in clauses:
+                  stream.write(" ".join(map(str, clause)) + " 0\\n")
+              for variable in range(1, formula.variable_count + 1):
+                  stream.write(f"{variable} 0\\n")
+          (root / "rre-k5-forced-red.drup").write_text("0\\n", encoding="ascii")
+          PY
+      - name: Verify generated RRE CNF with RRE's own checker
+        run: >-
+          python -m rre.cli verify-drup
+          --cnf runs/external-proof-smoke/rre-k5-forced-red.cnf
+          --proof runs/external-proof-smoke/rre-k5-forced-red.drup --json
+      - name: Cross-check generated RRE CNF with external DRAT-trim
         run: >-
           python -m rre.cli verify-drat-external
-          --cnf third_party/drat-trim/examples/example-4-vars.cnf
-          --proof third_party/drat-trim/examples/example-4-vars.drat
+          --cnf runs/external-proof-smoke/rre-k5-forced-red.cnf
+          --proof runs/external-proof-smoke/rre-k5-forced-red.drup
           --checker third_party/drat-trim/drat-trim
           --timeout-seconds 60 --json
       - name: Test adapter and lint
