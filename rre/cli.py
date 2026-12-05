@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import sys
@@ -10,6 +11,7 @@ from typing import Any
 
 from .certificate import export_certificate, import_certificate
 from .graph import Graph
+from .graph6 import decode_graph6_catalog
 from .native import native_available
 from .verify import verify_graph
 
@@ -27,6 +29,9 @@ def main() -> None:
     inspect = sub.add_parser("inspect")
     inspect.add_argument("graph")
     inspect.add_argument("--json", action="store_true")
+    catalog = sub.add_parser("verify-catalog")
+    catalog.add_argument("graph6_file")
+    catalog.add_argument("--json", action="store_true")
     bench = sub.add_parser("benchmark")
     bench.add_argument("--json", action="store_true")
     random_graph = sub.add_parser("generate-random")
@@ -46,6 +51,27 @@ def main() -> None:
                       "graph_sha256": graph.digest()}
         _emit(result if args.json else json.dumps(result, indent=2), args.json)
         if args.command == "verify" and not result["valid"]:
+            sys.exit(2)
+    elif args.command == "verify-catalog":
+        raw = Path(args.graph6_file).read_bytes()
+        graphs = decode_graph6_catalog(raw)
+        failures = []
+        for index, graph in enumerate(graphs):
+            result = verify_graph(graph)
+            if not result["valid"]:
+                failures.append({"record": index + 1,
+                                 "monochromatic_k5": result["monochromatic_k5"]})
+        result = {
+            "records": len(graphs),
+            "complement_closure_count": 2 * len(graphs),
+            "source_file_sha256": hashlib.sha256(raw).hexdigest(),
+            "all_records_valid": not failures,
+            "failures": failures,
+            "scope_note": "Checks the supplied records and their complements by color duality; "
+                          "does not establish catalog completeness.",
+        }
+        _emit(result if args.json else json.dumps(result, indent=2), args.json)
+        if failures:
             sys.exit(2)
     elif args.command == "benchmark":
         graph = Graph.from_edges(5, combinations_for_complete_graph(5))

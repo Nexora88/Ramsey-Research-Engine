@@ -15,6 +15,17 @@ def test_rejects_bad_edges():
         Graph.from_edges(3, [(0, 3)])
     with pytest.raises(ValueError):
         Graph.from_edges(3, [(1, 1)])
+    with pytest.raises(ValueError, match="integers"):
+        Graph.from_edges(3, [(True, 2)])
+    with pytest.raises(ValueError, match="non-negative integer"):
+        Graph.from_edges(True, [])
+
+
+def test_rejects_mutable_or_non_integer_adjacency():
+    with pytest.raises(TypeError, match="immutable tuple"):
+        Graph([0, 0])  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="invalid adjacency"):
+        Graph((False,))
 
 
 def test_rejects_asymmetric_matrix():
@@ -22,6 +33,6 @@ def test_rejects_asymmetric_matrix():
         Graph.from_adjacency_matrix([[0, 1], [0, 0]])
 
 
-def test_rejects_self_loop_matrix():
-    with pytest.raises(ValueError):
-        Graph.from_adjacency_matrix([[1]])
+def test_rejects_bool_matrix_entries():
+    with pytest.raises(ValueError, match="integer 0 or 1"):
+        Graph.from_adjacency_matrix([[0, True], [True, 0]])

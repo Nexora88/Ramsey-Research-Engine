@@ -1,0 +1,30 @@
+schema: rre.external-catalog/v1
+dataset_id: mckay_r55_42some
+name: McKay 42-vertex Ramsey(5,5) graph catalog
+claim: 328 published graph6 representatives; complements yield 656 known colorings
+source:
+  author: Brendan D. McKay
+  title: Combinatorial Data - Largest known Ramsey(5,5)-graphs
+  source_page: https://users.cecs.anu.edu.au/~bdm/data/ramsey.html
+  direct_file_url: https://users.cecs.anu.edu.au/~bdm/data/r55_42some.g6
+  license: CC-BY-4.0
+  attribution: Brendan D. McKay, Combinatorial Data
+transport:
+  repository: ErvinXie/ramsey55
+  path: data/reference/r55_42some.g6
+  pinned_commit: 7fbbfbe09d50e350475c16252f61766418dffff3
+  note: Transport mirror only; not the mathematical authority.
+format: graph6
+records: 328
+vertices_per_record: 42
+bytes: 47888
+sha256: 067902e853d87b49bcef0d1d4c0e3bbadd238ee18bc65341b079a3ca4780eccb
+verification:
+  implementation: RRE decode_graph6_catalog and exact-bitset-clique-search
+  checks: every record and its colour complement
+  completeness_claim: false
+  status: pending_ci_reproduction
+limitations:
+  - The catalogue is a published collection of known witnesses, not a proved-complete classification.
+  - Verifying all supplied records does not prove that no additional 42-vertex graphs exist.
+  - The 656 count includes each stored graph and its complement.
