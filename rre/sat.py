@@ -2,68 +2,87 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from itertools import combinations
-from typing import Mapping
+from math import comb
+from typing import Iterator, Mapping, TextIO
+from io import StringIO
+
 
 @dataclass(frozen=True, slots=True)
 class CNFFormula:
     """Deterministic DIMACS-compatible CNF and its edge-variable map."""
     vertices: int
     variables: tuple[tuple[int, int], ...]
-    clauses: tuple[tuple[int, ...], ...]
+
     @property
     def variable_count(self) -> int:
         return len(self.variables)
+
     @property
     def clause_count(self) -> int:
-        return len(self.clauses)
+        return 2 * comb(self.vertices, 5) if self.vertices >= 5 else 0
+
+    @property
+    def clauses(self) -> Iterator[tuple[int, ...]]:
+        """Yield clauses lazily to avoid materializing millions of clauses."""
+        edge_ids = {edge: index + 1 for index, edge in enumerate(self.variables)}
+        for five in combinations(range(self.vertices), 5):
+            ids = tuple(edge_ids[edge] for edge in combinations(five, 2))
+            yield tuple(-variable for variable in ids)
+            yield ids
+
 
 def _validate_vertices(vertices: int) -> None:
     if type(vertices) is not int or vertices < 0:
         raise ValueError("vertices must be a non-negative integer")
 
+
 def build_r55_cnf(vertices: int) -> CNFFormula:
     """Build exact CNF; true means red and false means blue."""
     _validate_vertices(vertices)
-    edges = tuple(combinations(range(vertices), 2))
-    edge_ids = {edge: index + 1 for index, edge in enumerate(edges)}
-    clauses: list[tuple[int, ...]] = []
-    for five in combinations(range(vertices), 5):
-        ids = tuple(edge_ids[edge] for edge in combinations(five, 2))
-        clauses.append(tuple(-variable for variable in ids))
-        clauses.append(ids)
-    return CNFFormula(vertices, edges, tuple(clauses))
+    return CNFFormula(vertices, tuple(combinations(range(vertices), 2)))
+
+
+def write_dimacs(formula: CNFFormula, stream: TextIO) -> None:
+    """Stream a DIMACS formula and stable variable-map comments."""
+    stream.write("c RRE independent R(5,5) encoding; true=edge red; false=edge blue\n")
+    stream.write(f"c vertices {formula.vertices}\n")
+    for index, (u, v) in enumerate(formula.variables, start=1):
+        stream.write(f"c var {index} edge {u} {v}\n")
+    stream.write(f"p cnf {formula.variable_count} {formula.clause_count}\n")
+    for clause in formula.clauses:
+        stream.write(" ".join(map(str, clause)) + " 0\n")
+
 
 def to_dimacs(formula: CNFFormula) -> str:
-    """Serialize a formula with stable variable-map comments."""
-    lines = [
-        "c RRE independent R(5,5) encoding; true=edge red; false=edge blue",
-        f"c vertices {formula.vertices}",
-    ]
-    lines.extend(
-        f"c var {index} edge {u} {v}"
-        for index, (u, v) in enumerate(formula.variables, start=1)
-    )
-    lines.append(f"p cnf {formula.variable_count} {formula.clause_count}")
-    lines.extend(" ".join(map(str, clause)) + " 0" for clause in formula.clauses)
-    return "\n".join(lines) + "\n"
+    """Serialize a formula in memory; use write_dimacs for large instances."""
+    stream = StringIO()
+    write_dimacs(formula, stream)
+    return stream.getvalue()
 
-def to_smt2(vertices: int) -> str:
-    """Emit the Boolean constraints directly in SMT-LIB2."""
+
+def write_smt2(vertices: int, stream: TextIO) -> None:
+    """Stream the Boolean constraints directly in SMT-LIB2."""
     _validate_vertices(vertices)
     edges = tuple(combinations(range(vertices), 2))
     names = {edge: f"e_{u}_{v}" for u, v in edges}
-    lines = [
-        "; RRE independent R(5,5) Boolean SMT encoding",
-        "; true=edge red; false=edge blue",
-        "(set-logic QF_UF)",
-    ]
-    lines.extend(f"(declare-fun {name} () Bool)" for name in names.values())
+    stream.write("; RRE independent R(5,5) Boolean SMT encoding\n")
+    stream.write("; true=edge red; false=edge blue\n")
+    stream.write("(set-logic QF_UF)\n")
+    for name in names.values():
+        stream.write(f"(declare-fun {name} () Bool)\n")
     for five in combinations(range(vertices), 5):
         edge_names = [names[edge] for edge in combinations(five, 2)]
-        lines.append("(assert (or " + " ".join(f"(not {name})" for name in edge_names) + "))")
-        lines.append("(assert (or " + " ".join(edge_names) + "))")
-    lines.extend(["(check-sat)", ""])
-    return "\n".join(lines)
+        stream.write("(assert (or " + " ".join(f"(not {name})" for name in edge_names) + "))\n")
+        stream.write("(assert (or " + " ".join(edge_names) + "))\n")
+    stream.write("(check-sat)\n")
+
+
+def to_smt2(vertices: int) -> str:
+    """Serialize SMT-LIB2 in memory; use write_smt2 for large instances."""
+    stream = StringIO()
+    write_smt2(vertices, stream)
+    return stream.getvalue()
+
 
 def verify_boolean_model(formula: CNFFormula, assignment: Mapping[int, bool]) -> bool:
     """Check a complete assignment against every clause; never trust solver labels."""
