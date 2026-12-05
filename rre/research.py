@@ -215,6 +215,7 @@ def run_research_campaign(
     output_dir: str | Path,
     *,
     dfs_node_limit: int = 100_000,
+    native_dfs_node_limit: int | None = None,
     sat_conflict_budget: int = 0,
     smt_timeout_ms: int = 0,
     wall_timeout_seconds: float = 300.0,
@@ -242,6 +243,10 @@ def run_research_campaign(
         raise ValueError("proof_timeout_seconds must be positive")
     if type(dfs_node_limit) is not int or dfs_node_limit < 1:
         raise ValueError("dfs_node_limit must be positive")
+    if native_dfs_node_limit is not None and (
+        type(native_dfs_node_limit) is not int or native_dfs_node_limit < 1
+    ):
+        raise ValueError("native_dfs_node_limit must be a positive integer or None")
     if type(sat_conflict_budget) is not int or sat_conflict_budget < 0:
         raise ValueError("sat_conflict_budget must be non-negative")
     if type(smt_timeout_ms) is not int or smt_timeout_ms < 0:
@@ -257,6 +262,7 @@ def run_research_campaign(
         "rre_source_revision": _source_revision(),
         "vertices": list(vertices),
         "dfs_node_limit": dfs_node_limit,
+        "native_dfs_node_limit": native_dfs_node_limit,
         "sat_conflict_budget": sat_conflict_budget,
         "smt_timeout_ms": smt_timeout_ms,
         "wall_timeout_seconds": float(wall_timeout_seconds),
@@ -320,6 +326,7 @@ def run_research_campaign(
             comparison = run_comparison(
                 n, run_dir,
                 dfs_node_limit=dfs_node_limit,
+                native_dfs_node_limit=native_dfs_node_limit,
                 sat_conflict_budget=sat_conflict_budget,
                 smt_timeout_ms=smt_timeout_ms,
                 wall_timeout_seconds=wall_timeout_seconds,
