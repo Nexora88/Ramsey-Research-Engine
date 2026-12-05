@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from rre.graph import Graph
 from rre.external_proof import verify_with_drat_trim
+from rre.graph import Graph
 from rre.solvers import run_pysat
 from rre.verify import verify_graph
 
