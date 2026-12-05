@@ -23,6 +23,19 @@ def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _same_json_value(left: Any, right: Any) -> bool:
+    """Compare parsed JSON values without Python's bool/int equality coercion."""
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        return (left.keys() == right.keys()
+                and all(_same_json_value(left[key], right[key]) for key in left))
+    if isinstance(left, list):
+        return (len(left) == len(right)
+                and all(_same_json_value(a, b) for a, b in zip(left, right, strict=True)))
+    return left == right
+
+
 def export_certificate(graph: Graph, path: str | Path,
                        generator: dict[str, Any] | None = None) -> None:
     if generator is not None and not isinstance(generator, dict):
@@ -95,6 +108,6 @@ def import_certificate(path: str | Path) -> Graph:
     actual = verify_graph(graph)
     stable_fields = ("valid", "vertices", "edges", "monochromatic_k5",
                      "graph_sha256", "method")
-    if any(stored.get(key) != actual[key] for key in stable_fields):
+    if any(not _same_json_value(stored.get(key), actual[key]) for key in stable_fields):
         raise ValueError("stored verification metadata does not match recomputation")
     return graph
