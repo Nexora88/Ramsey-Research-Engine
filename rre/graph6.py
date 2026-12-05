@@ -14,7 +14,7 @@ def decode_graph6(data: bytes | str) -> Graph:
     inputs and graph6's extended order encodings are intentionally rejected.
     """
     raw = data.encode("ascii") if isinstance(data, str) else data
-    raw = raw.removesuffix(b"\\n").removesuffix(b"\\r")
+    raw = raw.removesuffix(b"\n").removesuffix(b"\r")
     raw = raw.removeprefix(_HEADER)
     if not raw:
         raise ValueError("empty graph6 record")
