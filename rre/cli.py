@@ -99,6 +99,7 @@ def main() -> None:
     compare.add_argument("--vertices", type=int, required=True)
     compare.add_argument("--output-dir", default="rre-comparison-runs")
     compare.add_argument("--dfs-node-limit", type=int, default=100000)
+    compare.add_argument("--native-dfs-node-limit", type=int, default=None)
     compare.add_argument("--sat-conflict-budget", type=int, default=0)
     compare.add_argument("--smt-timeout-ms", type=int, default=0)
     compare.add_argument("--wall-timeout-seconds", type=float, default=300.0)
@@ -107,6 +108,7 @@ def main() -> None:
     campaign.add_argument("--vertices", nargs="+", type=int, default=[43, 44, 45, 46])
     campaign.add_argument("--output-dir", default="rre-r55-research-campaign")
     campaign.add_argument("--dfs-node-limit", type=int, default=100000)
+    campaign.add_argument("--native-dfs-node-limit", type=int, default=None)
     campaign.add_argument("--sat-conflict-budget", type=int, default=0)
     campaign.add_argument("--smt-timeout-ms", type=int, default=0)
     campaign.add_argument("--wall-timeout-seconds", type=float, default=300.0)
@@ -196,6 +198,7 @@ def main() -> None:
         result = run_comparison(
             args.vertices, args.output_dir,
             dfs_node_limit=args.dfs_node_limit,
+            native_dfs_node_limit=args.native_dfs_node_limit,
             sat_conflict_budget=args.sat_conflict_budget,
             smt_timeout_ms=args.smt_timeout_ms,
             wall_timeout_seconds=args.wall_timeout_seconds,
