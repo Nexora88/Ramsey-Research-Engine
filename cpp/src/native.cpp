@@ -1,4 +1,5 @@
 #include "rre_clique.hpp"
+#include "rre_search.hpp"
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <bit>
@@ -44,7 +45,18 @@ std::optional<std::vector<int>> find_k_clique(
 }
 
 PYBIND11_MODULE(_native, m) {
-    m.doc() = "RRE C++20 bitset clique verifier";
+    m.doc() = "RRE C++20 bitset verifier and DFS search backend";
+    m.def("search_r55_candidate", [](int vertices, std::uint64_t node_limit,
+                                       bool symmetry_breaking) {
+        const auto result = search_r55_candidate(vertices, node_limit, symmetry_breaking);
+        py::dict payload;
+        payload["status"] = result.status;
+        payload["red_edges"] = result.red_edges;
+        payload["decision_nodes"] = result.decision_nodes;
+        payload["pruned_branches"] = result.pruned_branches;
+        payload["symmetry_breaking"] = result.symmetry_breaking;
+        return payload;
+    });
     m.def("find_k5", [](const std::vector<std::uint64_t>& rows) -> py::object {
         auto result = find_k_clique(rows, 5);
         if (!result) return py::none();
