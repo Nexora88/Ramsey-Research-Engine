@@ -103,3 +103,19 @@ Every positive isomorphism mapping is checked edge-by-edge by RRE. A no-match
 result is limited to the supplied catalog and is not a proof of novelty or
 catalog completeness. See
 [the catalog audit protocol](docs/CATALOG_ISOMORPHISM_AUDIT.md).
+
+
+## External DRUP/DRAT proof cross-check
+
+For independent verification beyond RRE's own DRUP checker, build the pinned
+DRAT-trim revision and run:
+
+```sh
+rre verify-drat-external --cnf runs/r55-43.cnf --proof runs/r55-43.drup \
+  --checker third_party/drat-trim/drat-trim --timeout-seconds 3600 --json
+```
+
+The checker source commit and license are recorded in
+`data/proof_checkers.yml`. The result is accepted only on a zero exit code
+and DRAT-trim's explicit `s VERIFIED` line. See
+[solver integration](docs/SOLVER_INTEGRATION.md).
