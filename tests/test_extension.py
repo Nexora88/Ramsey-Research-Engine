@@ -2,6 +2,7 @@ from io import StringIO
 from itertools import product
 
 import pytest
+
 from rre.extension import build_extension_cnf, write_extension_dimacs
 from rre.graph import Graph
 from rre.verify import verify_graph
