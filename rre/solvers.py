@@ -215,7 +215,7 @@ def run_pysat(
         clauses=formula.clause_count, vertices=vertices, platform=platform.platform(),
         python_version=platform.python_version(),
         parameters={"proof": True, "conflict_budget": conflict_budget,
-                    "threads": 1, "random_seed": 0},
+                    "threads": 1, "memory_sample_interval_ms": 10},
     )
     _write_manifest(manifest_path, metrics, command=["Glucose4", "--proof"],
                     input_path=cnf_path, output_path=model_path if output_hash else None,
@@ -281,7 +281,7 @@ def run_z3(vertices: int, output_dir: str | Path, *, timeout_ms: int = 0) -> Run
         vertices=vertices, platform=platform.platform(),
         python_version=platform.python_version(),
         parameters={"timeout_ms": timeout_ms, "threads": 1, "random_seed": 0,
-                    "logic": "QF_UF"},
+                    "logic": "QF_UF", "memory_sample_interval_ms": 10},
     )
     _write_manifest(manifest_path, metrics, command=["Z3", "QF_UF"],
                     input_path=smt_path, output_path=model_path if output_hash else None,
