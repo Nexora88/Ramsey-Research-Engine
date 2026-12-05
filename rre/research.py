@@ -67,7 +67,7 @@ def _load_checkpoint(path: Path, expected: dict[str, Any]) -> dict[str, Any]:
         if type(payload.get(key)) is not type(value) or payload[key] != value:
             raise ValueError(f"campaign configuration mismatch: {key}")
     if not isinstance(payload["completed"], dict) or not isinstance(payload["errors"], dict):
-        raise ValueError("campaign checkpoint completed/errors must be objects")
+        raise TypeError("campaign checkpoint completed/errors must be objects")
     return payload
 
 
