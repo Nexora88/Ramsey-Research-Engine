@@ -12,8 +12,10 @@ from typing import TextIO
 @dataclass(frozen=True, slots=True)
 class CNFFormula:
     """Deterministic DIMACS-compatible CNF and its edge-variable map."""
+
     vertices: int
     variables: tuple[tuple[int, int], ...]
+    symmetry_breaking: bool = False
 
     @property
     def variable_count(self) -> int:
@@ -21,16 +23,30 @@ class CNFFormula:
 
     @property
     def clause_count(self) -> int:
-        return 2 * comb(self.vertices, 5) if self.vertices >= 5 else 0
+        base = 2 * comb(self.vertices, 5) if self.vertices >= 5 else 0
+        if self.symmetry_breaking and self.vertices >= 2:
+            # Fix the first root edge red, then sort the remaining root row
+            # red-before-blue. This selects one representative per orbit under
+            # global color swap and permutations fixing vertex 0.
+            return base + self.vertices - 1
+        return base
 
     @property
     def clauses(self) -> Iterator[tuple[int, ...]]:
-        """Yield clauses lazily to avoid materializing millions of clauses."""
+        """Yield K5-avoidance and optional symmetry clauses lazily."""
         edge_ids = {edge: index + 1 for index, edge in enumerate(self.variables)}
         for five in combinations(range(self.vertices), 5):
             ids = tuple(edge_ids[edge] for edge in combinations(five, 2))
             yield tuple(-variable for variable in ids)
             yield ids
+
+        if self.symmetry_breaking and self.vertices >= 2:
+            # Boolean true means red. Fix (0, 1) to red; for each adjacent
+            # pair, forbid blue followed by red, yielding red* blue*.
+            root_ids = [edge_ids[(0, vertex)] for vertex in range(1, self.vertices)]
+            yield (root_ids[0],)
+            for left, right in zip(root_ids, root_ids[1:]):
+                yield (left, -right)
 
 
 def _validate_vertices(vertices: int) -> None:
@@ -38,16 +54,28 @@ def _validate_vertices(vertices: int) -> None:
         raise ValueError("vertices must be a non-negative integer")
 
 
-def build_r55_cnf(vertices: int) -> CNFFormula:
-    """Build exact CNF; true means red and false means blue."""
+def build_r55_cnf(vertices: int, *, symmetry_breaking: bool = False) -> CNFFormula:
+    """Build exact CNF; true means red and false means blue.
+
+    The optional root-row symmetry break is satisfiability-preserving under
+    global color swap and permutations of vertices 1..n-1. The default remains
+    the unrestricted encoding for proof-comparison and backward compatibility.
+    """
     _validate_vertices(vertices)
-    return CNFFormula(vertices, tuple(combinations(range(vertices), 2)))
+    if type(symmetry_breaking) is not bool:
+        raise TypeError("symmetry_breaking must be a bool")
+    return CNFFormula(
+        vertices,
+        tuple(combinations(range(vertices), 2)),
+        symmetry_breaking,
+    )
 
 
 def write_dimacs(formula: CNFFormula, stream: TextIO) -> None:
     """Stream a DIMACS formula and stable variable-map comments."""
     stream.write("c RRE independent R(5,5) encoding; true=edge red; false=edge blue\n")
     stream.write(f"c vertices {formula.vertices}\n")
+    stream.write(f"c symmetry_breaking {str(formula.symmetry_breaking).lower()}\n")
     stream.writelines(
         f"c var {index} edge {u} {v}\n"
         for index, (u, v) in enumerate(formula.variables, start=1)
@@ -64,7 +92,7 @@ def to_dimacs(formula: CNFFormula) -> str:
 
 
 def write_smt2(vertices: int, stream: TextIO) -> None:
-    """Stream the Boolean constraints directly in SMT-LIB2."""
+    """Stream the unrestricted Boolean constraints directly in SMT-LIB2."""
     _validate_vertices(vertices)
     edges = tuple(combinations(range(vertices), 2))
     names = {(u, v): f"e_{u}_{v}" for u, v in edges}
