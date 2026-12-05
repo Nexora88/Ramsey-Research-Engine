@@ -45,4 +45,4 @@ def test_dimacs_is_deterministic_and_declares_core_hash():
     text = output.getvalue()
     assert f"p cnf 4 {formula.clause_count}" in text
     assert f"c core_sha256 {core.digest()}" in text
-    assert text.endswith("1 2 3 4 0\\n")
+    assert text.endswith("1 2 3 4 0\n")
