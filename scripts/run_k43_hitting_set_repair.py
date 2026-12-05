@@ -149,7 +149,7 @@ def main() -> None:
     cnf, variable_edges, edge_to_var = build_repair_cnf(
         graph, movable, violations, args.output_dir
     )
-    red = set(graph.edges())
+    red = {tuple(edge) for edge in graph.edges()}
     phases = [
         edge_to_var[edge] if edge in red else -edge_to_var[edge]
         for edge in variable_edges
