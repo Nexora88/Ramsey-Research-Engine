@@ -36,7 +36,7 @@ manifest.
 
 ## UNSAT proof standard
 
-When Glucose4 returns UNSAT with proof logging enabled, RRE stores its DRUP
+When Glucose4 returns UNSAT and the installed solver build emits proof lines, RRE stores its DRUP
 proof as `*.drup`. RRE then checks that proof using a separate implementation
 in `rre.proof.verify_drup`. The checker validates each added clause by reverse
 unit propagation against the original CNF plus prior additions and requires
@@ -51,8 +51,12 @@ graph-verifier differential tests. For high-assurance publication, archive
 the formula, proof, manifest, checker version/source hash, and have a second
 independently maintained proof checker validate the DRUP artifact as well.
 
-Z3's `unsat` result currently has no proof certificate attached and is therefore
-recorded only as a solver result, never as a certified mathematical proof.
+The pinned PySAT Windows Glucose4 build currently returns an empty proof stream
+for the tested UNSAT case. On that platform RRE records the solver's `unsat`
+status with `proof_verified=false`; it does not claim certification. The proof
+emission test is therefore run on Linux, while the proof checker tests run on
+both operating systems. Z3's `unsat` result currently has no proof certificate
+attached and is therefore recorded only as a solver result, never as a certified mathematical proof.
 No solver output alone is accepted as a proof. A timeout, crash, missing proof,
 failed proof check, or resource limit is inconclusive.
 
