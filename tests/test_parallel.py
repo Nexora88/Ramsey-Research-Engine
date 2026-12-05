@@ -16,7 +16,7 @@ def test_parallel_search_finds_independently_verified_candidate(tmp_path):
     )
     assert result["status"] == "found"
     assert result["task_count"] == 12
-    assert result["completed_tasks"] == 2
+    assert result["completed_tasks"] == 12
     assert result["candidate_edges"] is not None
     from rre.graph import Graph
 
