@@ -57,7 +57,7 @@ def test_isolated_dfs_sat_smt_comparison_writes_reproducible_manifest(tmp_path):
         wall_timeout_seconds=30,
     )
     assert result["cross_solver_consistent"] is True
-    assert set(result["runs"]) == {"dfs", "sat", "smt"}
+    assert set(result["runs"]) == {"dfs", "sat", "smt", "cvc5"}
     assert {run["normalized_status"] for run in result["runs"].values()} == {"sat"}
     for run in result["runs"].values():
         assert run["return_code"] == 0
