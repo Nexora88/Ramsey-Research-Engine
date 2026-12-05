@@ -159,12 +159,12 @@ def run_comparison(
         result["artifact_hashes"] = _artifact_hashes(engine_dir)
         runs[engine] = result
 
-    definitive = {
+    definitive = [
         result["normalized_status"]
         for result in runs.values()
         if result["normalized_status"] in {"sat", "unsat"}
-    }
-    consistency = len(definitive) <= 1 if len(runs) >= 2 else None
+    ]
+    consistency = len(set(definitive)) == 1 if len(definitive) >= 2 else None
     manifest: dict[str, Any] = {
         "schema": "rre.cross-solver-comparison",
         "schema_version": 1,
