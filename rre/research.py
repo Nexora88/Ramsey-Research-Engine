@@ -258,6 +258,9 @@ def run_research_campaign(
         "sat_conflict_budget": sat_conflict_budget,
         "smt_timeout_ms": smt_timeout_ms,
         "wall_timeout_seconds": float(wall_timeout_seconds),
+        "drat_trim_checker": str(drat_trim_checker) if drat_trim_checker is not None else None,
+        "carcara_checker": str(carcara_checker) if carcara_checker is not None else None,
+        "proof_timeout_seconds": float(proof_timeout_seconds),
     }
     if resume:
         payload = _load_checkpoint(checkpoint_path, expected)
