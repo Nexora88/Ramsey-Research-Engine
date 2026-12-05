@@ -3,19 +3,17 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import platform
 import threading
 import time
 from dataclasses import asdict, dataclass
-from itertools import combinations
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 
 from .graph import Graph
 from .proof import verify_drup
-from .sat import CNFFormula, build_r55_cnf, verify_boolean_model, write_dimacs, write_smt2
+from .sat import build_r55_cnf, verify_boolean_model, write_dimacs, write_smt2
 from .verify import verify_graph
 
 PYSAT_VERSION = "1.8.dev24"
@@ -62,7 +60,7 @@ class _PeakRSS:
             except self.psutil.Error:
                 return
 
-    def __enter__(self) -> "_PeakRSS":
+    def __enter__(self) -> Self:
         self.thread.start()
         return self
 
