@@ -15,3 +15,17 @@ checkers:
       - A verified proof certifies only the exact DIMACS formula identified by its hash.
       - This does not prove the correctness of RRE's CNF encoding; encoding correctness has separate differential tests.
       - A second independently maintained checker remains desirable for publication-level assurance.
+  - id: carcara
+    name: Carcara
+    purpose: Independent checking of cvc5 Alethe SMT proof certificates
+    source_repository: https://github.com/ufmg-smite/carcara
+    source_commit: e3f72308bd09236a260024fad08ed284a53ef950
+    source_commit_date: 2026-08-07
+    source_file: cli/src/main.rs
+    build_command: cargo build --release --manifest-path third_party/carcara/Cargo.toml --package carcara-cli
+    license: Apache-2.0
+    acceptance_rule: Exit code 0 and stdout exactly "valid"
+    limitations:
+      - Alethe support is theory/rule dependent; unsupported or holey proofs are not accepted.
+      - A proof certifies only the exact SMT-LIB input identified by its hash.
+      - The cvc5 proof output and Carcara acceptance do not replace independent validation of the RRE encoding.
