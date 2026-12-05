@@ -159,7 +159,8 @@ def partial_repair(
         candidate = Graph.from_edges(43, sorted(repaired))
         verification = verify_graph(candidate)
         record = {**base, "witness_verified": bool(verification["valid"]),
-                  "graph_sha256": candidate.digest(), "verification": verification}
+                  "graph_sha256": candidate.digest(), "red_edges": candidate.edges(),
+                  "verification": verification}
         (output / "repair-result.json").write_text(
             json.dumps(record, indent=2) + "\n", encoding="utf-8"
         )
