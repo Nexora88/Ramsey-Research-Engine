@@ -118,3 +118,15 @@ def test_native_k5_energy_matches_independent_python_enumerator():
         assert count_monochromatic_k5_native(vertices, red_edges) == (
             _python_monochromatic_k5_count(vertices, red_edges)
         )
+
+
+def test_zero_energy_local_search_candidate_is_independently_verified():
+    if not native_available():
+        return
+    from rre.native import simulated_annealing_k5_native
+
+    result = simulated_annealing_k5_native(4, [], iterations=0, seed=7)
+    assert result["status"] == "witness_found"
+    assert result["best_energy"] == 0
+    assert result["witness_verified"] is True
+    assert result["verification"]["valid"] is True
