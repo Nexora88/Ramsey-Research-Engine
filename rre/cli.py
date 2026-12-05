@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .certificate import export_certificate, import_certificate
+from .compare import run_comparison
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
 from .native import native_available
@@ -66,6 +67,14 @@ def main() -> None:
     solve_smt.add_argument("--output-dir", default="rre-solver-runs")
     solve_smt.add_argument("--timeout-ms", type=int, default=0)
     solve_smt.add_argument("--json", action="store_true")
+    compare = sub.add_parser("compare")
+    compare.add_argument("--vertices", type=int, required=True)
+    compare.add_argument("--output-dir", default="rre-comparison-runs")
+    compare.add_argument("--dfs-node-limit", type=int, default=100000)
+    compare.add_argument("--sat-conflict-budget", type=int, default=0)
+    compare.add_argument("--smt-timeout-ms", type=int, default=0)
+    compare.add_argument("--wall-timeout-seconds", type=float, default=300.0)
+    compare.add_argument("--json", action="store_true")
     verify_drup_cmd = sub.add_parser("verify-drup")
     verify_drup_cmd.add_argument("--cnf", required=True)
     verify_drup_cmd.add_argument("--proof", required=True)
@@ -94,6 +103,32 @@ def main() -> None:
         _emit(result.__dict__ if hasattr(result, "__dict__") else {
             field: getattr(result, field) for field in result.__dataclass_fields__
         }, args.json)
+    elif args.command == "compare":
+        result = run_comparison(
+            args.vertices, args.output_dir,
+            dfs_node_limit=args.dfs_node_limit,
+            sat_conflict_budget=args.sat_conflict_budget,
+            smt_timeout_ms=args.smt_timeout_ms,
+            wall_timeout_seconds=args.wall_timeout_seconds,
+        )
+        summary = {
+            "vertices": result["vertices"],
+            "cross_solver_consistent": result["cross_solver_consistent"],
+            "manifest_path": result["manifest_path"],
+            "runs": {
+                engine: {
+                    "reported_status": run["reported_status"],
+                    "normalized_status": run["normalized_status"],
+                    "return_code": run["return_code"],
+                    "timed_out": run["timed_out"],
+                    "elapsed_seconds": run["elapsed_seconds"],
+                    "peak_rss_bytes_sampled": run["peak_rss_bytes_sampled"],
+                    "artifact_hashes": run["artifact_hashes"],
+                }
+                for engine, run in result["runs"].items()
+            },
+        }
+        _emit(summary, args.json)
     elif args.command == "solve-smt":
         if args.vertices < 0 or args.timeout_ms < 0:
             parser.error("vertices and timeout-ms must be non-negative")
