@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: rre-sat-symmetry-${{ github.ref }}-${{ matrix.order }}
+  group: rre-sat-symmetry-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
