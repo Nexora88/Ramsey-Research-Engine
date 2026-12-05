@@ -1,4 +1,5 @@
 name: McKay 328-core fixed-extension SAT campaign
+# Runs a resumable, independently proof-checked scan of the supplied core catalog.
 
 on:
   push:
