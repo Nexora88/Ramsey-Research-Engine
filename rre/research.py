@@ -84,6 +84,7 @@ def _audit_candidate_outputs(run_dir: Path, vertices: int) -> list[dict[str, Any
         ("dfs", run_dir / "dfs" / "candidate.json", "certificate"),
         ("sat", run_dir / "sat" / f"r55-{vertices}.model.json", "model"),
         ("smt", run_dir / "smt" / f"r55-{vertices}.z3.model.json", "model"),
+        ("cvc5", run_dir / "cvc5" / f"r55-{vertices}.cvc5.model.json", "model"),
     ]
     for engine, path, kind in sources:
         if not path.is_file():
@@ -136,7 +137,7 @@ def run_research_campaign(
     wall_timeout_seconds: float = 300.0,
     resume: bool = False,
 ) -> dict[str, Any]:
-    """Run independent DFS/SAT/SMT comparisons for each requested order.
+    """Run independent DFS/SAT/SMT/cvc5 comparisons for each requested order.
 
     The campaign checkpoint is atomically updated after each completed order.
     A crash during one order leaves that attempt's artifacts intact; resume
