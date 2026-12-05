@@ -45,10 +45,11 @@ def test_checkpoint_rejects_tampering_and_configuration_mismatch(tmp_path):
     with pytest.raises(ValueError, match="integrity hash"):
         parallel_search_r55_candidate(5, workers=1, checkpoint_path=checkpoint, resume=True)
 
-    parallel_search_r55_candidate(5, workers=1, checkpoint_path=checkpoint)
+    mismatch_checkpoint = tmp_path / "mismatch.json"
+    parallel_search_r55_candidate(5, workers=1, checkpoint_path=mismatch_checkpoint)
     with pytest.raises(ValueError, match="configuration mismatch"):
         parallel_search_r55_candidate(
-            5, workers=1, prefix_depth=3, checkpoint_path=checkpoint, resume=True,
+            5, workers=1, prefix_depth=3, checkpoint_path=mismatch_checkpoint, resume=True,
         )
 
 
