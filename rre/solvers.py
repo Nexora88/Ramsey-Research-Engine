@@ -134,7 +134,7 @@ def _write_manifest(path: Path, metrics: RunMetrics, *, command: list[str],
 
 
 def run_pysat(
-    vertices: int, output_dir: str | Path, *, timeout_seconds: int = 0,
+    vertices: int, output_dir: str | Path, *, conflict_budget: int = 0,
 ) -> RunMetrics:
     """Run deterministic single-thread Glucose4; verify SAT models and DRUP proofs."""
     from pysat.formula import CNF
@@ -142,6 +142,8 @@ def run_pysat(
 
     _require_distribution_version("python-sat", PYSAT_VERSION)
     _require_distribution_version("psutil", PSUTIL_VERSION)
+    if conflict_budget < 0:
+        raise ValueError("conflict_budget must be non-negative")
     formula = build_r55_cnf(vertices)
     directory = Path(output_dir)
     directory.mkdir(parents=True, exist_ok=True)
@@ -157,8 +159,8 @@ def run_pysat(
     with _PeakRSS() as memory, Glucose4(with_proof=True) as solver:
         parsed_cnf = CNF(from_file=str(cnf_path))
         solver.append_formula(parsed_cnf.clauses)
-        if timeout_seconds:
-            solver.conf_budget(max(1, timeout_seconds * 100000))
+        if conflict_budget:
+            solver.conf_budget(conflict_budget)
             sat = solver.solve_limited(expect_interrupt=True)
         else:
             sat = solver.solve()
@@ -176,8 +178,7 @@ def run_pysat(
         assignment.update({abs(lit): lit > 0 for lit in model if abs(lit) <= formula.variable_count})
         if not verify_boolean_model(formula, assignment):
             raise RuntimeError("Glucose4 returned a model rejected by RRE's CNF verifier")
-        red_edges = [edge for edge, index in
-                     ((edge, i + 1) for i, edge in enumerate(formula.variables))
+        red_edges = [edge for index, edge in enumerate(formula.variables, start=1)
                      if assignment[index]]
         graph = Graph.from_edges(vertices, red_edges)
         graph_check = verify_graph(graph)
@@ -190,14 +191,18 @@ def run_pysat(
         }
         model_path.write_text(json.dumps(model_payload, indent=2) + "\n", encoding="utf-8")
         output_hash = sha256_file(model_path)
-    if proof_lines is not None:
+    if proof_lines:
         proof_path.write_text("\n".join(proof_lines) + "\n", encoding="utf-8")
         proof_hash = sha256_file(proof_path)
-        proof_verified, _ = verify_drup(formula.clauses, proof_lines,
-                                        variable_count=formula.variable_count)
+        proof_verified, _ = verify_drup(
+            formula.clauses, proof_lines, variable_count=formula.variable_count
+        )
         proof_verifier = "RRE independent DRUP unit-propagation checker"
         if not proof_verified:
             raise RuntimeError("Glucose4 UNSAT proof failed independent DRUP verification")
+    elif sat is False:
+        proof_verified = False
+        proof_verifier = "No proof emitted; UNSAT is not certified"
 
     metrics = RunMetrics(
         solver="Glucose4", solver_version=PYSAT_VERSION, status=status,
@@ -207,7 +212,7 @@ def run_pysat(
         proof_verifier=proof_verifier, variables=formula.variable_count,
         clauses=formula.clause_count, vertices=vertices, platform=platform.platform(),
         python_version=platform.python_version(),
-        parameters={"proof": True, "timeout_seconds": timeout_seconds,
+        parameters={"proof": True, "conflict_budget": conflict_budget,
                     "threads": 1, "random_seed": 0},
     )
     _write_manifest(manifest_path, metrics, command=["Glucose4", "--proof"],
