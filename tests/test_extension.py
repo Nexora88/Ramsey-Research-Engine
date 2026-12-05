@@ -8,6 +8,7 @@ from rre.graph import Graph
 from rre.verify import verify_graph
 
 
+
 def _extension_graph(core, assignment):
     edges = list(core.edges())
     edges.extend((u, core.n) for u, red in enumerate(assignment) if red)
