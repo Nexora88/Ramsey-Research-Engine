@@ -1,12 +1,16 @@
 """Reduced SAT encoding for extending a fixed two-colour Ramsey core by one vertex."""
 from __future__ import annotations
+
 import hashlib
 import itertools
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
+
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
+from .proof import verify_drup
+from .external_proof import verify_with_drat_trim
 from .verify import verify_graph
 
 CATALOG_PATH = Path("data/mckay_r55_42some.graph6")
@@ -117,6 +121,7 @@ def run_extension_campaign(
     from importlib.metadata import version
 
     from pysat.solvers import Glucose4
+
     from .solvers import _PeakRSS
 
     if not 1 <= limit <= EXPECTED_CATALOG_RECORDS:
