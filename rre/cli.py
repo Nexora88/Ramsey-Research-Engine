@@ -53,6 +53,7 @@ def main() -> None:
     encode_sat.add_argument("--vertices", type=int, required=True)
     encode_sat.add_argument("--format", choices=("dimacs", "smt2"), default="dimacs")
     encode_sat.add_argument("--output", default=None)
+    encode_sat.add_argument("--json", action="store_true")
     parallel_search = sub.add_parser("parallel-search")
     parallel_search.add_argument("--vertices", type=int, required=True)
     parallel_search.add_argument("--workers", type=int, default=None)
@@ -81,7 +82,7 @@ def main() -> None:
         if args.output:
             Path(args.output).write_text(rendered, encoding="utf-8", newline="\\n")
             details["output"] = args.output
-        else:
+        elif not args.json:
             print(rendered, end="")
         if args.json:
             print(json.dumps(details, indent=2))
