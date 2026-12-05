@@ -7,10 +7,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TextIO
 
+from .external_proof import verify_with_drat_trim
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
 from .proof import verify_drup
-from .external_proof import verify_with_drat_trim
 from .verify import verify_graph
 
 CATALOG_PATH = Path("data/mckay_r55_42some.graph6")
