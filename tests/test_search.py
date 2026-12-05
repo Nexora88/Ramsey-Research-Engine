@@ -36,3 +36,24 @@ def test_invalid_search_parameters_are_rejected():
         search_r55_candidate(5, node_limit=0)
     with pytest.raises(TypeError):
         search_r55_candidate(5, symmetry_breaking=1)
+
+def test_incremental_k5_pruning_matches_all_colorings_of_k5():
+    from itertools import combinations
+
+    from rre.search import BLUE, RED, _completes_monochromatic_k5
+
+    pairs = list(combinations(range(5), 2))
+    for mask in range(1 << len(pairs)):
+        colors = [RED if mask & (1 << index) else BLUE
+                  for index in range(len(pairs))]
+        for color in (RED, BLUE):
+            if colors[-1] != color:
+                continue
+            rows = [0] * 5
+            for (u, v), edge_color in zip(pairs, colors, strict=True):
+                if edge_color == color:
+                    rows[u] |= 1 << v
+                    rows[v] |= 1 << u
+            assert _completes_monochromatic_k5(rows, 3, 4) is all(
+                edge_color == color for edge_color in colors
+            )
