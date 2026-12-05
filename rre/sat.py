@@ -1,10 +1,12 @@
 """Independent Boolean SAT/SMT encodings of two-colour K5 avoidance."""
 from __future__ import annotations
+
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from io import StringIO
 from itertools import combinations
 from math import comb
-from typing import Iterator, Mapping, TextIO
-from io import StringIO
+from typing import TextIO
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,11 +48,12 @@ def write_dimacs(formula: CNFFormula, stream: TextIO) -> None:
     """Stream a DIMACS formula and stable variable-map comments."""
     stream.write("c RRE independent R(5,5) encoding; true=edge red; false=edge blue\n")
     stream.write(f"c vertices {formula.vertices}\n")
-    for index, (u, v) in enumerate(formula.variables, start=1):
-        stream.write(f"c var {index} edge {u} {v}\n")
+    stream.writelines(
+        f"c var {index} edge {u} {v}\n"
+        for index, (u, v) in enumerate(formula.variables, start=1)
+    )
     stream.write(f"p cnf {formula.variable_count} {formula.clause_count}\n")
-    for clause in formula.clauses:
-        stream.write(" ".join(map(str, clause)) + " 0\n")
+    stream.writelines(" ".join(map(str, clause)) + " 0\n" for clause in formula.clauses)
 
 
 def to_dimacs(formula: CNFFormula) -> str:
@@ -68,8 +71,7 @@ def write_smt2(vertices: int, stream: TextIO) -> None:
     stream.write("; RRE independent R(5,5) Boolean SMT encoding\n")
     stream.write("; true=edge red; false=edge blue\n")
     stream.write("(set-logic QF_UF)\n")
-    for name in names.values():
-        stream.write(f"(declare-fun {name} () Bool)\n")
+    stream.writelines(f"(declare-fun {name} () Bool)\n" for name in names.values())
     for five in combinations(range(vertices), 5):
         edge_names = [names[edge] for edge in combinations(five, 2)]
         stream.write("(assert (or " + " ".join(f"(not {name})" for name in edge_names) + "))\n")
