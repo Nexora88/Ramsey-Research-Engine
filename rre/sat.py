@@ -62,7 +62,7 @@ def to_smt2(vertices: int) -> str:
         edge_names = [names[edge] for edge in combinations(five, 2)]
         lines.append("(assert (or " + " ".join(f"(not {name})" for name in edge_names) + "))")
         lines.append("(assert (or " + " ".join(edge_names) + "))")
-    lines.extend(["(check-sat)", "(get-model)", ""])
+    lines.extend(["(check-sat)", ""])
     return "\n".join(lines)
 
 def verify_boolean_model(formula: CNFFormula, assignment: Mapping[int, bool]) -> bool:
