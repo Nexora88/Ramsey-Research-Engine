@@ -55,3 +55,17 @@ parsed and its verification metadata is recomputed. External data, transport
 mirrors, RRE implementations, and RRE claims are kept distinct.
 
 A DRUP file exists only after an UNSAT run whose solver build emitted a proof. In that case, re-check it with `rre verify-drup --cnf runs/r55-N.cnf --proof runs/r55-N.drup --json` (replace `N` with the run's vertex count). A SAT run such as the six-vertex smoke test does not create a DRUP proof file.
+
+
+## Cross-solver experiments
+
+Run DFS, Glucose4 SAT, and Z3 SMT in isolated processes on the same graph
+order, with per-engine limits, sampled peak memory, and SHA-256 artifact
+manifests:
+
+```sh
+rre compare --vertices 6 --output-dir runs/compare-6 --json
+```
+
+See [the comparison protocol](docs/CROSS_SOLVER_COMPARISON.md) for the
+interpretation of SAT/UNSAT, timeouts, resource budgets, and proof limits.
