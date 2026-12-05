@@ -39,7 +39,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ env.RUN_DIR }}
-          key: rre-r55-${{ matrix.order }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: rre-r55-${{ matrix.order }}-v1-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             rre-r55-${{ matrix.order }}-v1-
 
@@ -67,7 +67,12 @@ jobs:
           mkdir -p "$RUN_DIR"
           RESUME_ARGS=()
           if [ -f "$RUN_DIR/campaign.checkpoint.json" ]; then
-            RESUME_ARGS+=(--resume)
+            if [ -f "$RUN_DIR/campaign.manifest.json" ] && python -c \"import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding=\x27utf-8\x27)).get(\x27status\x27)==\x27complete\x27 else 1)\" "$RUN_DIR/campaign.manifest.json"; then
+              rm -rf "$RUN_DIR"
+              mkdir -p "$RUN_DIR"
+            else
+              RESUME_ARGS+=(--resume)
+            fi
           fi
           python -m rre.cli research-campaign \
             --vertices "$RRE_ORDER" \
@@ -86,7 +91,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ env.RUN_DIR }}
-          key: rre-r55-${{ matrix.order }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: rre-r55-${{ matrix.order }}-v1-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload raw experiment, proof and manifest artifacts
         if: always()
