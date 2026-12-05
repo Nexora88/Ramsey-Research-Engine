@@ -366,9 +366,10 @@ def run_research_campaign(
         "completed": completed,
         "errors": errors,
         "interpretation": (
-            "Each order is an independent experiment. SAT models are graph-verified; "
-            "UNSAT solver statuses are not mathematical proofs unless a proof artifact "
-            "is independently checked. Timeouts and resource limits are inconclusive. "
+            "Each order is an independent experiment. SAT models are graph-verified. "
+            "Glucose4 DRUP and cvc5 Alethe proofs are certified only when the configured "
+            "external checker accepts the exact input and proof bytes. Z3 UNSAT remains "
+            "solver-only and uncertified. Timeouts and resource limits are inconclusive. "
             "This campaign does not itself solve R(5,5)."
         ),
     }
