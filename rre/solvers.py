@@ -135,6 +135,7 @@ def _write_manifest(path: Path, metrics: RunMetrics, *, command: list[str],
 
 def run_pysat(
     vertices: int, output_dir: str | Path, *, conflict_budget: int = 0,
+    symmetry_breaking: bool = False,
 ) -> RunMetrics:
     """Run deterministic single-thread Glucose4; verify SAT models and DRUP proofs."""
     from pysat.formula import CNF
@@ -144,7 +145,9 @@ def run_pysat(
     _require_distribution_version("psutil", PSUTIL_VERSION)
     if conflict_budget < 0:
         raise ValueError("conflict_budget must be non-negative")
-    formula = build_r55_cnf(vertices)
+    if type(symmetry_breaking) is not bool:
+        raise TypeError("symmetry_breaking must be a bool")
+    formula = build_r55_cnf(vertices, symmetry_breaking=symmetry_breaking)
     directory = Path(output_dir)
     directory.mkdir(parents=True, exist_ok=True)
     cnf_path = directory / f"r55-{vertices}.cnf"
@@ -215,11 +218,15 @@ def run_pysat(
         clauses=formula.clause_count, vertices=vertices, platform=platform.platform(),
         python_version=platform.python_version(),
         parameters={"proof": True, "conflict_budget": conflict_budget,
+                    "symmetry_breaking": symmetry_breaking,
                     "threads": 1, "memory_sample_interval_ms": 10},
     )
-    _write_manifest(manifest_path, metrics, command=["Glucose4", "--proof"],
-                    input_path=cnf_path, output_path=model_path if output_hash else None,
-                    proof_path=proof_path if proof_hash else None)
+    _write_manifest(
+        manifest_path, metrics,
+        command=["Glucose4", "--proof", f"--symmetry-breaking={symmetry_breaking}"],
+        input_path=cnf_path, output_path=model_path if output_hash else None,
+        proof_path=proof_path if proof_hash else None,
+    )
     return metrics
 
 
