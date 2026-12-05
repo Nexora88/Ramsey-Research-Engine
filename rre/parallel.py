@@ -1,13 +1,13 @@
 """Deterministic process-based search partitioning with resumable checkpoints."""
 from __future__ import annotations
 
+import json
+import os
+import tempfile
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from hashlib import sha256
 from itertools import product
-import json
-import os
 from pathlib import Path
-import tempfile
 from typing import Any
 
 from .graph import Graph
@@ -68,7 +68,7 @@ def _load_checkpoint(path: Path, expected: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"checkpoint configuration mismatch: {key}")
     completed = payload["completed"]
     if not isinstance(completed, dict):
-        raise ValueError("checkpoint completed field must be an object")
+        raise TypeError("checkpoint completed field must be an object")
     return payload
 
 
