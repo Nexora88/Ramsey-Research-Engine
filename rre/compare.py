@@ -10,8 +10,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .solvers import _source_revision, sha256_file
 from .native import native_available
+from .solvers import _source_revision, sha256_file
 
 
 def _normalized_status(status: str | None, *, timed_out: bool) -> str:
