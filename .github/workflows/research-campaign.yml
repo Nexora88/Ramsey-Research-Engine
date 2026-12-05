@@ -1,6 +1,8 @@
 name: R(5,5) research campaign
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "17 2 * * 0"
@@ -61,6 +63,7 @@ jobs:
       - name: Run or resume order-specific experiment
         shell: bash
         run: |
+          set -o pipefail
           mkdir -p "$RUN_DIR"
           RESUME_ARGS=()
           if [ -f "$RUN_DIR/campaign.checkpoint.json" ]; then
