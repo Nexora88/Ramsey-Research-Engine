@@ -1,3 +1,5 @@
+from itertools import combinations
+
 from rre.graph import Graph
 from rre.verify import verify_graph
 
@@ -28,3 +30,19 @@ def test_small_random_graphs_are_deterministic():
         first, second = verify_graph(graph), verify_graph(graph)
         assert first["valid"] == second["valid"]
         assert first["graph_sha256"] == second["graph_sha256"]
+
+
+def _reference_has_k5(graph: Graph, edge_set: set[tuple[int, int]]) -> bool:
+    return any(all((u, v) in edge_set for u, v in combinations(vertices, 2))
+               for vertices in combinations(range(graph.n), 5))
+
+
+def test_bitset_verifier_matches_independent_brute_force_for_every_six_vertex_graph():
+    pairs = list(combinations(range(6), 2))
+    for mask in range(1 << len(pairs)):
+        edges = {pair for bit, pair in enumerate(pairs) if mask & (1 << bit)}
+        graph = Graph.from_edges(6, edges)
+        red_k5 = _reference_has_k5(graph, edges)
+        all_pairs = set(pairs)
+        blue_k5 = _reference_has_k5(graph, all_pairs - edges)
+        assert verify_graph(graph)["valid"] is not (red_k5 or blue_k5)
