@@ -14,6 +14,7 @@ BLUE: Color = 1
 @dataclass(frozen=True, slots=True)
 class SearchResult:
     """Outcome of one exact search run; budget exhaustion is inconclusive."""
+
     status: str
     graph: Graph | None
     decision_nodes: int
@@ -47,6 +48,60 @@ def _completes_monochromatic_k5(rows: list[int], u: int, v: int) -> bool:
     return _has_triangle(common, rows)
 
 
+def canonicalize_coloring(
+    vertices: int, colors: tuple[int, ...]
+) -> tuple[int, ...]:
+    """Map a complete coloring to a representative under color swap and S_(n-1).
+
+    Vertex 0 is fixed. We choose the globally swapped color orientation in
+    which RED is at least as frequent on the edges incident to vertex 0, then
+    permute vertices 1..n-1 so those RED edges precede BLUE edges.
+    """
+    pairs = list(combinations(range(vertices), 2))
+    if len(colors) != len(pairs) or any(
+        type(color) is not int or color not in (RED, BLUE) for color in colors
+    ):
+        raise ValueError("colors must assign RED or BLUE to every edge")
+    edge_colors = {edge: color for edge, color in zip(pairs, colors, strict=True)}
+    root_edges = [(0, vertex) for vertex in range(1, vertices)]
+    red_count = sum(edge_colors[edge] == RED for edge in root_edges)
+    blue_count = len(root_edges) - red_count
+    swap = red_count < blue_count
+    if swap:
+        edge_colors = {edge: 1 - color for edge, color in edge_colors.items()}
+    permutation = [0] + sorted(
+        range(1, vertices),
+        key=lambda vertex: edge_colors[(0, vertex)],
+    )
+    return tuple(
+        (1 - edge_colors[tuple(sorted((permutation[u], permutation[v])))] if swap
+         else edge_colors[tuple(sorted((permutation[u], permutation[v])))])
+        for u, v in pairs
+    )
+
+
+def _validate_prefix(
+    vertices: int, prefix: tuple[int, ...], symmetry_breaking: bool
+) -> None:
+    pairs = list(combinations(range(vertices), 2))
+    if len(prefix) > len(pairs):
+        raise ValueError("prefix is longer than the complete edge list")
+    if any(type(color) is not int or color not in (RED, BLUE) for color in prefix):
+        raise ValueError("prefix colors must contain only RED or BLUE")
+    if not symmetry_breaking or not prefix:
+        return
+    root_length = max(0, vertices - 1)
+    if prefix[0] != RED:
+        raise ValueError("symmetry-reduced prefixes must start with a red edge")
+    root_prefix = prefix[:root_length]
+    if BLUE in root_prefix and RED in root_prefix[root_prefix.index(BLUE) + 1:]:
+        raise ValueError("root-row prefix must place all red edges before blue edges")
+    if len(prefix) >= root_length:
+        required_red = (root_length + 1) // 2
+        if root_prefix.count(RED) < required_red:
+            raise ValueError("root-row prefix violates the red-majority symmetry break")
+
+
 def search_r55_candidate(
     vertices: int,
     *,
@@ -56,9 +111,11 @@ def search_r55_candidate(
 ) -> SearchResult:
     """Find a K5-free two-coloring of K_n by deterministic exact DFS.
 
-    The graph stores red edges; its complement stores blue edges. Fixing
-    edge (0, 1) red is a sound color-swap symmetry break. No stronger
-    graph-isomorphism pruning is performed.
+    The graph stores red edges; its complement stores blue edges. With
+    symmetry_breaking enabled, color swap makes red a majority at vertex 0,
+    and a permutation of vertices 1..n-1 sorts its red neighbors first.
+    This is a sound orbit representative rule, not full graph-isomorphism
+    canonicalization.
     """
     if type(vertices) is not int or vertices < 0:
         raise ValueError("vertices must be a non-negative integer")
@@ -66,16 +123,13 @@ def search_r55_candidate(
         raise ValueError("node_limit must be a positive integer or None")
     if type(symmetry_breaking) is not bool:
         raise TypeError("symmetry_breaking must be a bool")
+    if not isinstance(_prefix_colors, tuple):
+        raise TypeError("prefix colors must be a tuple")
+    _validate_prefix(vertices, _prefix_colors, symmetry_breaking)
 
-    if not isinstance(_prefix_colors, tuple) or any(
-        type(color) is not int or color not in (RED, BLUE) for color in _prefix_colors
-    ):
-        raise ValueError("prefix colors must be a tuple containing only RED or BLUE")
     pairs = list(combinations(range(vertices), 2))
-    if len(_prefix_colors) > len(pairs):
-        raise ValueError("prefix is longer than the complete edge list")
-    if symmetry_breaking and pairs and _prefix_colors and _prefix_colors[0] != RED:
-        raise ValueError("symmetry-reduced prefixes must fix the first edge red")
+    root_length = max(0, vertices - 1)
+    required_red = (root_length + 1) // 2
     red_rows = [0] * vertices
     blue_rows = [0] * vertices
     red_edges: list[tuple[int, int]] = []
@@ -92,8 +146,20 @@ def search_r55_candidate(
 
         u, v = pairs[index]
         colors = (RED, BLUE)
-        if symmetry_breaking and index == 0:
-            colors = (RED,)
+        if symmetry_breaking and index < root_length:
+            red_count = red_rows[0].bit_count()
+            blue_count = blue_rows[0].bit_count()
+            remaining_after = root_length - index - 1
+            if index == 0:
+                colors = (RED,)
+            elif blue_count:
+                colors = (BLUE,)
+            elif red_count + remaining_after < required_red:
+                colors = (RED,)
+            elif red_count >= required_red:
+                colors = (RED, BLUE)
+            else:
+                colors = (RED,)
 
         for color in colors:
             if node_limit is not None and decisions >= node_limit:
@@ -123,12 +189,9 @@ def search_r55_candidate(
                 return False
         return False
 
-    # A fixed prefix consumes the same assignment budget as ordinary DFS nodes.
     if node_limit is not None and len(_prefix_colors) > node_limit:
         return SearchResult("budget_exhausted", None, 0, 0, symmetry_breaking)
 
-    # Seed the exact search with a fixed lexicographic prefix. Parallel tasks
-    # own disjoint subtrees defined by these initial edge colors.
     prefix_valid = True
     for index, color in enumerate(_prefix_colors):
         u, v = pairs[index]
