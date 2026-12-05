@@ -6,9 +6,10 @@ pytest.importorskip("pysat")
 pytest.importorskip("z3")
 pytest.importorskip("psutil")
 
-from rre.solvers import run_pysat, run_z3
-from rre.proof import verify_drup
 from pysat.solvers import Glucose4
+
+from rre.proof import verify_drup
+from rre.solvers import run_pysat, run_z3
 
 
 def test_glucose4_runs_rre_cnf_and_writes_verified_manifest(tmp_path):
