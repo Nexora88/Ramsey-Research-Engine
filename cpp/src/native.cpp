@@ -1,5 +1,6 @@
 #include "rre_clique.hpp"
 #include "rre_search.hpp"
+#include "rre_local_search.hpp"
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 #include <bit>
@@ -45,7 +46,7 @@ std::optional<std::vector<int>> find_k_clique(
 }
 
 PYBIND11_MODULE(_native, m) {
-    m.doc() = "RRE C++20 bitset verifier and DFS search backend";
+    m.doc() = "RRE C++20 bitset verifier, DFS and local-search backend";
     m.def("search_r55_candidate", [](int vertices, std::uint64_t node_limit,
                                        bool symmetry_breaking) {
         const auto result = search_r55_candidate(vertices, node_limit, symmetry_breaking);
@@ -76,5 +77,21 @@ PYBIND11_MODULE(_native, m) {
         const auto blue = find_k_clique(complement, 5);
         if (blue) return py::make_tuple("blue", *blue);
         return py::none();
+    });
+    m.def("count_monochromatic_k5", &count_monochromatic_k5);
+    m.def("edge_flip_delta_k5", &edge_flip_delta_k5);
+    m.def("simulated_annealing_k5", [](
+        int vertices, const std::vector<std::pair<int, int>>& red_edges,
+        std::uint64_t iterations, std::uint64_t seed,
+        double initial_temperature, double cooling_rate) {
+        const auto result = simulated_annealing_k5(
+            vertices, red_edges, iterations, seed, initial_temperature, cooling_rate);
+        py::dict payload;
+        payload["status"] = result.status;
+        payload["initial_energy"] = result.initial_energy;
+        payload["best_energy"] = result.best_energy;
+        payload["iterations_run"] = result.iterations_run;
+        payload["best_red_edges"] = result.best_red_edges;
+        return payload;
     });
 }
