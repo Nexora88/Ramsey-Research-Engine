@@ -12,6 +12,7 @@ from typing import Any
 from .catalog import compare_candidate_to_catalog
 from .certificate import export_certificate, import_certificate
 from .compare import run_comparison
+from .external_proof import verify_with_drat_trim
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
 from .native import native_available
@@ -96,6 +97,12 @@ def main() -> None:
     verify_drup_cmd.add_argument("--cnf", required=True)
     verify_drup_cmd.add_argument("--proof", required=True)
     verify_drup_cmd.add_argument("--json", action="store_true")
+    verify_drat_external = sub.add_parser("verify-drat-external")
+    verify_drat_external.add_argument("--cnf", required=True)
+    verify_drat_external.add_argument("--proof", required=True)
+    verify_drat_external.add_argument("--checker", required=True)
+    verify_drat_external.add_argument("--timeout-seconds", type=float, default=3600.0)
+    verify_drat_external.add_argument("--json", action="store_true")
     parallel_search = sub.add_parser("parallel-search")
     parallel_search.add_argument("--vertices", type=int, required=True)
     parallel_search.add_argument("--workers", type=int, default=None)
@@ -115,6 +122,14 @@ def main() -> None:
             match_sample_limit=args.match_sample_limit,
         )
         _emit(result, args.json)
+    elif args.command == "verify-drat-external":
+        result = verify_with_drat_trim(
+            args.cnf, args.proof, args.checker,
+            timeout_seconds=args.timeout_seconds,
+        )
+        _emit(result, args.json)
+        if not result["verified"]:
+            sys.exit(2)
     elif args.command == "verify-drup":
         valid, message = verify_drup_files(args.cnf, args.proof)
         _emit({"valid": valid, "message": message}, args.json)
