@@ -12,7 +12,6 @@ from itertools import combinations
 from pathlib import Path
 from typing import Any
 
-import psutil
 
 from .graph import Graph
 from .proof import verify_drup
@@ -46,6 +45,11 @@ class RunMetrics:
 
 class _PeakRSS:
     def __init__(self) -> None:
+        try:
+            import psutil
+        except ImportError as exc:
+            raise RuntimeError("Install the pinned solver extra: pip install -e .[solvers]") from exc
+        self.psutil = psutil
         self.process = psutil.Process()
         self.peak = self.process.memory_info().rss
         self.stop = threading.Event()
@@ -55,7 +59,7 @@ class _PeakRSS:
         while not self.stop.wait(0.01):
             try:
                 self.peak = max(self.peak, self.process.memory_info().rss)
-            except psutil.Error:
+            except self.psutil.Error:
                 return
 
     def __enter__(self) -> "_PeakRSS":
@@ -66,6 +70,15 @@ class _PeakRSS:
         self.stop.set()
         self.thread.join()
         self.peak = max(self.peak, self.process.memory_info().rss)
+
+
+def _require_distribution_version(name: str, expected: str) -> str:
+    from importlib.metadata import version
+
+    actual = version(name)
+    if actual != expected:
+        raise RuntimeError(f"{name} version mismatch: expected {expected}, found {actual}")
+    return actual
 
 
 def sha256_file(path: Path) -> str:
@@ -108,8 +121,11 @@ def run_pysat(
     vertices: int, output_dir: str | Path, *, timeout_seconds: int = 0,
 ) -> RunMetrics:
     """Run deterministic single-thread Glucose4; verify SAT models and DRUP proofs."""
+    from pysat.formula import CNF
     from pysat.solvers import Glucose4
 
+    _require_distribution_version("python-sat", PYSAT_VERSION)
+    _require_distribution_version("psutil", PSUTIL_VERSION)
     formula = build_r55_cnf(vertices)
     directory = Path(output_dir)
     directory.mkdir(parents=True, exist_ok=True)
@@ -123,7 +139,8 @@ def run_pysat(
 
     started = time.perf_counter()
     with _PeakRSS() as memory, Glucose4(with_proof=True) as solver:
-        solver.append_formula(list(formula.clauses))
+        parsed_cnf = CNF(from_file=str(cnf_path))
+        solver.append_formula(parsed_cnf.clauses)
         if timeout_seconds:
             solver.conf_budget(max(1, timeout_seconds * 100000))
             sat = solver.solve_limited(expect_interrupt=True)
@@ -186,6 +203,8 @@ def run_z3(vertices: int, output_dir: str | Path, *, timeout_ms: int = 0) -> Run
     """Run Z3 on the generated SMT-LIB-equivalent constraints and verify SAT models."""
     import z3
 
+    _require_distribution_version("z3-solver", Z3_VERSION)
+    _require_distribution_version("psutil", PSUTIL_VERSION)
     formula = build_r55_cnf(vertices)
     directory = Path(output_dir)
     directory.mkdir(parents=True, exist_ok=True)
@@ -202,14 +221,11 @@ def run_z3(vertices: int, output_dir: str | Path, *, timeout_ms: int = 0) -> Run
         solver.set(random_seed=0, threads=1)
         if timeout_ms:
             solver.set(timeout=timeout_ms)
+        solver.from_file(str(smt_path))
         variables = {
             edge: z3.Bool(f"e_{edge[0]}_{edge[1]}")
             for edge in formula.variables
         }
-        for five in combinations(range(vertices), 5):
-            edge_vars = [variables[edge] for edge in combinations(five, 2)]
-            solver.add(z3.Or(*[z3.Not(var) for var in edge_vars]))
-            solver.add(z3.Or(*edge_vars))
         result = solver.check()
         model = solver.model() if result == z3.sat else None
     elapsed = time.perf_counter() - started
@@ -231,7 +247,7 @@ def run_z3(vertices: int, output_dir: str | Path, *, timeout_ms: int = 0) -> Run
         output_hash = sha256_file(model_path)
 
     metrics = RunMetrics(
-        solver="Z3", solver_version=z3.get_version_string(), status=status,
+        solver="Z3", solver_version=_require_distribution_version("z3-solver", Z3_VERSION), status=status,
         elapsed_seconds=elapsed, peak_rss_bytes=memory.peak,
         formula_sha256=formula_hash, solver_output_sha256=output_hash,
         proof_sha256=None, proof_verified=None, proof_verifier=None,
