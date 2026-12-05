@@ -12,6 +12,8 @@ from typing import Any
 from .catalog import compare_candidate_to_catalog
 from .certificate import export_certificate, import_certificate
 from .compare import run_comparison
+from .cvc5_solver import run_cvc5, run_cvc5_smt2
+from .external_alethe import verify_with_carcara
 from .external_proof import verify_with_drat_trim
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
@@ -76,6 +78,16 @@ def main() -> None:
     solve_smt.add_argument("--output-dir", default="rre-solver-runs")
     solve_smt.add_argument("--timeout-ms", type=int, default=0)
     solve_smt.add_argument("--json", action="store_true")
+    solve_cvc5 = sub.add_parser("solve-cvc5")
+    solve_cvc5.add_argument("--vertices", type=int, required=True)
+    solve_cvc5.add_argument("--output-dir", default="rre-cvc5-runs")
+    solve_cvc5.add_argument("--timeout-ms", type=int, default=0)
+    solve_cvc5.add_argument("--json", action="store_true")
+    solve_cvc5_smt2 = sub.add_parser("solve-smt2-cvc5")
+    solve_cvc5_smt2.add_argument("--smt2", required=True)
+    solve_cvc5_smt2.add_argument("--output-dir", default="rre-cvc5-smt-runs")
+    solve_cvc5_smt2.add_argument("--timeout-ms", type=int, default=0)
+    solve_cvc5_smt2.add_argument("--json", action="store_true")
     compare = sub.add_parser("compare")
     compare.add_argument("--vertices", type=int, required=True)
     compare.add_argument("--output-dir", default="rre-comparison-runs")
@@ -103,6 +115,12 @@ def main() -> None:
     verify_drat_external.add_argument("--checker", required=True)
     verify_drat_external.add_argument("--timeout-seconds", type=float, default=3600.0)
     verify_drat_external.add_argument("--json", action="store_true")
+    verify_alethe = sub.add_parser("verify-alethe")
+    verify_alethe.add_argument("--smt2", required=True)
+    verify_alethe.add_argument("--proof", required=True)
+    verify_alethe.add_argument("--checker", required=True)
+    verify_alethe.add_argument("--timeout-seconds", type=float, default=3600.0)
+    verify_alethe.add_argument("--json", action="store_true")
     parallel_search = sub.add_parser("parallel-search")
     parallel_search.add_argument("--vertices", type=int, required=True)
     parallel_search.add_argument("--workers", type=int, default=None)
@@ -125,6 +143,14 @@ def main() -> None:
     elif args.command == "verify-drat-external":
         result = verify_with_drat_trim(
             args.cnf, args.proof, args.checker,
+            timeout_seconds=args.timeout_seconds,
+        )
+        _emit(result, args.json)
+        if not result["verified"]:
+            sys.exit(2)
+    elif args.command == "verify-alethe":
+        result = verify_with_carcara(
+            args.smt2, args.proof, args.checker,
             timeout_seconds=args.timeout_seconds,
         )
         _emit(result, args.json)
@@ -185,6 +211,20 @@ def main() -> None:
         }
         _emit(summary, args.json)
         if result["status"] != "complete":
+            sys.exit(3)
+    elif args.command == "solve-smt2-cvc5":
+        if args.timeout_ms < 0:
+            parser.error("timeout-ms must be non-negative")
+        result = run_cvc5_smt2(args.smt2, args.output_dir, timeout_ms=args.timeout_ms)
+        _emit(result, args.json)
+        if result["status"] == "unknown":
+            sys.exit(3)
+    elif args.command == "solve-cvc5":
+        if args.vertices < 0 or args.timeout_ms < 0:
+            parser.error("vertices and timeout-ms must be non-negative")
+        result = run_cvc5(args.vertices, args.output_dir, timeout_ms=args.timeout_ms)
+        _emit(result, args.json)
+        if result["status"] == "unknown":
             sys.exit(3)
     elif args.command == "solve-smt":
         if args.vertices < 0 or args.timeout_ms < 0:

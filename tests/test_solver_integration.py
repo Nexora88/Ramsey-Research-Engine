@@ -57,8 +57,8 @@ def test_isolated_dfs_sat_smt_comparison_writes_reproducible_manifest(tmp_path):
         wall_timeout_seconds=30,
     )
     assert result["cross_solver_consistent"] is True
-    assert set(result["runs"]) == {"dfs", "sat", "smt"}
-    assert {run["normalized_status"] for run in result["runs"].values()} == {"sat"}
+    assert set(result["runs"]) == {"dfs", "sat", "smt", "cvc5"}
+    assert {run["normalized_status"] for run in result["runs"].values()} == {"sat"}, {engine: (run["return_code"], run["stdout"], run["stderr"]) for engine, run in result["runs"].items()}
     for run in result["runs"].values():
         assert run["return_code"] == 0
         assert run["artifact_hashes"]

@@ -28,7 +28,7 @@ rre research-campaign --vertices 43 44 45 46 \
 ```
 
 Each order is stored independently under `n43/run-001`, ..., `n46/run-001`.
-Each order invokes the isolated DFS/SAT/SMT comparison harness. The campaign
+Each order invokes the isolated DFS/Glucose4/Z3/cvc5 comparison harness. The campaign
 checkpoint is atomically updated after each order. A completed order is reused
 only if its comparison manifest still matches the recorded SHA-256. An
 interrupted attempt is preserved; resume creates a new numbered attempt
@@ -58,15 +58,37 @@ limits as inconclusive.
   upper bound R(5,5) <= 46, would establish R(5,5) = 46.
 - A complete exact exhaustion at n=43 would establish R(5,5) <= 43; together
   with the known lower bound 43 this would establish R(5,5) = 43.
-- A Glucose4 UNSAT result counts as a certified result only when its DRUP
-  artifact passes RRE's checker and a separate external checker. A bare
-  solver UNSAT status is not a mathematical proof.
-- Z3 UNSAT currently has no independently checked proof artifact in RRE.
-- DFS `budget_exhausted`, SAT `unknown`, SMT `unknown`, a process timeout,
+- A Glucose4 UNSAT result counts as certified only when its DRUP artifact
+  passes both RRE's checker and external DRAT-trim. Windows builds may not
+  emit the proof stream; those statuses remain uncertified.
+- cvc5 UNSAT counts as certified only when its Alethe artifact is accepted by
+  pinned Carcara against the exact SMT-LIB2 input.
+- Z3 UNSAT remains a solver result only; no independently checked proof
+  artifact is currently attached to Z3.
+- DFS `budget_exhausted`, SAT `unknown`, Z3/cvc5 `unknown`, a process timeout,
   crash, or memory limit is inconclusive.
 - A K46 candidate would conflict with the published upper bound and must be
   treated as a likely implementation, encoding, or provenance error until
   independently resolved.
+
+## What each order can establish
+
+Each statement below requires either a graph candidate independently verified
+by RRE or a complete UNSAT proof checked by the required independent proof
+checker. A solver status by itself does not trigger any of these implications.
+
+| Order | Verified SAT candidate implies | Independently certified UNSAT implies |
+|---:|---|---|
+| 43 | R(5,5) >= 44 | R(5,5) <= 43; with the known lower bound 43, exact value 43 |
+| 44 | R(5,5) >= 45 | R(5,5) <= 44; if order 43 is SAT, exact value 44 |
+| 45 | R(5,5) >= 46; with published upper bound 46, exact value 46 | R(5,5) <= 45; further evidence is needed to determine 43, 44 or 45 |
+| 46 | Contradicts the published upper bound 46; stop and audit the data, encoding and verifier | Consistent with the known upper bound, but does not improve it |
+
+A candidate at order n gives a lower bound R(5,5) >= n+1. A certified
+UNSAT result at order n gives an upper bound R(5,5) <= n. The implication
+from order 44 UNSAT to an exact value therefore requires a verified order-43
+candidate; the implication from order 45 SAT uses the published upper bound.
+The four experiments must not be conflated.
 
 ## Catalog and provenance
 

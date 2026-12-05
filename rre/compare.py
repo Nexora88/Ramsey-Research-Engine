@@ -1,4 +1,4 @@
-"""Isolated, reproducible DFS/SAT/SMT comparison runs."""
+"""Isolated, reproducible DFS/SAT/SMT solver comparison runs."""
 from __future__ import annotations
 
 import json
@@ -108,7 +108,7 @@ def run_comparison(
     smt_timeout_ms: int = 0,
     wall_timeout_seconds: float = 300.0,
 ) -> dict[str, Any]:
-    """Compare DFS, Glucose4 and Z3 on the same order in isolated processes.
+    """Compare DFS, Glucose4, Z3 and cvc5 on the same order in isolated processes.
 
     Every engine gets its own output directory and wall-clock watchdog. A
     timeout, solver unknown, or DFS budget stop is inconclusive. Solver models
@@ -146,6 +146,11 @@ def run_comparison(
         "smt": [
             sys.executable, "-m", "rre.cli", "solve-smt",
             "--vertices", str(vertices), "--output-dir", str(root / "smt"),
+            "--timeout-ms", str(smt_timeout_ms), "--json",
+        ],
+        "cvc5": [
+            sys.executable, "-m", "rre.cli", "solve-cvc5",
+            "--vertices", str(vertices), "--output-dir", str(root / "cvc5"),
             "--timeout-ms", str(smt_timeout_ms), "--json",
         ],
     }

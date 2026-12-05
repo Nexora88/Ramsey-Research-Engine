@@ -38,12 +38,19 @@ suite compares the CNF truth value against that graph verifier for all 32,768
 colorings of K6, and exhaustively checks all 1,024 K5 edge colorings: exactly
 the two monochromatic assignments are rejected, while the other 1,022 pass.
 
-This milestone exports and checks formulas; it does NOT yet invoke an external
-SAT/SMT solver, parse solver proof logs, or certify UNSAT. A solver's bare UNSAT
-output is not accepted as a mathematical proof. The next stage must add pinned
-solver versions, complete run manifests, and independently checkable proof
-artifacts (for example DRAT/LRAT for CNF), with solver output kept separate
-from proof verification.
+RRE now runs pinned Glucose4, Z3, and cvc5 integrations. Glucose4 can emit
+DRUP on supported builds; RRE checks it internally and the optional pinned
+DRAT-trim adapter independently checks the same CNF/proof bytes. Windows
+Glucose4 builds may still emit no proof stream, in which case the UNSAT status
+is explicitly uncertified.
 
-A timeout, crash, missing proof, or resource limit is inconclusive. No claim
-that R(5,5) has been solved is made.
+Z3 remains a solver-only SMT result: its UNSAT status has no independently
+checked certificate in this project. As a proof-producing SMT alternative,
+RRE also runs cvc5 1.3.4 with Alethe proof output. Alethe artifacts are not
+accepted as proofs until the pinned Carcara checker returns its explicit
+`valid` status against the exact SMT-LIB input. Unsupported/holey proofs,
+timeouts, missing proof output, crashes, and resource limits are inconclusive.
+
+The RRE formula itself remains independently checked through exhaustive K5
+and K6 differential tests. Solver agreement is not a proof, and no claim that
+R(5,5) has been solved is made.
