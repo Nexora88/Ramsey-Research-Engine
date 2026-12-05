@@ -26,6 +26,9 @@ RRE does not claim to have determined the exact value of R(5,5).
     rre search --vertices 20 --node-limit 100000 --output candidate.json --json
     rre parallel-search --vertices 20 --workers 4 --prefix-depth 2 --checkpoint rre-checkpoint.json --json
     rre verify candidate.json --json
+    python -m pip install -e ".[dev,solvers]"
+    rre solve-sat --vertices 6 --output-dir runs --json
+    rre solve-smt --vertices 6 --output-dir runs --json
     rre benchmark --json
 
 The exact search uses deterministic edge-coloring backtracking and a documented
@@ -43,7 +46,7 @@ monochromatic K5 was found.
     python -m pytest
     ruff check .
 
-See [Architecture](docs/ARCHITECTURE.md), [Mathematical Background](docs/MATHEMATICAL_BACKGROUND.md), [Experiment Protocol](docs/EXPERIMENT_PROTOCOL.md), [Proof Standard](docs/PROOF_STANDARD.md), [Search Engine](docs/SEARCH_ENGINE.md), [Parallel Search](docs/PARALLEL_SEARCH.md), [Exoo witness](docs/EXOO_42_WITNESS.md), and [McKay catalog](docs/MCKAY_42_CATALOG.md).
+See [Architecture](docs/ARCHITECTURE.md), [Mathematical Background](docs/MATHEMATICAL_BACKGROUND.md), [Experiment Protocol](docs/EXPERIMENT_PROTOCOL.md), [Proof Standard](docs/PROOF_STANDARD.md), [Search Engine](docs/SEARCH_ENGINE.md), [Parallel Search](docs/PARALLEL_SEARCH.md), [Solver Integration](docs/SOLVER_INTEGRATION.md), [Exoo witness](docs/EXOO_42_WITNESS.md), and [McKay catalog](docs/MCKAY_42_CATALOG.md).
 
 ## Research integrity
 
