@@ -129,6 +129,10 @@ def parallel_search_r55_candidate(
         assert checkpoint is not None
         payload = _load_checkpoint(checkpoint, expected)
     else:
+        if checkpoint is not None and checkpoint.exists():
+            raise FileExistsError(
+                "checkpoint already exists; use resume=True or choose a new checkpoint path"
+            )
         payload = {**expected, "completed": {}}
         if checkpoint is not None:
             _save_checkpoint(checkpoint, payload)
@@ -141,6 +145,9 @@ def parallel_search_r55_candidate(
             "found", "exhausted", "budget_exhausted"
         }:
             raise ValueError("checkpoint contains an invalid task result")
+        for counter in ("decision_nodes", "pruned_branches"):
+            if type(item.get(counter)) is not int or item[counter] < 0:
+                raise ValueError("checkpoint contains invalid search counters")
         if item.get("status") == "found":
             edges = item.get("edges")
             if not isinstance(edges, list):
