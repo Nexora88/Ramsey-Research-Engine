@@ -87,7 +87,23 @@ def test_native_annealing_is_deterministic_and_reports_energy():
     kwargs = {"iterations": 500, "seed": 19, "initial_temperature": 2.0, "cooling_rate": 0.999}
     first = simulated_annealing_k5_native(vertices, red_edges, **kwargs)
     second = simulated_annealing_k5_native(vertices, red_edges, **kwargs)
-    assert first == second
+    # The verifier reports wall-clock timing, which is intentionally nondeterministic.
+    # Compare the deterministic search result and all verification fields except timing.
+    for key in (
+        "status", "initial_energy", "best_energy", "iterations_run",
+        "best_red_edges", "witness_verified",
+    ):
+        assert first.get(key) == second.get(key)
+    if "verification" in first or "verification" in second:
+        first_verification = {
+            key: value for key, value in first["verification"].items()
+            if key != "verification_seconds"
+        }
+        second_verification = {
+            key: value for key, value in second["verification"].items()
+            if key != "verification_seconds"
+        }
+        assert first_verification == second_verification
     assert first["best_energy"] <= first["initial_energy"]
     assert first["best_energy"] == count_monochromatic_k5_native(
         vertices, first["best_red_edges"],
