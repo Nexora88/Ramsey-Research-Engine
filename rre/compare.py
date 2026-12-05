@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from .solvers import _source_revision, sha256_file
+from .native import native_available
 
 
 def _normalized_status(status: str | None, *, timed_out: bool) -> str:
@@ -154,6 +155,12 @@ def run_comparison(
             "--timeout-ms", str(smt_timeout_ms), "--json",
         ],
     }
+    if native_available():
+        specifications["dfs_native"] = [
+            sys.executable, "-m", "rre.cli", "search-native",
+            "--vertices", str(vertices), "--node-limit", str(dfs_node_limit),
+            "--output", str(root / "dfs_native" / "candidate.json"), "--json",
+        ]
     for engine, command in specifications.items():
         engine_dir = root / engine
         engine_dir.mkdir(parents=True, exist_ok=True)
