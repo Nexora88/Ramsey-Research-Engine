@@ -9,6 +9,7 @@ pytest.importorskip("psutil")
 
 from pysat.solvers import Glucose4
 
+from rre.compare import run_comparison
 from rre.proof import verify_drup
 from rre.solvers import run_pysat, run_z3
 
@@ -46,3 +47,23 @@ def test_glucose4_unsat_proof_is_independently_checked():
         proof = solver.get_proof()
     valid, explanation = verify_drup([[1, 2], [1, -2], [-1, 2], [-1, -2]], proof, variable_count=2)
     assert valid, explanation
+
+
+
+def test_isolated_dfs_sat_smt_comparison_writes_reproducible_manifest(tmp_path):
+    result = run_comparison(
+        6, tmp_path / "comparison", dfs_node_limit=1000,
+        sat_conflict_budget=10000, smt_timeout_ms=10000,
+        wall_timeout_seconds=30,
+    )
+    assert result["cross_solver_consistent"] is True
+    assert set(result["runs"]) == {"dfs", "sat", "smt"}
+    assert {run["normalized_status"] for run in result["runs"].values()} == {"sat"}
+    for run in result["runs"].values():
+        assert run["return_code"] == 0
+        assert run["artifact_hashes"]
+    manifest = json.loads(
+        (tmp_path / "comparison" / "comparison.manifest.json").read_text()
+    )
+    assert manifest["rre_source_revision"]
+    assert manifest["vertices"] == 6
