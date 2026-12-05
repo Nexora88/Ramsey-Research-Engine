@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from rre.research import _verify_external_proofs
 
 
