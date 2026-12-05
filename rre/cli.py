@@ -16,6 +16,7 @@ from .graph6 import decode_graph6_catalog
 from .native import native_available
 from .parallel import parallel_search_r55_candidate
 from .proof import verify_drup_files
+from .research import run_research_campaign
 from .sat import build_r55_cnf, write_dimacs, write_smt2
 from .search import search_r55_candidate
 from .solvers import run_pysat, run_z3
@@ -75,6 +76,15 @@ def main() -> None:
     compare.add_argument("--smt-timeout-ms", type=int, default=0)
     compare.add_argument("--wall-timeout-seconds", type=float, default=300.0)
     compare.add_argument("--json", action="store_true")
+    campaign = sub.add_parser("research-campaign")
+    campaign.add_argument("--vertices", nargs="+", type=int, default=[43, 44, 45, 46])
+    campaign.add_argument("--output-dir", default="rre-r55-research-campaign")
+    campaign.add_argument("--dfs-node-limit", type=int, default=100000)
+    campaign.add_argument("--sat-conflict-budget", type=int, default=0)
+    campaign.add_argument("--smt-timeout-ms", type=int, default=0)
+    campaign.add_argument("--wall-timeout-seconds", type=float, default=300.0)
+    campaign.add_argument("--resume", action="store_true")
+    campaign.add_argument("--json", action="store_true")
     verify_drup_cmd = sub.add_parser("verify-drup")
     verify_drup_cmd.add_argument("--cnf", required=True)
     verify_drup_cmd.add_argument("--proof", required=True)
@@ -129,6 +139,24 @@ def main() -> None:
             },
         }
         _emit(summary, args.json)
+    elif args.command == "research-campaign":
+        result = run_research_campaign(
+            tuple(args.vertices), args.output_dir,
+            dfs_node_limit=args.dfs_node_limit,
+            sat_conflict_budget=args.sat_conflict_budget,
+            smt_timeout_ms=args.smt_timeout_ms,
+            wall_timeout_seconds=args.wall_timeout_seconds,
+            resume=args.resume,
+        )
+        summary = {
+            "status": result["status"],
+            "manifest_path": result["manifest_path"],
+            "completed": result["completed"],
+            "errors": result["errors"],
+        }
+        _emit(summary, args.json)
+        if result["status"] != "complete":
+            sys.exit(3)
     elif args.command == "solve-smt":
         if args.vertices < 0 or args.timeout_ms < 0:
             parser.error("vertices and timeout-ms must be non-negative")

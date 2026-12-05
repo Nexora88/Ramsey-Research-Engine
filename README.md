@@ -71,3 +71,19 @@ rre compare --vertices 6 --output-dir runs/compare-6 \\
 
 See [the comparison protocol](docs/CROSS_SOLVER_COMPARISON.md) for the
 interpretation of SAT/UNSAT, timeouts, resource budgets, and proof limits.
+
+
+## R(5,5) order 43-46 research campaign
+
+Run separate DFS/SAT/SMT experiments for the four open orders with restartable
+campaign checkpoints:
+
+```sh
+rre research-campaign --vertices 43 44 45 46 --output-dir runs/r55-43-46 \
+  --dfs-node-limit 1000000 --sat-conflict-budget 10000000 \
+  --smt-timeout-ms 300000 --wall-timeout-seconds 900 --json
+```
+
+Resume the same campaign with `--resume`. See
+[the 43-46 campaign protocol](docs/RESEARCH_CAMPAIGN_43_46.md) for formula
+sizes, proof boundaries, and interpretation of each order's results.
