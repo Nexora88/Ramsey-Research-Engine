@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .certificate import export_certificate, import_certificate
 from .catalog import compare_candidate_to_catalog
+from .certificate import export_certificate, import_certificate
 from .compare import run_comparison
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
