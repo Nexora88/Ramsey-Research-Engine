@@ -1,0 +1,33 @@
+import json
+
+import pytest
+
+pytest.importorskip("pysat")
+pytest.importorskip("z3")
+pytest.importorskip("psutil")
+
+from rre.solvers import run_pysat, run_z3
+
+
+def test_glucose4_runs_rre_cnf_and_writes_verified_manifest(tmp_path):
+    result = run_pysat(6, tmp_path)
+    assert result.status == "sat"
+    assert result.solver == "Glucose4"
+    assert result.solver_output_sha256
+    manifest = json.loads((tmp_path / "r55-6.pysat.manifest.json").read_text())
+    assert manifest["input"]["sha256"] == result.formula_sha256
+    assert manifest["solver_output"]["sha256"] == result.solver_output_sha256
+    model = json.loads((tmp_path / "r55-6.model.json").read_text())
+    assert model["verification"]["valid"]
+
+
+def test_z3_runs_rre_smt_and_writes_verified_manifest(tmp_path):
+    result = run_z3(6, tmp_path)
+    assert result.status == "sat"
+    assert result.solver == "Z3"
+    assert result.solver_version == "4.13.0"
+    assert result.solver_output_sha256
+    manifest = json.loads((tmp_path / "r55-6.z3.manifest.json").read_text())
+    assert manifest["input"]["sha256"] == result.formula_sha256
+    model = json.loads((tmp_path / "r55-6.z3.model.json").read_text())
+    assert model["verification"]["valid"]
