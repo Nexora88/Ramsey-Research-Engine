@@ -87,3 +87,19 @@ rre research-campaign --vertices 43 44 45 46 --output-dir runs/r55-43-46 \
 Resume the same campaign with `--resume`. See
 [the 43-46 campaign protocol](docs/RESEARCH_CAMPAIGN_43_46.md) for formula
 sizes, proof boundaries, and interpretation of each order's results.
+
+
+## Candidate-to-catalog audit
+
+Compare every induced 42-vertex subgraph of a verified candidate with the
+published McKay catalog and its complements:
+
+```sh
+python -m pip install -e ".[dev,research]"
+rre compare-catalog --candidate candidate.json --json
+```
+
+Every positive isomorphism mapping is checked edge-by-edge by RRE. A no-match
+result is limited to the supplied catalog and is not a proof of novelty or
+catalog completeness. See
+[the catalog audit protocol](docs/CATALOG_ISOMORPHISM_AUDIT.md).
