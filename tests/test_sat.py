@@ -28,10 +28,11 @@ def test_k5_formula_forbids_only_the_two_monochromatic_colorings():
     formula = build_r55_cnf(5)
     assert formula.variable_count == 10
     assert formula.clause_count == 2
-    assert not any(
+    satisfying = sum(
         verify_boolean_model(formula, {i + 1: value for i, value in enumerate(bits)})
         for bits in product((False, True), repeat=10)
     )
+    assert satisfying == 1022
 
 
 def test_small_orders_have_a_valid_assignment():
