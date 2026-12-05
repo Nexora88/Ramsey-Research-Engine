@@ -14,6 +14,7 @@ from .graph import Graph
 from .graph6 import decode_graph6_catalog
 from .native import native_available
 from .parallel import parallel_search_r55_candidate
+from .proof import verify_drup_files
 from .sat import build_r55_cnf, write_dimacs, write_smt2
 from .search import search_r55_candidate
 from .solvers import run_pysat, run_z3
@@ -65,6 +66,10 @@ def main() -> None:
     solve_smt.add_argument("--output-dir", default="rre-solver-runs")
     solve_smt.add_argument("--timeout-ms", type=int, default=0)
     solve_smt.add_argument("--json", action="store_true")
+    verify_drup_cmd = sub.add_parser("verify-drup")
+    verify_drup_cmd.add_argument("--cnf", required=True)
+    verify_drup_cmd.add_argument("--proof", required=True)
+    verify_drup_cmd.add_argument("--json", action="store_true")
     parallel_search = sub.add_parser("parallel-search")
     parallel_search.add_argument("--vertices", type=int, required=True)
     parallel_search.add_argument("--workers", type=int, default=None)
@@ -77,7 +82,12 @@ def main() -> None:
     parallel_search.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
-    if args.command == "solve-sat":
+    if args.command == "verify-drup":
+        valid, message = verify_drup_files(args.cnf, args.proof)
+        _emit({"valid": valid, "message": message}, args.json)
+        if not valid:
+            sys.exit(2)
+    elif args.command == "solve-sat":
         if args.vertices < 0 or args.timeout_seconds < 0:
             parser.error("vertices and timeout-seconds must be non-negative")
         result = run_pysat(args.vertices, args.output_dir, timeout_seconds=args.timeout_seconds)
