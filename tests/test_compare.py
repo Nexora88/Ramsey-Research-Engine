@@ -47,7 +47,7 @@ def test_comparison_adds_native_dfs_when_extension_is_available(tmp_path, monkey
 
     monkeypatch.setattr("rre.compare._run_isolated", fake_isolated)
     monkeypatch.setattr("rre.compare.native_available", lambda: True)
-    result = run_comparison(43, tmp_path / "compare", dfs_node_limit=10_000_000_000)
+    result = run_comparison(43, tmp_path / "compare", dfs_node_limit=50_000_000, native_dfs_node_limit=10_000_000_000)
     assert set(result["runs"]) == {"dfs", "dfs_native", "sat", "smt", "cvc5"}
     native_command = result["runs"]["dfs_native"]["command"]
     assert "search-native" in native_command
