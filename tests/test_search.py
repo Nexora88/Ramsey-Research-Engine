@@ -90,4 +90,10 @@ def test_canonicalization_is_invariant_under_color_swap_and_root_permutation():
     colors = tuple(RED if (i * 7 + i // 3) % 2 else BLUE for i in range(len(pairs)))
     original = canonicalize_coloring(vertices, colors)
     swapped = canonicalize_coloring(vertices, tuple(1 - c for c in colors))
-    assert original == swapped
+    permutation = [0, 3, 1, 5, 2, 4]
+    color_map = {edge: color for edge, color in zip(pairs, colors, strict=True)}
+    relabeled = tuple(
+        color_map[tuple(sorted((permutation[u], permutation[v])))]
+        for u, v in pairs
+    )
+    assert original == swapped == canonicalize_coloring(vertices, relabeled)
