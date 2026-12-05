@@ -82,3 +82,42 @@ resolve the open interval; any larger instance needs a complete, independently
 checked proof before a mathematical bound is claimed.
 
 A DRUP file exists only after an UNSAT run whose solver build emitted a proof. In that case, re-check it with `rre verify-drup --cnf runs/r55-N.cnf --proof runs/r55-N.drup --json` (replace `N` with the run's vertex count). A SAT run such as the six-vertex smoke test does not create a DRUP proof file.
+
+
+## Independent external DRAT-trim cross-check
+
+RRE's own DRUP checker is deliberately separate from the solver, but
+publication-grade evidence should also be checked by an independently
+maintained implementation. The optional external adapter invokes the pinned
+DRAT-trim source revision recorded in `data/proof_checkers.yml`.
+
+Build DRAT-trim from that exact source commit:
+
+```sh
+git clone https://github.com/marijnheule/drat-trim third_party/drat-trim
+git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+```
+
+Then run both independent checks on the same original DIMACS formula and
+proof artifact:
+
+```sh
+rre verify-drup --cnf runs/r55-43.cnf --proof runs/r55-43.drup --json
+rre verify-drat-external --cnf runs/r55-43.cnf --proof runs/r55-43.drup \
+  --checker third_party/drat-trim/drat-trim --timeout-seconds 3600 --json
+```
+
+The external adapter accepts a result only when DRAT-trim exits with code 0
+and prints its explicit `s VERIFIED` status. The returned manifest includes
+the exact checker source commit, checker binary hash, CNF hash, proof hash,
+elapsed time, platform and raw output. A timeout, non-zero exit, or missing
+verification line is not accepted. DRAT-trim's upstream documentation
+describes its validation of DIMACS plus DRAT proof files and its `make`
+build path: https://github.com/marijnheule/drat-trim.
+
+The external checker is an additional cross-check, not a replacement for
+RRE's checker or the encoding differential tests. A verified proof applies
+only to the exact CNF bytes recorded by its hash. This does not certify the
+translation from the Ramsey graph problem to CNF unless that encoding is
+independently validated too.
