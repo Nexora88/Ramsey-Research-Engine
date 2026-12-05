@@ -1,0 +1,17 @@
+schema: rre.external-proof-checkers/v1
+checkers:
+  - id: drat-trim
+    name: DRAT-trim
+    purpose: Independent external checking of DRUP/DRAT certificates against DIMACS CNF
+    source_repository: https://github.com/marijnheule/drat-trim
+    source_commit: effa1dcce85c878236f8313133dff1a2b766cd7c
+    source_commit_date: 2024-04-27
+    source_file: drat-trim.c
+    build_command: make drat-trim
+    license: MIT
+    acceptance_rule: Exit code 0 and explicit "s VERIFIED" output line
+    limitations:
+      - External checker validation is distinct from RRE's own DRUP checker.
+      - A verified proof certifies only the exact DIMACS formula identified by its hash.
+      - This does not prove the correctness of RRE's CNF encoding; encoding correctness has separate differential tests.
+      - A second independently maintained checker remains desirable for publication-level assurance.
