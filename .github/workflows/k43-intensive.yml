@@ -1,0 +1,65 @@
+name: K43 intensive local-search and partial-SAT campaign
+
+on:
+  push:
+    branches:
+      - research/k43-intensive-local-sat-repair
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: rre-k43-intensive
+  cancel-in-progress: false
+
+jobs:
+  k43-intensive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore the archived K43 campaign checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: rre-r55-order-43-run-47552055294
+          run-id: 47552055294
+          github-token: \${{ github.token }}
+          repository: \${{ github.repository }}
+          path: runs/r55-43
+      - name: Build pinned DRAT-trim checker
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Install RRE and pinned solver dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers]"
+      - name: Verify archived parent checkpoint and run staged search
+        env:
+          GITHUB_SHA: \${{ github.sha }}
+        run: |
+          python scripts/run_k43_intensive.py \
+            --parent-campaign-dir runs/r55-43 \
+            --output-dir runs/r55-43/intensive \
+            --checkpoint runs/r55-43/intensive/intensive.checkpoint.json \
+            --drat-trim third_party/drat-trim/drat-trim \
+            --attempts 100 \
+            --iterations 5000000 \
+            --sat-conflict-budget 100000000 \
+            --max-repair-vertices 18 \
+            --max-repair-attempts 8 \
+            --time-budget-seconds 19800 \
+            --seed 20261205
+      - name: Upload complete checkpoint and raw evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-k43-intensive-local-sat-\${{ github.run_id }}
+          path: runs/r55-43/
+          if-no-files-found: error
+          retention-days: 90
