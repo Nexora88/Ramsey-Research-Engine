@@ -84,6 +84,7 @@ def _audit_candidate_outputs(run_dir: Path, vertices: int) -> list[dict[str, Any
     artifact_errors: list[dict[str, str]] = []
     sources = [
         ("dfs", run_dir / "dfs" / "candidate.json", "certificate"),
+        ("dfs_native", run_dir / "dfs_native" / "candidate.json", "certificate"),
         ("sat", run_dir / "sat" / f"r55-{vertices}.model.json", "model"),
         ("smt", run_dir / "smt" / f"r55-{vertices}.z3.model.json", "model"),
         ("cvc5", run_dir / "cvc5" / f"r55-{vertices}.cvc5.model.json", "model"),
