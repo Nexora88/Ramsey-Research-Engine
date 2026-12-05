@@ -29,6 +29,7 @@ RRE does not claim to have determined the exact value of R(5,5).
     python -m pip install -e ".[dev,solvers]"
     rre solve-sat --vertices 6 --output-dir runs --json
     rre solve-smt --vertices 6 --output-dir runs --json
+    rre verify-drup --cnf runs/r55-6.cnf --proof runs/r55-6.drup --json
     rre benchmark --json
 
 The exact search uses deterministic edge-coloring backtracking and a documented
