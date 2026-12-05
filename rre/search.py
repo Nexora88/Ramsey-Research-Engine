@@ -74,8 +74,7 @@ def canonicalize_coloring(
         key=lambda vertex: edge_colors[(0, vertex)],
     )
     return tuple(
-        (1 - edge_colors[tuple(sorted((permutation[u], permutation[v])))] if swap
-         else edge_colors[tuple(sorted((permutation[u], permutation[v])))])
+        edge_colors[tuple(sorted((permutation[u], permutation[v])))]
         for u, v in pairs
     )
 
