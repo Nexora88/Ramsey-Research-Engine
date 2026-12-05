@@ -7,6 +7,8 @@ pytest.importorskip("z3")
 pytest.importorskip("psutil")
 
 from rre.solvers import run_pysat, run_z3
+from rre.proof import verify_drup
+from pysat.solvers import Glucose4
 
 
 def test_glucose4_runs_rre_cnf_and_writes_verified_manifest(tmp_path):
@@ -31,3 +33,12 @@ def test_z3_runs_rre_smt_and_writes_verified_manifest(tmp_path):
     assert manifest["input"]["sha256"] == result.formula_sha256
     model = json.loads((tmp_path / "r55-6.z3.model.json").read_text())
     assert model["verification"]["valid"]
+
+
+def test_glucose4_unsat_proof_is_independently_checked():
+    with Glucose4(with_proof=True) as solver:
+        solver.append_formula([[1], [-1]])
+        assert solver.solve() is False
+        proof = solver.get_proof()
+    valid, explanation = verify_drup([[1], [-1]], proof, variable_count=1)
+    assert valid, explanation
