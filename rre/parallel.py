@@ -80,8 +80,8 @@ def _prefixes(vertices: int, depth: int, symmetry_breaking: bool) -> list[tuple[
     first = (RED,) if symmetry_breaking else (RED, BLUE)
     if depth == 1:
         return [(color,) for color in first]
-    return [prefix for tail in product((RED, BLUE), repeat=depth - 1)
-            for prefix in (first_color,) + tail for first_color in first]
+    return [(first_color,) + tail for first_color in first
+            for tail in product((RED, BLUE), repeat=depth - 1)]
 
 
 def parallel_search_r55_candidate(
