@@ -123,6 +123,10 @@ def search_r55_candidate(
                 return False
         return False
 
+    # A fixed prefix consumes the same assignment budget as ordinary DFS nodes.
+    if node_limit is not None and len(_prefix_colors) > node_limit:
+        return SearchResult("budget_exhausted", None, 0, 0, symmetry_breaking)
+
     # Seed the exact search with a fixed lexicographic prefix. Parallel tasks
     # own disjoint subtrees defined by these initial edge colors.
     prefix_valid = True
