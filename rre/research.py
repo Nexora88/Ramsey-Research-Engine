@@ -13,8 +13,8 @@ from .catalog import compare_candidate_to_catalog
 from .certificate import import_certificate
 from .compare import run_comparison
 from .graph import Graph
-from .verify import verify_graph
 from .solvers import _source_revision, sha256_file
+from .verify import verify_graph
 
 _SCHEMA = "rre.r55-research-campaign"
 _VERSION = 1
