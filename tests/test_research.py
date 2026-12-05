@@ -20,6 +20,7 @@ def _fake_comparison(vertices, output_dir, **kwargs):
             "dfs": {"normalized_status": "sat"},
             "sat": {"normalized_status": "sat"},
             "smt": {"normalized_status": "sat"},
+            "cvc5": {"normalized_status": "sat"},
         },
     }
 
