@@ -27,8 +27,8 @@ jobs:
         with:
           name: rre-r55-order-43-run-47552055294
           run-id: 47552055294
-          github-token: \${{ github.token }}
-          repository: \${{ github.repository }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
           path: runs/r55-43
       - name: Build pinned DRAT-trim checker
         run: |
@@ -41,7 +41,7 @@ jobs:
           python -m pip install -e ".[dev,solvers]"
       - name: Verify archived parent checkpoint and run staged search
         env:
-          GITHUB_SHA: \${{ github.sha }}
+          GITHUB_SHA: ${{ github.sha }}
         run: |
           python scripts/run_k43_intensive.py \
             --parent-campaign-dir runs/r55-43 \
@@ -59,7 +59,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rre-k43-intensive-local-sat-\${{ github.run_id }}
+          name: rre-k43-intensive-local-sat-${{ github.run_id }}
           path: runs/r55-43/
           if-no-files-found: error
           retention-days: 90
