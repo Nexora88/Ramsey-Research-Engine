@@ -64,7 +64,9 @@ order, with per-engine limits, sampled peak memory, and SHA-256 artifact
 manifests:
 
 ```sh
-rre compare --vertices 6 --output-dir runs/compare-6 --json
+rre compare --vertices 6 --output-dir runs/compare-6 \\
+  --dfs-node-limit 100000 --sat-conflict-budget 100000 \\
+  --smt-timeout-ms 30000 --wall-timeout-seconds 60 --json
 ```
 
 See [the comparison protocol](docs/CROSS_SOLVER_COMPARISON.md) for the
