@@ -30,8 +30,8 @@ The current automated profile is intentionally bounded:
 - Glucose4: 10,000,000 conflict budget;
 - Z3 and cvc5: 300,000 ms solver timeout each;
 - each isolated engine: 900 s wall-clock watchdog;
-- external proof check: at most 3,600 s per proof;
-- Actions job: 75 minutes.
+- external proof check: at most 300 s per proof in the initial Actions pass;
+- Actions job: 90 minutes.
 
 A budget or timeout means unknown/inconclusive. It does not mean UNSAT,
 exhaustion, or a new upper bound. The Actions runner is a reproducible
