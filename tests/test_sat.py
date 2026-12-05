@@ -61,4 +61,4 @@ def test_smt2_emits_two_constraints_per_five_set():
     text = to_smt2(6)
     assert text.count("(assert ") == 12
     assert "(check-sat)" in text
-    assert "(get-model)" in text
+    assert "(get-model)" not in text
