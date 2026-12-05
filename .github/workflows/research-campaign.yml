@@ -21,7 +21,7 @@ jobs:
     if: github.event_name != 'pull_request'
     name: R(5,5) order ${{ matrix.order }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -84,11 +84,11 @@ jobs:
           if python -m rre.cli research-campaign \
             --vertices "$RRE_ORDER" \
             --output-dir "$RUN_DIR" \
-            --dfs-node-limit 1000000 \
-            --sat-conflict-budget 10000000 \
-            --smt-timeout-ms 300000 \
-            --wall-timeout-seconds 900 \
-            --proof-timeout-seconds 300 \
+            --dfs-node-limit 50000000 \
+            --sat-conflict-budget 100000000 \
+            --smt-timeout-ms 1800000 \
+            --wall-timeout-seconds 3600 \
+            --proof-timeout-seconds 1800 \
             --drat-trim-checker third_party/drat-trim/drat-trim \
             --carcara-checker third_party/carcara/target/release/carcara \
             --json "${RESUME_ARGS[@]}" | tee "$SUMMARY_PATH"; then
