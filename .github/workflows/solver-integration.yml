@@ -45,7 +45,7 @@ jobs:
           ref: effa1dcce85c878236f8313133dff1a2b766cd7c
           path: third_party/drat-trim
       - name: Build external checker
-        run: make -C third_party/drat-trim drat-trim
+        run: gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
       - name: Install RRE
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
       - name: Verify upstream DRAT example with pinned checker
