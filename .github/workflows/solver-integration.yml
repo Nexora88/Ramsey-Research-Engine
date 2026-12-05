@@ -1,0 +1,32 @@
+name: Solver integration
+
+on:
+  push:
+    branches: [main, "milestone-6-solvers-proof-certification"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  solver-matrix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    env:
+      RRE_SOURCE_REVISION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: lukka/get-cmake@latest
+      - name: Install pinned solver dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,solvers]"
+      - name: Compile sources
+        run: python -m compileall -q rre tests
+      - name: Run complete test suite including real solvers
+        run: python -m pytest
+      - name: Lint
+        run: ruff check .

@@ -14,8 +14,10 @@ from .graph import Graph
 from .graph6 import decode_graph6_catalog
 from .native import native_available
 from .parallel import parallel_search_r55_candidate
+from .proof import verify_drup_files
 from .sat import build_r55_cnf, write_dimacs, write_smt2
 from .search import search_r55_candidate
+from .solvers import run_pysat, run_z3
 from .verify import verify_graph
 
 
@@ -54,6 +56,20 @@ def main() -> None:
     encode_sat.add_argument("--format", choices=("dimacs", "smt2"), default="dimacs")
     encode_sat.add_argument("--output", default=None)
     encode_sat.add_argument("--json", action="store_true")
+    solve_sat = sub.add_parser("solve-sat")
+    solve_sat.add_argument("--vertices", type=int, required=True)
+    solve_sat.add_argument("--output-dir", default="rre-solver-runs")
+    solve_sat.add_argument("--conflict-budget", type=int, default=0)
+    solve_sat.add_argument("--json", action="store_true")
+    solve_smt = sub.add_parser("solve-smt")
+    solve_smt.add_argument("--vertices", type=int, required=True)
+    solve_smt.add_argument("--output-dir", default="rre-solver-runs")
+    solve_smt.add_argument("--timeout-ms", type=int, default=0)
+    solve_smt.add_argument("--json", action="store_true")
+    verify_drup_cmd = sub.add_parser("verify-drup")
+    verify_drup_cmd.add_argument("--cnf", required=True)
+    verify_drup_cmd.add_argument("--proof", required=True)
+    verify_drup_cmd.add_argument("--json", action="store_true")
     parallel_search = sub.add_parser("parallel-search")
     parallel_search.add_argument("--vertices", type=int, required=True)
     parallel_search.add_argument("--workers", type=int, default=None)
@@ -66,7 +82,24 @@ def main() -> None:
     parallel_search.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
-    if args.command == "encode-sat":
+    if args.command == "verify-drup":
+        valid, message = verify_drup_files(args.cnf, args.proof)
+        _emit({"valid": valid, "message": message}, args.json)
+        if not valid:
+            sys.exit(2)
+    elif args.command == "solve-sat":
+        if args.vertices < 0 or args.conflict_budget < 0:
+            parser.error("vertices and conflict-budget must be non-negative")
+        result = run_pysat(args.vertices, args.output_dir, conflict_budget=args.conflict_budget)
+        _emit(result.__dict__ if hasattr(result, "__dict__") else {
+            field: getattr(result, field) for field in result.__dataclass_fields__
+        }, args.json)
+    elif args.command == "solve-smt":
+        if args.vertices < 0 or args.timeout_ms < 0:
+            parser.error("vertices and timeout-ms must be non-negative")
+        result = run_z3(args.vertices, args.output_dir, timeout_ms=args.timeout_ms)
+        _emit({field: getattr(result, field) for field in result.__dataclass_fields__}, args.json)
+    elif args.command == "encode-sat":
         if args.vertices < 0:
             parser.error("vertices must be non-negative")
         if args.format == "dimacs":

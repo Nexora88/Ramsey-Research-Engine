@@ -1,0 +1,4 @@
+# Reproducible optional solver environment; versions are intentionally exact.
+python-sat==1.8.dev24
+z3-solver==4.13.0.0
+psutil==6.1.1
