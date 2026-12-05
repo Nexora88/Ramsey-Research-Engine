@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace py = pybind11;
@@ -48,5 +49,20 @@ PYBIND11_MODULE(_native, m) {
         auto result = find_k_clique(rows, 5);
         if (!result) return py::none();
         return py::cast(*result);
+    });
+    m.def("find_monochromatic_k5", [](const std::vector<std::uint64_t>& rows) -> py::object {
+        const auto red = find_k_clique(rows, 5);
+        if (red) return py::make_tuple("red", *red);
+        if (rows.size() > 64) throw std::invalid_argument("graph size exceeds 64 vertices");
+        const std::uint64_t mask = rows.size() == 64
+            ? ~std::uint64_t{0}
+            : ((std::uint64_t{1} << rows.size()) - 1);
+        std::vector<std::uint64_t> complement;
+        complement.reserve(rows.size());
+        for (std::size_t i = 0; i < rows.size(); ++i)
+            complement.push_back((~rows[i]) & mask & ~(std::uint64_t{1} << i));
+        const auto blue = find_k_clique(complement, 5);
+        if (blue) return py::make_tuple("blue", *blue);
+        return py::none();
     });
 }
