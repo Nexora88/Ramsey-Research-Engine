@@ -108,3 +108,14 @@ A candidate certificate, solver agreement, or campaign completion is not by
 itself proof that R(5,5) has been solved. All mathematical claims require the
 reproducible evidence and independent verification standard in
 [PROOF_STANDARD.md](PROOF_STANDARD.md).
+
+
+## Public automation
+
+The GitHub Actions workflow runs this campaign as four separate order jobs
+after updates to main, on manual dispatch, and weekly. It caps concurrency at
+two jobs, uses a 75-minute per-order job budget, and preserves per-order
+checkpoint/output directories in Actions cache. Each run uploads raw
+manifests, solver outputs, proof artifacts and independent proof-check records
+as a 30-day artifact. See
+[Research Operations](RESEARCH_OPERATIONS.md) for cache and artifact handling.
