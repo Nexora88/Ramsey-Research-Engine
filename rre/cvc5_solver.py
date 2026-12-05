@@ -164,10 +164,17 @@ def run_cvc5(
     """Solve R(5,5) at one order and independently validate any SAT model."""
     formula = build_r55_cnf(vertices)
     root = Path(output_dir)
-    if root.exists() and any(root.iterdir()):
-        raise FileExistsError("cvc5 output directory must be empty or absent")
-    root.mkdir(parents=True, exist_ok=True)
     smt2_path = root / f"r55-{vertices}.smt2"
+    expected_artifacts = [
+        smt2_path,
+        root / f"r55-{vertices}.alethe",
+        root / f"r55-{vertices}.cvc5.model.json",
+        root / f"r55-{vertices}.candidate.json",
+        root / "cvc5.manifest.json",
+    ]
+    if any(path.exists() for path in expected_artifacts):
+        raise FileExistsError("cvc5 output artifacts already exist")
+    root.mkdir(parents=True, exist_ok=True)
     with smt2_path.open("w", encoding="utf-8", newline="\n") as stream:
         write_smt2(vertices, stream)
 
