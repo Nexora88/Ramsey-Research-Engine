@@ -83,6 +83,11 @@ def main() -> None:
     solve_cvc5.add_argument("--output-dir", default="rre-cvc5-runs")
     solve_cvc5.add_argument("--timeout-ms", type=int, default=0)
     solve_cvc5.add_argument("--json", action="store_true")
+    solve_cvc5_smt2 = sub.add_parser("solve-smt2-cvc5")
+    solve_cvc5_smt2.add_argument("--smt2", required=True)
+    solve_cvc5_smt2.add_argument("--output-dir", default="rre-cvc5-smt-runs")
+    solve_cvc5_smt2.add_argument("--timeout-ms", type=int, default=0)
+    solve_cvc5_smt2.add_argument("--json", action="store_true")
     compare = sub.add_parser("compare")
     compare.add_argument("--vertices", type=int, required=True)
     compare.add_argument("--output-dir", default="rre-comparison-runs")
@@ -206,6 +211,13 @@ def main() -> None:
         }
         _emit(summary, args.json)
         if result["status"] != "complete":
+            sys.exit(3)
+    elif args.command == "solve-smt2-cvc5":
+        if args.timeout_ms < 0:
+            parser.error("timeout-ms must be non-negative")
+        result = run_cvc5_smt2(args.smt2, args.output_dir, timeout_ms=args.timeout_ms)
+        _emit(result, args.json)
+        if result["status"] == "unknown":
             sys.exit(3)
     elif args.command == "solve-cvc5":
         if args.vertices < 0 or args.timeout_ms < 0:
