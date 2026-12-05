@@ -92,3 +92,31 @@ def test_native_annealing_is_deterministic_and_reports_energy():
     assert first["best_energy"] == count_monochromatic_k5_native(
         vertices, first["best_red_edges"],
     )
+
+
+def _python_monochromatic_k5_count(vertices, red_edges):
+    from itertools import combinations
+
+    red = set(red_edges)
+    total = 0
+    for vertices5 in combinations(range(vertices), 5):
+        edges5 = list(combinations(vertices5, 2))
+        if all(edge in red for edge in edges5):
+            total += 1
+        elif all(edge not in red for edge in edges5):
+            total += 1
+    return total
+
+
+def test_native_k5_energy_matches_independent_python_enumerator():
+    if not native_available():
+        return
+    import random
+
+    rng = random.Random(5543)
+    for vertices in (5, 7, 10, 16):
+        edges = [(u, v) for u in range(vertices) for v in range(u + 1, vertices)]
+        red_edges = [edge for edge in edges if rng.random() < 0.5]
+        assert count_monochromatic_k5_native(vertices, red_edges) == (
+            _python_monochromatic_k5_count(vertices, red_edges)
+        )
