@@ -13,6 +13,7 @@ from .certificate import export_certificate, import_certificate
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
 from .native import native_available
+from .search import search_r55_candidate
 from .verify import verify_graph
 
 
@@ -40,6 +41,12 @@ def main() -> None:
     random_graph.add_argument("--probability", type=float, default=0.5)
     random_graph.add_argument("--output", default="random-graph.json")
     random_graph.add_argument("--json", action="store_true")
+    search = sub.add_parser("search")
+    search.add_argument("--vertices", type=int, required=True)
+    search.add_argument("--node-limit", type=int, default=100000)
+    search.add_argument("--no-symmetry-breaking", action="store_true")
+    search.add_argument("--output", default="candidate.json")
+    search.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
     if args.command in {"verify", "inspect"}:
@@ -88,10 +95,47 @@ def main() -> None:
                  if rng.random() < args.probability]
         graph = Graph.from_edges(args.vertices, edges)
         export_certificate(graph, Path(args.output),
-                           {"name": "erdos-renyi-g(n,p)", "seed": args.seed,
+                           {"name": "erdos-renyi(g(n,p))", "seed": args.seed,
                             "probability": args.probability})
         _emit({"output": args.output, "vertices": graph.n, "edges": graph.edge_count,
                "graph_sha256": graph.digest()}, args.json)
+    elif args.command == "search":
+        if args.vertices < 0 or args.node_limit < 1:
+            parser.error("vertices must be non-negative and node-limit must be positive")
+        symmetry_breaking = not args.no_symmetry_breaking
+        result = search_r55_candidate(
+            args.vertices, node_limit=args.node_limit,
+            symmetry_breaking=symmetry_breaking,
+        )
+        output: dict[str, Any] = {
+            "status": result.status,
+            "vertices": args.vertices,
+            "decision_nodes": result.decision_nodes,
+            "pruned_branches": result.pruned_branches,
+            "symmetry_breaking": result.symmetry_breaking,
+            "certificate": None,
+        }
+        if result.graph is not None:
+            verification = verify_graph(result.graph)
+            if not verification["valid"]:
+                raise RuntimeError("internal search candidate failed independent verification")
+            export_certificate(
+                result.graph, Path(args.output),
+                {"name": "rre-exact-backtracking-v1",
+                 "node_limit": args.node_limit,
+                 "symmetry_breaking": symmetry_breaking,
+                 "decision_nodes": result.decision_nodes,
+                 "pruned_branches": result.pruned_branches,
+                 "status": result.status},
+            )
+            output["certificate"] = args.output
+            output["graph_sha256"] = result.graph.digest()
+            output["verification"] = verification
+        _emit(output, args.json)
+        if result.status == "budget_exhausted":
+            sys.exit(3)
+        if result.status == "exhausted":
+            sys.exit(2)
 
 
 def combinations_for_complete_graph(n: int) -> list[tuple[int, int]]:
