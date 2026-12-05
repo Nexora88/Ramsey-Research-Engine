@@ -10,6 +10,7 @@ pytest.importorskip("psutil")
 from pysat.solvers import Glucose4
 
 from rre.compare import run_comparison
+from rre.native import native_available
 from rre.proof import verify_drup
 from rre.solvers import run_pysat, run_z3
 
@@ -57,7 +58,10 @@ def test_isolated_dfs_sat_smt_comparison_writes_reproducible_manifest(tmp_path):
         wall_timeout_seconds=30,
     )
     assert result["cross_solver_consistent"] is True
-    assert set(result["runs"]) == {"dfs", "sat", "smt", "cvc5"}
+    expected_engines = {"dfs", "sat", "smt", "cvc5"}
+    if native_available():
+        expected_engines.add("dfs_native")
+    assert set(result["runs"]) == expected_engines
     assert {run["normalized_status"] for run in result["runs"].values()} == {"sat"}, {engine: (run["return_code"], run["stdout"], run["stderr"]) for engine, run in result["runs"].items()}
     for run in result["runs"].values():
         assert run["return_code"] == 0
