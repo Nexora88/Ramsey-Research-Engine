@@ -14,8 +14,8 @@ from .graph import Graph
 from .graph6 import decode_graph6_catalog
 from .native import native_available
 from .parallel import parallel_search_r55_candidate
-from .search import search_r55_candidate
 from .sat import build_r55_cnf, write_dimacs, write_smt2
+from .search import search_r55_candidate
 from .verify import verify_graph
 
 
