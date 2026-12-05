@@ -1,0 +1,58 @@
+name: SAT symmetry comparison (43-46)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "rre/solvers.py"
+      - "scripts/run_sat_symmetry_campaign.py"
+      - ".github/workflows/sat-symmetry-campaign.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rre-sat-symmetry-${{ github.ref }}-${{ matrix.order }}
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    name: SAT symmetry order ${{ matrix.order }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        order: [43, 44, 45, 46]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build pinned DRAT-trim checker
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Install pinned RRE solvers
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers,research]"
+      - name: Run paired unrestricted and symmetry-reduced SAT experiments
+        run: |
+          timeout 80m python scripts/run_sat_symmetry_campaign.py \
+            --vertices "${{ matrix.order }}" \
+            --output-dir "runs/sat-symmetry-${{ matrix.order }}" \
+            --checker third_party/drat-trim/drat-trim \
+            --conflict-budget 10000000 \
+            --proof-timeout-seconds 1800
+      - name: Upload CNF, model, proof and comparison manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-sat-symmetry-order-${{ matrix.order }}-${{ github.run_id }}
+          path: runs/sat-symmetry-${{ matrix.order }}/
+          if-no-files-found: warn
+          retention-days: 30
