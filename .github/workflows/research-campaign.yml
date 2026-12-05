@@ -67,6 +67,9 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          if [ -d "$RUN_DIR" ] && [ ! -f "$RUN_DIR/campaign.checkpoint.json" ]; then
+            rm -rf "$RUN_DIR"
+          fi
           mkdir -p "$RUN_DIR"
           RESUME_ARGS=()
           if [ -f "$RUN_DIR/campaign.checkpoint.json" ]; then
@@ -77,7 +80,8 @@ jobs:
               RESUME_ARGS+=(--resume)
             fi
           fi
-          python -m rre.cli research-campaign \
+          SUMMARY_PATH="${RUN_DIR}.actions-summary.json"
+          if python -m rre.cli research-campaign \
             --vertices "$RRE_ORDER" \
             --output-dir "$RUN_DIR" \
             --dfs-node-limit 1000000 \
@@ -87,7 +91,15 @@ jobs:
             --proof-timeout-seconds 300 \
             --drat-trim-checker third_party/drat-trim/drat-trim \
             --carcara-checker third_party/carcara/target/release/carcara \
-            --json "${RESUME_ARGS[@]}" | tee "$RUN_DIR/actions-summary.json"
+            --json "${RESUME_ARGS[@]}" | tee "$SUMMARY_PATH"; then
+            mv "$SUMMARY_PATH" "$RUN_DIR/actions-summary.json"
+          else
+            status=$?
+            if [ -f "$SUMMARY_PATH" ]; then
+              mv "$SUMMARY_PATH" "$RUN_DIR/actions-summary.json"
+            fi
+            exit "$status"
+          fi
 
       - name: Save restartable campaign state
         if: always()
