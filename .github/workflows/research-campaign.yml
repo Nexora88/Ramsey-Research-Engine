@@ -67,7 +67,7 @@ jobs:
           mkdir -p "$RUN_DIR"
           RESUME_ARGS=()
           if [ -f "$RUN_DIR/campaign.checkpoint.json" ]; then
-            if [ -f "$RUN_DIR/campaign.manifest.json" ] && python -c \"import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding=\x27utf-8\x27)).get(\x27status\x27)==\x27complete\x27 else 1)\" "$RUN_DIR/campaign.manifest.json"; then
+            if [ -f "$RUN_DIR/campaign.manifest.json" ] && python -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1], encoding="utf-8")).get("status") == "complete" else 1)' "$RUN_DIR/campaign.manifest.json"; then
               rm -rf "$RUN_DIR"
               mkdir -p "$RUN_DIR"
             else
