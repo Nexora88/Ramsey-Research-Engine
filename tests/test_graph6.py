@@ -27,7 +27,7 @@ def test_exoo_42_vertex_witness_exact_verification():
 
 
 def test_graph6_header_and_single_record():
-    graph = decode_graph6(b">>graph6<<Bo\\n")
+    graph = decode_graph6(b">>graph6<<Bo\n")
     assert graph.n == 3
     assert graph.edge_count == 2
 
@@ -39,7 +39,7 @@ def test_graph6_header_and_single_record():
         b"i",  # no adjacency payload for 42 vertices
         b"~",  # unsupported extended order
         b"B~",  # non-zero graph6 padding
-        b"B_\\nB_",  # multiple records are not accepted
+        b"B_\nB_",  # multiple records are not accepted
     ],
 )
 def test_rejects_invalid_graph6(payload):
