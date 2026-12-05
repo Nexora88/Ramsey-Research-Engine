@@ -188,6 +188,7 @@ def run_research_campaign(
         required_record_fields = {
             "order", "attempt", "run_directory", "manifest_path",
             "manifest_sha256", "cross_solver_consistent", "engine_statuses",
+            "candidate_catalog_audits",
         }
         if set(record) != required_record_fields:
             raise ValueError("campaign checkpoint completed record has invalid fields")
