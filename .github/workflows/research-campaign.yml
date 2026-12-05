@@ -1,0 +1,95 @@
+name: R(5,5) research campaign
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * 0"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rre-research-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  research:
+    name: R(5,5) order \${{ matrix.order }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        order: [43, 44, 45, 46]
+    env:
+      RRE_SOURCE_REVISION: \${{ github.sha }}
+      RRE_ORDER: \${{ matrix.order }}
+      RUN_DIR: runs/r55-\${{ matrix.order }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@1.87.0
+
+      - name: Restore order-specific campaign checkpoint and artifacts
+        uses: actions/cache/restore@v4
+        with:
+          path: \${{ env.RUN_DIR }}
+          key: rre-r55-\${{ matrix.order }}-v1-\${{ github.run_id }}-\${{ github.run_attempt }}
+          restore-keys: |
+            rre-r55-\${{ matrix.order }}-v1-
+
+      - name: Build pinned DRAT-trim checker
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+
+      - name: Build pinned Carcara checker
+        run: |
+          git clone https://github.com/ufmg-smite/carcara.git third_party/carcara
+          git -C third_party/carcara checkout e3f72308bd09236a260024fad08ed284a53ef950
+          cargo build --release --manifest-path third_party/carcara/Cargo.toml --package carcara-cli
+
+      - name: Install pinned RRE solvers
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers,research]"
+
+      - name: Run or resume order-specific experiment
+        shell: bash
+        run: |
+          mkdir -p "$RUN_DIR"
+          RESUME_ARGS=()
+          if [ -f "$RUN_DIR/campaign.checkpoint.json" ]; then
+            RESUME_ARGS+=(--resume)
+          fi
+          python -m rre.cli research-campaign \
+            --vertices "$RRE_ORDER" \
+            --output-dir "$RUN_DIR" \
+            --dfs-node-limit 1000000 \
+            --sat-conflict-budget 10000000 \
+            --smt-timeout-ms 300000 \
+            --wall-timeout-seconds 900 \
+            --proof-timeout-seconds 3600 \
+            --drat-trim-checker third_party/drat-trim/drat-trim \
+            --carcara-checker third_party/carcara/target/release/carcara \
+            --json "\${RESUME_ARGS[@]}" | tee "$RUN_DIR/actions-summary.json"
+
+      - name: Save restartable campaign state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: \${{ env.RUN_DIR }}
+          key: rre-r55-\${{ matrix.order }}-v1-\${{ github.run_id }}-\${{ github.run_attempt }}
+
+      - name: Upload raw experiment, proof and manifest artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-r55-order-\${{ matrix.order }}-run-\${{ github.run_id }}
+          path: \${{ env.RUN_DIR }}/
+          if-no-files-found: warn
+          retention-days: 30
