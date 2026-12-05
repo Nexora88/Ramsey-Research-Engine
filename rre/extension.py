@@ -95,8 +95,9 @@ def write_extension_dimacs(formula: ExtensionCNF, stream: TextIO) -> None:
     stream.write(f"c core_sha256 {formula.core_sha256}\n")
     stream.write(f"c red_core_K4 {formula.red_k4_count}\n")
     stream.write(f"c blue_core_K4 {formula.blue_k4_count}\n")
-    for index, (u, v) in enumerate(formula.variables, start=1):
-        stream.write(f"c var {index} extension_edge {u} {v}\n")
+    stream.writelines(
+        f"c var {index} extension_edge {u} {v}\n"
+        for index, (u, v) in enumerate(formula.variables, start=1)
+    )
     stream.write(f"p cnf {formula.variable_count} {formula.clause_count}\n")
-    for clause in formula.clauses:
-        stream.write(" ".join(map(str, clause)) + " 0\n")
+    stream.writelines(" ".join(map(str, clause)) + " 0\n" for clause in formula.clauses)
