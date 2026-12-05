@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from io import StringIO
-from itertools import combinations
+from itertools import combinations, pairwise
 from math import comb
 from typing import TextIO
 
@@ -45,7 +45,7 @@ class CNFFormula:
             # pair, forbid blue followed by red, yielding red* blue*.
             root_ids = [edge_ids[(0, vertex)] for vertex in range(1, self.vertices)]
             yield (root_ids[0],)
-            for left, right in zip(root_ids, root_ids[1:]):
+            for left, right in pairwise(root_ids):
                 yield (left, -right)
 
 
