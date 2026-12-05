@@ -115,31 +115,32 @@ def read_dimacs(path: str | Path) -> tuple[int, list[tuple[int, ...]]]:
     declared_clauses: int | None = None
     clauses: list[tuple[int, ...]] = []
     pending: list[int] = []
-    for line_number, raw in enumerate(Path(path).read_text(encoding="ascii").splitlines(), start=1):
-        line = raw.strip()
-        if not line or line.startswith("c"):
-            continue
-        if line.startswith("p"):
-            if variable_count is not None:
-                raise ValueError("multiple DIMACS headers")
-            fields = line.split()
-            if len(fields) != 4 or fields[:2] != ["p", "cnf"]:
-                raise ValueError(f"invalid DIMACS header on line {line_number}")
-            variable_count, declared_clauses = int(fields[2]), int(fields[3])
-            if variable_count < 0 or declared_clauses < 0:
-                raise ValueError("negative DIMACS dimensions")
-            continue
-        if variable_count is None:
-            raise ValueError("DIMACS clauses precede the header")
-        for token in line.split():
-            literal = int(token)
-            if literal == 0:
-                clauses.append(tuple(pending))
-                pending.clear()
-            else:
-                if abs(literal) > variable_count:
-                    raise ValueError(f"literal out of range on line {line_number}")
-                pending.append(literal)
+    with Path(path).open(encoding="ascii") as stream:
+        for line_number, raw in enumerate(stream, start=1):
+            line = raw.strip()
+            if not line or line.startswith("c"):
+                continue
+            if line.startswith("p"):
+                if variable_count is not None:
+                    raise ValueError("multiple DIMACS headers")
+                fields = line.split()
+                if len(fields) != 4 or fields[:2] != ["p", "cnf"]:
+                    raise ValueError(f"invalid DIMACS header on line {line_number}")
+                variable_count, declared_clauses = int(fields[2]), int(fields[3])
+                if variable_count < 0 or declared_clauses < 0:
+                    raise ValueError("negative DIMACS dimensions")
+                continue
+            if variable_count is None:
+                raise ValueError("DIMACS clauses precede the header")
+            for token in line.split():
+                literal = int(token)
+                if literal == 0:
+                    clauses.append(tuple(pending))
+                    pending.clear()
+                else:
+                    if abs(literal) > variable_count:
+                        raise ValueError(f"literal out of range on line {line_number}")
+                    pending.append(literal)
     if variable_count is None or declared_clauses is None:
         raise ValueError("missing DIMACS header")
     if pending:
@@ -147,7 +148,6 @@ def read_dimacs(path: str | Path) -> tuple[int, list[tuple[int, ...]]]:
     if len(clauses) != declared_clauses:
         raise ValueError("DIMACS clause count does not match header")
     return variable_count, clauses
-
 
 def verify_drup_files(cnf_path: str | Path, proof_path: str | Path) -> tuple[bool, str]:
     """Verify a DRUP proof file against a DIMACS CNF file."""
