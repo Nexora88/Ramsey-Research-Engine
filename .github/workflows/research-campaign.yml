@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   schedule:
     - cron: "17 2 * * 0"
 
@@ -16,6 +18,7 @@ concurrency:
 
 jobs:
   research:
+    if: github.event_name != 'pull_request'
     name: R(5,5) order ${{ matrix.order }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
