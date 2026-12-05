@@ -1,0 +1,56 @@
+name: K43 hitting-set-guided exact SAT repair
+
+on:
+  push:
+    branches:
+      - research/k43-hitting-set-sat-repair
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: rre-k43-hitting-set-repair
+  cancel-in-progress: false
+
+jobs:
+  hitting-set-repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore verified intensive K43 checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: rre-k43-intensive-local-sat-47566561518
+          run-id: 47566561518
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: runs/parent
+      - name: Build pinned DRAT-trim checker
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Install project and solver dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers]"
+      - name: Run exact hitting-set SAT repair
+        run: |
+          python scripts/run_k43_hitting_set_repair.py \
+            --candidate-checkpoint runs/parent/intensive/intensive.checkpoint.json \
+            --output-dir runs/k43-hitting-set-repair \
+            --drat-trim third_party/drat-trim/drat-trim \
+            --conflict-budget 100000000
+      - name: Upload raw repair evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-k43-hitting-set-repair-${{ github.run_id }}
+          path: runs/
+          if-no-files-found: error
+          retention-days: 90
