@@ -88,6 +88,16 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _write_text_atomic(path: Path, content: str) -> None:
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(content, encoding="utf-8", newline="\\n")
+    temporary.replace(path)
+
+
+def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
+    _write_text_atomic(path, json.dumps(payload, indent=2, sort_keys=True) + "\\n")
+
+
 def _source_revision() -> str | None:
     override = os.environ.get("RRE_SOURCE_REVISION")
     if override:
