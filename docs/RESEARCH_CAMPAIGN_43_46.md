@@ -6,7 +6,7 @@ does not assume that a result for one order decides another order.
 ## Start a campaign
 
 ```sh
-python -m pip install -e ".[dev,solvers]"
+python -m pip install -e ".[dev,solvers,research]"
 rre research-campaign --vertices 43 44 45 46 \
   --output-dir runs/r55-43-46 \
   --dfs-node-limit 1000000 \
@@ -73,10 +73,14 @@ limits as inconclusive.
 The current imported 42-vertex reference catalog is McKay's published
 `r55_42some.g6` data set, mirrored with a pinned commit and recorded source
 hash in `data/mckay_r55_42some.yml`. The source page explicitly warns that
-its list may not be complete. The campaign preserves candidate graph
-certificates and hashes; it does not infer novelty merely because a candidate
-is absent from that 42-vertex file. Exact isomorphism comparison against
-published catalogs is a separate audit step.
+its list may not be complete. When a solver or DFS finds a candidate, the campaign extracts each distinct
+candidate graph and checks every induced 42-vertex subgraph against the stored
+catalog and its complements. Degree sequence, edge count and triangle count
+are rejection filters; exact positive matches use pinned NetworkX VF2, and
+RRE independently checks the returned vertex bijection edge-by-edge. The
+campaign records the catalog file/provenance hashes and a sample of mappings.
+A missing match still does not prove novelty because the published catalog is
+not claimed complete.
 
 A candidate certificate, solver agreement, or campaign completion is not by
 itself proof that R(5,5) has been solved. All mathematical claims require the
