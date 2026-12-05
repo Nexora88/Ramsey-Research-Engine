@@ -29,7 +29,6 @@ RRE does not claim to have determined the exact value of R(5,5).
     python -m pip install -e ".[dev,solvers]"
     rre solve-sat --vertices 6 --output-dir runs --json
     rre solve-smt --vertices 6 --output-dir runs --json
-    rre verify-drup --cnf runs/r55-6.cnf --proof runs/r55-6.drup --json
     rre benchmark --json
 
 The exact search uses deterministic edge-coloring backtracking and a documented
@@ -54,3 +53,5 @@ See [Architecture](docs/ARCHITECTURE.md), [Mathematical Background](docs/MATHEMA
 Heuristic search failure is not proof. Every graph certificate is strictly
 parsed and its verification metadata is recomputed. External data, transport
 mirrors, RRE implementations, and RRE claims are kept distinct.
+
+A DRUP file exists only after an UNSAT run whose solver build emitted a proof. In that case, re-check it with `rre verify-drup --cnf runs/r55-N.cnf --proof runs/r55-N.drup --json` (replace `N` with the run's vertex count). A SAT run such as the six-vertex smoke test does not create a DRUP proof file.
