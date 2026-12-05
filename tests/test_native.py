@@ -101,9 +101,7 @@ def _python_monochromatic_k5_count(vertices, red_edges):
     total = 0
     for vertices5 in combinations(range(vertices), 5):
         edges5 = list(combinations(vertices5, 2))
-        if all(edge in red for edge in edges5):
-            total += 1
-        elif all(edge not in red for edge in edges5):
+        if all(edge in red for edge in edges5) or all(edge not in red for edge in edges5):
             total += 1
     return total
 
