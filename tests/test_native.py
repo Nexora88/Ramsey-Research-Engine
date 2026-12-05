@@ -84,7 +84,7 @@ def test_native_annealing_is_deterministic_and_reports_energy():
     vertices = 10
     red_edges = [(u, v) for u in range(vertices) for v in range(u + 1, vertices)
                  if (u * 13 + v * 7) % 3 == 0]
-    kwargs = dict(iterations=500, seed=19, initial_temperature=2.0, cooling_rate=0.999)
+    kwargs = {"iterations": 500, "seed": 19, "initial_temperature": 2.0, "cooling_rate": 0.999}
     first = simulated_annealing_k5_native(vertices, red_edges, **kwargs)
     second = simulated_annealing_k5_native(vertices, red_edges, **kwargs)
     assert first == second
