@@ -88,16 +88,6 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _write_text_atomic(path: Path, content: str) -> None:
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(content, encoding="utf-8", newline="\\n")
-    temporary.replace(path)
-
-
-def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
-    _write_text_atomic(path, json.dumps(payload, indent=2, sort_keys=True) + "\\n")
-
-
 def _source_revision() -> str | None:
     override = os.environ.get("RRE_SOURCE_REVISION")
     if override:
@@ -161,6 +151,8 @@ def run_pysat(
     model_path = directory / f"r55-{vertices}.model.json"
     proof_path = directory / f"r55-{vertices}.drup"
     manifest_path = directory / f"r55-{vertices}.pysat.manifest.json"
+    for stale in (model_path, proof_path, manifest_path):
+        stale.unlink(missing_ok=True)
     with cnf_path.open("w", encoding="utf-8", newline="\n") as stream:
         write_dimacs(formula, stream)
     formula_hash = sha256_file(cnf_path)
@@ -232,7 +224,7 @@ def run_pysat(
 
 
 def run_z3(vertices: int, output_dir: str | Path, *, timeout_ms: int = 0) -> RunMetrics:
-    """Run Z3 on the generated SMT-LIB-equivalent constraints and verify SAT models."""
+    """Run Z3 on the generated SMT-LIB2 file and verify SAT models."""
     import z3
 
     _require_distribution_version("z3-solver", Z3_VERSION)
@@ -243,6 +235,8 @@ def run_z3(vertices: int, output_dir: str | Path, *, timeout_ms: int = 0) -> Run
     smt_path = directory / f"r55-{vertices}.smt2"
     model_path = directory / f"r55-{vertices}.z3.model.json"
     manifest_path = directory / f"r55-{vertices}.z3.manifest.json"
+    for stale in (model_path, manifest_path):
+        stale.unlink(missing_ok=True)
     with smt_path.open("w", encoding="utf-8", newline="\n") as stream:
         write_smt2(vertices, stream)
     formula_hash = sha256_file(smt_path)
