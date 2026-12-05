@@ -41,7 +41,7 @@ jobs:
           path: ${{ env.RUN_DIR }}
           key: rre-r55-${{ matrix.order }}-v1-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            rre-r55-${{ matrix.order }}-v1-
+            rre-r55-${{ matrix.order }}-v1-${{ github.sha }}-
 
       - name: Build pinned DRAT-trim checker
         run: |
