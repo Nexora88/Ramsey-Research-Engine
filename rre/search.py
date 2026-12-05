@@ -52,6 +52,7 @@ def search_r55_candidate(
     *,
     node_limit: int | None = None,
     symmetry_breaking: bool = True,
+    _prefix_colors: tuple[int, ...] = (),
 ) -> SearchResult:
     """Find a K5-free two-coloring of K_n by deterministic exact DFS.
 
@@ -66,7 +67,15 @@ def search_r55_candidate(
     if type(symmetry_breaking) is not bool:
         raise TypeError("symmetry_breaking must be a bool")
 
+    if not isinstance(_prefix_colors, tuple) or any(
+        type(color) is not int or color not in (RED, BLUE) for color in _prefix_colors
+    ):
+        raise ValueError("prefix colors must be a tuple containing only RED or BLUE")
     pairs = list(combinations(range(vertices), 2))
+    if len(_prefix_colors) > len(pairs):
+        raise ValueError("prefix is longer than the complete edge list")
+    if symmetry_breaking and pairs and _prefix_colors and _prefix_colors[0] != RED:
+        raise ValueError("symmetry-reduced prefixes must fix the first edge red")
     red_rows = [0] * vertices
     blue_rows = [0] * vertices
     red_edges: list[tuple[int, int]] = []
@@ -114,6 +123,26 @@ def search_r55_candidate(
                 return False
         return False
 
-    found = visit(0)
+    # A fixed prefix consumes the same assignment budget as ordinary DFS nodes.
+    if node_limit is not None and len(_prefix_colors) > node_limit:
+        return SearchResult("budget_exhausted", None, 0, 0, symmetry_breaking)
+
+    # Seed the exact search with a fixed lexicographic prefix. Parallel tasks
+    # own disjoint subtrees defined by these initial edge colors.
+    prefix_valid = True
+    for index, color in enumerate(_prefix_colors):
+        u, v = pairs[index]
+        rows = red_rows if color == RED else blue_rows
+        rows[u] |= 1 << v
+        rows[v] |= 1 << u
+        if color == RED:
+            red_edges.append((u, v))
+        decisions += 1
+        if _completes_monochromatic_k5(rows, u, v):
+            pruned += 1
+            prefix_valid = False
+            break
+
+    found = visit(len(_prefix_colors)) if prefix_valid else False
     status = "found" if found else ("budget_exhausted" if budget_hit else "exhausted")
     return SearchResult(status, solution, decisions, pruned, symmetry_breaking)

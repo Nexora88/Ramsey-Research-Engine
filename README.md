@@ -24,13 +24,15 @@ RRE does not claim to have determined the exact value of R(5,5).
     rre verify sample.json --json
     rre verify-catalog data/mckay_r55_42some.graph6 --json
     rre search --vertices 20 --node-limit 100000 --output candidate.json --json
+    rre parallel-search --vertices 20 --workers 4 --prefix-depth 2 --checkpoint rre-checkpoint.json --json
     rre verify candidate.json --json
     rre benchmark --json
 
 The exact search uses deterministic edge-coloring backtracking and a documented
 color-swap symmetry break. A budget stop is inconclusive (exit code 3), never
-an UNSAT result. See [Search Engine](docs/SEARCH_ENGINE.md) for its algorithm
-and proof boundaries.
+an UNSAT result. Parallel search partitions this exact tree across worker processes
+and supports integrity-checked checkpoint/resume. See [Search Engine](docs/SEARCH_ENGINE.md)
+and [Parallel Search](docs/PARALLEL_SEARCH.md) for algorithms and proof boundaries.
 
 Exit code 2 from `rre verify` or `rre verify-catalog` means at least one
 monochromatic K5 was found.
@@ -41,7 +43,7 @@ monochromatic K5 was found.
     python -m pytest
     ruff check .
 
-See [Architecture](docs/ARCHITECTURE.md), [Mathematical Background](docs/MATHEMATICAL_BACKGROUND.md), [Experiment Protocol](docs/EXPERIMENT_PROTOCOL.md), [Proof Standard](docs/PROOF_STANDARD.md), [Search Engine](docs/SEARCH_ENGINE.md), [Exoo witness](docs/EXOO_42_WITNESS.md), and [McKay catalog](docs/MCKAY_42_CATALOG.md).
+See [Architecture](docs/ARCHITECTURE.md), [Mathematical Background](docs/MATHEMATICAL_BACKGROUND.md), [Experiment Protocol](docs/EXPERIMENT_PROTOCOL.md), [Proof Standard](docs/PROOF_STANDARD.md), [Search Engine](docs/SEARCH_ENGINE.md), [Parallel Search](docs/PARALLEL_SEARCH.md), [Exoo witness](docs/EXOO_42_WITNESS.md), and [McKay catalog](docs/MCKAY_42_CATALOG.md).
 
 ## Research integrity
 
