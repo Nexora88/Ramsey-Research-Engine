@@ -29,8 +29,8 @@ def test_rejects_out_of_range_literals():
 def test_dimacs_file_and_drup_file_verification(tmp_path):
     cnf = tmp_path / "contradiction.cnf"
     proof = tmp_path / "contradiction.drup"
-    cnf.write_text("p cnf 1 2\n1 0\\n-1 0\\n", encoding="ascii")
-    proof.write_text("0\\n", encoding="ascii")
+    cnf.write_text("p cnf 1 2\n1 0\n-1 0\n", encoding="ascii")
+    proof.write_text("0\n", encoding="ascii")
     variables, clauses = read_dimacs(cnf)
     assert variables == 1
     assert clauses == [(1,), (-1,)]
@@ -39,6 +39,6 @@ def test_dimacs_file_and_drup_file_verification(tmp_path):
 
 def test_dimacs_rejects_clause_count_mismatch(tmp_path):
     cnf = tmp_path / "invalid.cnf"
-    cnf.write_text("p cnf 1 2\\n1 0\\n", encoding="ascii")
+    cnf.write_text("p cnf 1 2\n1 0\n", encoding="ascii")
     with pytest.raises(ValueError, match="clause count"):
         read_dimacs(cnf)
