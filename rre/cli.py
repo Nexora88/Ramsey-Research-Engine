@@ -80,7 +80,7 @@ def main() -> None:
                        "variables": args.vertices * (args.vertices - 1) // 2,
                        "clauses": 2 * (args.vertices * (args.vertices - 1) * (args.vertices - 2) * (args.vertices - 3) * (args.vertices - 4) // 120) if args.vertices >= 5 else 0}
         if args.output:
-            Path(args.output).write_text(rendered, encoding="utf-8", newline="\\n")
+            Path(args.output).write_bytes(rendered.encode("utf-8"))
             details["output"] = args.output
         elif not args.json:
             print(rendered, end="")
