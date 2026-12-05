@@ -156,7 +156,8 @@ def run_pysat(
     proof_verified: bool | None = None
     proof_verifier: str | None = None
     if model is not None:
-        assignment = {abs(lit): lit > 0 for lit in model if abs(lit) <= formula.variable_count}
+        assignment = {index: False for index in range(1, formula.variable_count + 1)}
+        assignment.update({abs(lit): lit > 0 for lit in model if abs(lit) <= formula.variable_count})
         if not verify_boolean_model(formula, assignment):
             raise RuntimeError("Glucose4 returned a model rejected by RRE's CNF verifier")
         red_edges = [edge for edge, index in
