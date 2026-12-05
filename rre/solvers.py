@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import platform
+import subprocess
 import threading
 import time
 from dataclasses import asdict, dataclass
@@ -86,11 +88,28 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _source_revision() -> str | None:
+    override = os.environ.get("RRE_SOURCE_REVISION")
+    if override:
+        return override
+    root = Path(__file__).resolve().parent.parent
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=root, check=True,
+            capture_output=True, text=True, timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    revision = result.stdout.strip()
+    return revision or None
+
+
 def _write_manifest(path: Path, metrics: RunMetrics, *, command: list[str],
                     input_path: Path, output_path: Path | None,
                     proof_path: Path | None) -> None:
     payload = {
         "schema_version": 1,
+        "rre_source_revision": _source_revision(),
         "run": asdict(metrics),
         "command": command,
         "input": {"path": str(input_path), "sha256": metrics.formula_sha256},
