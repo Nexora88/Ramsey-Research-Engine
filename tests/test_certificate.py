@@ -39,6 +39,7 @@ def test_certificate_rejects_hash_tampering(tmp_path):
     (lambda d: d.update(color_convention={"red": "non-edge"}), ValueError, "color convention"),
     (lambda d: d.update(generator=[]), TypeError, "generator metadata"),
     (lambda d: d.update(verification={"valid": False}), ValueError, "recomputation"),
+    (lambda d: d["verification"].update(valid=1), ValueError, "recomputation"),
 ])
 def test_certificate_rejects_malformed_metadata(tmp_path, mutation, exception, message):
     graph = Graph.from_edges(5, [])
