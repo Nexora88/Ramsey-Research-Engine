@@ -114,7 +114,7 @@ def run_cvc5_smt2(
         raise FileExistsError("cvc5 output directory must be empty or absent")
     root.mkdir(parents=True, exist_ok=True)
 
-    cvc5, _solver, _symbol_manager, status, elapsed, proof_text, proof_error = (
+    _cvc5, _solver, _symbol_manager, status, elapsed, proof_text, proof_error = (
         _check_smt2(source, timeout_ms)
     )
     proof_path: Path | None = None
@@ -167,7 +167,7 @@ def run_cvc5(
     with smt2_path.open("w", encoding="utf-8", newline="\n") as stream:
         write_smt2(vertices, stream)
 
-    cvc5, solver, symbol_manager, status, elapsed, proof_text, proof_error = (
+    _cvc5, solver, symbol_manager, status, elapsed, proof_text, proof_error = (
         _check_smt2(smt2_path, timeout_ms)
     )
     proof_path: Path | None = None
