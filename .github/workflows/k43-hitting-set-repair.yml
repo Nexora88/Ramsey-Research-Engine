@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - research/k43-hitting-set-sat-repair
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
