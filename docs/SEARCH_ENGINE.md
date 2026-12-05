@@ -16,10 +16,16 @@ edge in such a newly completed K5 is already assigned and its first three
 vertices are below u. The check reduces to finding a triangle among the
 common same-color neighbors of u and v below u.
 
-The optional symmetry break fixes (0,1) red. This is sound because globally
-swapping red and blue maps every coloring with (0,1) blue to a unique
-color-swapped coloring with (0,1) red. It does not claim to remove all
-isomorphic graphs. No unproved graph-isomorphism pruning is used.
+The stronger optional symmetry break uses two exact group actions. First,
+global color swap chooses the orientation in which vertex 0 has at least as
+many red incident edges as blue, so at least ceil((n-1)/2) of those edges are
+red. Second, because the remaining vertices may be permuted arbitrarily while
+vertex 0 stays fixed, their labels are chosen so all red edges from vertex 0
+precede all blue edges. This selects at least one representative from every orbit
+under color swap and the stabilizer S_(n-1) of vertex 0; permutations within
+the red-neighbor and blue-neighbor classes may remain. The rule is enforced
+during branching, not as a post-hoc filter. It is not full graph-isomorphism
+canonicalization and makes no claim to remove symmetries outside this subgroup.
 
 ## Outcomes and proof discipline
 
@@ -29,7 +35,9 @@ isomorphic graphs. No unproved graph-isomorphism pruning is used.
 - budget_exhausted: inconclusive; never an UNSAT or Ramsey-bound claim.
 
 The node limit counts attempted color assignments. Search order and tie
-breaking are deterministic. A certificate records the algorithm name,
+breaking are deterministic. The root-row branching first constructs one of
+(n-1) possible red-degree cutoffs from ceil((n-1)/2) through n-1, then
+continues with the remaining lexicographic edges. A certificate records the algorithm name,
 parameters, and search counters. Search does not claim to solve R(5,5), and
 this first implementation is a correctness-oriented baseline, not yet a
 large-order solver.
