@@ -9,12 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: rre-research-\${{ github.ref }}
+  group: rre-research-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   research:
-    name: R(5,5) order \${{ matrix.order }}
+    name: R(5,5) order ${{ matrix.order }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -23,9 +23,9 @@ jobs:
       matrix:
         order: [43, 44, 45, 46]
     env:
-      RRE_SOURCE_REVISION: \${{ github.sha }}
-      RRE_ORDER: \${{ matrix.order }}
-      RUN_DIR: runs/r55-\${{ matrix.order }}
+      RRE_SOURCE_REVISION: ${{ github.sha }}
+      RRE_ORDER: ${{ matrix.order }}
+      RUN_DIR: runs/r55-${{ matrix.order }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,10 +36,10 @@ jobs:
       - name: Restore order-specific campaign checkpoint and artifacts
         uses: actions/cache/restore@v4
         with:
-          path: \${{ env.RUN_DIR }}
-          key: rre-r55-\${{ matrix.order }}-v1-\${{ github.run_id }}-\${{ github.run_attempt }}
+          path: ${{ env.RUN_DIR }}
+          key: rre-r55-${{ matrix.order }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            rre-r55-\${{ matrix.order }}-v1-
+            rre-r55-${{ matrix.order }}-v1-
 
       - name: Build pinned DRAT-trim checker
         run: |
@@ -76,20 +76,20 @@ jobs:
             --proof-timeout-seconds 3600 \
             --drat-trim-checker third_party/drat-trim/drat-trim \
             --carcara-checker third_party/carcara/target/release/carcara \
-            --json "\${RESUME_ARGS[@]}" | tee "$RUN_DIR/actions-summary.json"
+            --json "${RESUME_ARGS[@]}" | tee "$RUN_DIR/actions-summary.json"
 
       - name: Save restartable campaign state
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: \${{ env.RUN_DIR }}
-          key: rre-r55-\${{ matrix.order }}-v1-\${{ github.run_id }}-\${{ github.run_attempt }}
+          path: ${{ env.RUN_DIR }}
+          key: rre-r55-${{ matrix.order }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload raw experiment, proof and manifest artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rre-r55-order-\${{ matrix.order }}-run-\${{ github.run_id }}
-          path: \${{ env.RUN_DIR }}/
+          name: rre-r55-order-${{ matrix.order }}-run-${{ github.run_id }}
+          path: ${{ env.RUN_DIR }}/
           if-no-files-found: warn
           retention-days: 30
