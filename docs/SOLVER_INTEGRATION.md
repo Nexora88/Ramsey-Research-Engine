@@ -30,9 +30,9 @@ from the RRE edge/five-set specification. Its SAT model is also decoded and
 checked by RRE. Solver status is never treated as a substitute for model
 verification.
 
-A timeout or solver `unknown` is recorded as `unknown`, not UNSAT. The SAT
-adapter's conflict budget is a solver budget and is not a wall-clock guarantee;
-the manifest records the requested budget.
+A timeout or solver `unknown` is recorded as `unknown`, not UNSAT. The SAT adapter accepts `--conflict-budget`; this is a solver conflict budget,
+not a wall-clock timeout. Wall time is measured separately and written to the
+manifest.
 
 ## UNSAT proof standard
 
