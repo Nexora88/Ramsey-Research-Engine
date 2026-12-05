@@ -95,7 +95,7 @@ def _check_smt2(smt2_path: Path, timeout_ms: int):
                 if not proof_text.strip():
                     proof_text = None
                     proof_error = "cvc5 returned an empty Alethe proof"
-        except Exception as exc:
+        except (RuntimeError, ValueError, TypeError, AttributeError) as exc:
             proof_error = f"{type(exc).__name__}: {exc}"
 
     return cvc5, solver, symbol_manager, status, elapsed, proof_text, proof_error
