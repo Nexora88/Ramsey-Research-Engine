@@ -11,6 +11,8 @@ on:
         options:
           - "10"
           - "328"
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -47,7 +49,7 @@ jobs:
       - name: Run resumable McKay extension campaign
         run: >-
           python -m rre.cli extend-mckay
-          --limit "${{ inputs.limit }}"
+          --limit "${{ inputs.limit || '10' }}"
           --output-dir runs/mckay-42-to-43
           --drat-trim-checker third_party/drat-trim/drat-trim
           --proof-timeout-seconds 600 --json
@@ -55,7 +57,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mckay-42-to-43-${{ inputs.limit }}-${{ github.run_id }}
+          name: mckay-42-to-43-${{ inputs.limit || '10' }}-${{ github.run_id }}
           path: runs/mckay-42-to-43/
           if-no-files-found: warn
           retention-days: 30
