@@ -9,8 +9,12 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from .catalog import compare_candidate_to_catalog
+from .certificate import import_certificate
 from .compare import run_comparison
+from .graph import Graph
 from .solvers import _source_revision, sha256_file
+from .verify import verify_graph
 
 _SCHEMA = "rre.r55-research-campaign"
 _VERSION = 1
@@ -70,6 +74,57 @@ def _load_checkpoint(path: Path, expected: dict[str, Any]) -> dict[str, Any]:
         raise TypeError("campaign checkpoint completed/errors must be objects")
     return payload
 
+
+
+def _audit_candidate_outputs(run_dir: Path, vertices: int) -> list[dict[str, Any]]:
+    """Load candidate artifacts, deduplicate by graph hash, and audit 42-subgraphs."""
+    candidates: dict[str, dict[str, Any]] = {}
+    artifact_errors: list[dict[str, str]] = []
+    sources = [
+        ("dfs", run_dir / "dfs" / "candidate.json", "certificate"),
+        ("sat", run_dir / "sat" / f"r55-{vertices}.model.json", "model"),
+        ("smt", run_dir / "smt" / f"r55-{vertices}.z3.model.json", "model"),
+    ]
+    for engine, path, kind in sources:
+        if not path.is_file():
+            continue
+        try:
+            if kind == "certificate":
+                graph = import_certificate(path)
+            else:
+                payload = json.loads(path.read_text(encoding="utf-8"))
+                if payload.get("vertices") != vertices:
+                    raise ValueError("model vertex count does not match campaign order")
+                graph = Graph.from_edges(vertices, payload["red_edges"])
+                if payload.get("graph_sha256") != graph.digest():
+                    raise ValueError("model graph hash mismatch")
+            if not verify_graph(graph)["valid"]:
+                raise ValueError("candidate artifact failed independent graph verification")
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            artifact_errors.append({
+                "engine": engine, "path": str(path),
+                "error_type": type(exc).__name__, "error": str(exc),
+            })
+            continue
+        digest = graph.digest()
+        if digest not in candidates:
+            candidates[digest] = {"graph": graph, "sources": []}
+        candidates[digest]["sources"].append(engine)
+
+    audits: list[dict[str, Any]] = []
+    for digest, item in candidates.items():
+        try:
+            result = compare_candidate_to_catalog(item["graph"])
+        except RuntimeError as exc:
+            result = {"status": "audit_unavailable_or_failed", "error": str(exc)}
+        audits.append({
+            "candidate_graph_sha256": digest,
+            "candidate_sources": item["sources"],
+            "catalog_audit": result,
+        })
+    if artifact_errors:
+        audits.append({"status": "invalid_candidate_artifacts", "errors": artifact_errors})
+    return audits
 
 def run_research_campaign(
     vertices: tuple[int, ...],
@@ -133,6 +188,7 @@ def run_research_campaign(
         required_record_fields = {
             "order", "attempt", "run_directory", "manifest_path",
             "manifest_sha256", "cross_solver_consistent", "engine_statuses",
+            "candidate_catalog_audits",
         }
         if set(record) != required_record_fields:
             raise ValueError("campaign checkpoint completed record has invalid fields")
@@ -176,6 +232,7 @@ def run_research_campaign(
                 wall_timeout_seconds=wall_timeout_seconds,
             )
             manifest_path = Path(comparison["manifest_path"])
+            candidate_catalog_audits = _audit_candidate_outputs(run_dir, n)
             record = {
                 "order": n,
                 "attempt": attempt,
@@ -187,6 +244,7 @@ def run_research_campaign(
                     engine: result["normalized_status"]
                     for engine, result in comparison["runs"].items()
                 },
+                "candidate_catalog_audits": candidate_catalog_audits,
             }
             completed[key] = record
             errors.pop(key, None)

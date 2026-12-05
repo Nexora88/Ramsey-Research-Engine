@@ -26,7 +26,7 @@ RRE does not claim to have determined the exact value of R(5,5).
     rre search --vertices 20 --node-limit 100000 --output candidate.json --json
     rre parallel-search --vertices 20 --workers 4 --prefix-depth 2 --checkpoint rre-checkpoint.json --json
     rre verify candidate.json --json
-    python -m pip install -e ".[dev,solvers]"
+    python -m pip install -e ".[dev,solvers,research]"
     rre solve-sat --vertices 6 --output-dir runs --json
     rre solve-smt --vertices 6 --output-dir runs --json
     rre benchmark --json
@@ -87,3 +87,19 @@ rre research-campaign --vertices 43 44 45 46 --output-dir runs/r55-43-46 \
 Resume the same campaign with `--resume`. See
 [the 43-46 campaign protocol](docs/RESEARCH_CAMPAIGN_43_46.md) for formula
 sizes, proof boundaries, and interpretation of each order's results.
+
+
+## Candidate-to-catalog audit
+
+Compare every induced 42-vertex subgraph of a verified candidate with the
+published McKay catalog and its complements:
+
+```sh
+python -m pip install -e ".[dev,research]"
+rre compare-catalog --candidate candidate.json --json
+```
+
+Every positive isomorphism mapping is checked edge-by-edge by RRE. A no-match
+result is limited to the supplied catalog and is not a proof of novelty or
+catalog completeness. See
+[the catalog audit protocol](docs/CATALOG_ISOMORPHISM_AUDIT.md).
