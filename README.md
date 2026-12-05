@@ -119,3 +119,20 @@ The checker source commit and license are recorded in
 `data/proof_checkers.yml`. The result is accepted only on a zero exit code
 and DRAT-trim's explicit `s VERIFIED` line. See
 [solver integration](docs/SOLVER_INTEGRATION.md).
+
+
+## Proof-producing SMT path
+
+The comparison and research-campaign commands now include pinned cvc5 1.3.4
+alongside DFS, Glucose4 and Z3. cvc5 can emit Alethe proofs; independently
+check them with the pinned Carcara adapter:
+
+```sh
+rre solve-cvc5 --vertices 43 --output-dir runs/cvc5-43 --json
+rre verify-alethe --smt2 runs/cvc5-43/r55-43.smt2 \
+  --proof runs/cvc5-43/r55-43.alethe \
+  --checker third_party/carcara/target/release/carcara --json
+```
+
+A bare Z3 or cvc5 UNSAT status is not a proof. See
+[solver integration](docs/SOLVER_INTEGRATION.md).
