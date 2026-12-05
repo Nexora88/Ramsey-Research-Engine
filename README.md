@@ -48,6 +48,20 @@ monochromatic K5 was found.
 
 See [Architecture](docs/ARCHITECTURE.md), [Mathematical Background](docs/MATHEMATICAL_BACKGROUND.md), [Experiment Protocol](docs/EXPERIMENT_PROTOCOL.md), [Proof Standard](docs/PROOF_STANDARD.md), [Search Engine](docs/SEARCH_ENGINE.md), [Parallel Search](docs/PARALLEL_SEARCH.md), [Solver Integration](docs/SOLVER_INTEGRATION.md), [Exoo witness](docs/EXOO_42_WITNESS.md), and [McKay catalog](docs/MCKAY_42_CATALOG.md).
 
+## Mathematical decision ledger
+
+Turn independently verified SAT witnesses and UNSAT proofs into explicit
+Ramsey lower/upper bounds, without treating timeouts or unverified solver
+statuses as mathematical conclusions:
+
+```sh
+rre decision-report --results results.json --json
+```
+
+See [Mathematical Decisions](docs/MATHEMATICAL_DECISIONS.md) for the input
+schema, the exact evidence needed to establish 43 or 44, and the separate
+requirements for proving the 42-vertex catalog complete.
+
 ## Research integrity
 
 Heuristic search failure is not proof. Every graph certificate is strictly
