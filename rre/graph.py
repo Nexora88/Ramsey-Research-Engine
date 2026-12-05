@@ -1,10 +1,10 @@
 """Validated undirected simple graphs represented by integer bitsets."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
-from typing import Iterable
+from collections.abc import Iterable
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,7 +34,7 @@ class Graph:
         return sum(row.bit_count() for row in self.adjacency) // 2
 
     @classmethod
-    def from_edges(cls, n: int, edges: Iterable[tuple[int, int]]) -> "Graph":
+    def from_edges(cls, n: int, edges: Iterable[tuple[int, int]]) -> Graph:
         if n < 0:
             raise ValueError("vertex count must be non-negative")
         rows = [0] * n
@@ -48,16 +48,18 @@ class Graph:
         return cls(tuple(rows))
 
     @classmethod
-    def from_adjacency_matrix(cls, matrix: list[list[int]]) -> "Graph":
+    def from_adjacency_matrix(cls, matrix: list[list[int]]) -> Graph:
         n = len(matrix)
         if any(len(row) != n for row in matrix):
             raise ValueError("adjacency matrix must be square")
         if any(value not in (0, 1) for row in matrix for value in row):
             raise ValueError("adjacency matrix entries must be 0 or 1")
+        if any(matrix[i][j] != matrix[j][i] for i in range(n) for j in range(n)):
+            raise ValueError("adjacency matrix must be symmetric")
+        if any(matrix[i][i] != 0 for i in range(n)):
+            raise ValueError("adjacency matrix diagonal must be zero")
         return cls.from_edges(n, ((i, j) for i in range(n) for j in range(i + 1, n)
-                                  if matrix[i][j] == 1 and matrix[j][i] == 1)) if all(
-            matrix[i][j] == matrix[j][i] for i in range(n) for j in range(n)
-        ) and all(matrix[i][i] == 0 for i in range(n)) else _raise_matrix()
+                                  if matrix[i][j] == 1))
 
     def edges(self) -> list[list[int]]:
         return [[u, v] for u in range(self.n) for v in range(u + 1, self.n)
@@ -67,7 +69,3 @@ class Graph:
         payload = json.dumps({"n": self.n, "edges": self.edges()},
                              separators=(",", ":"), sort_keys=True).encode()
         return hashlib.sha256(payload).hexdigest()
-
-
-def _raise_matrix() -> Graph:
-    raise ValueError("adjacency matrix must be symmetric with a zero diagonal")
