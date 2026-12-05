@@ -1,4 +1,5 @@
 import json
+import sys
 
 import pytest
 
@@ -37,6 +38,7 @@ def test_z3_runs_rre_smt_and_writes_verified_manifest(tmp_path):
     assert model["verification"]["valid"]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="The pinned Windows Glucose4 build does not emit DRUP proof lines")
 def test_glucose4_unsat_proof_is_independently_checked():
     with Glucose4(with_proof=True) as solver:
         solver.append_formula([[1, 2], [1, -2], [-1, 2], [-1, -2]])
