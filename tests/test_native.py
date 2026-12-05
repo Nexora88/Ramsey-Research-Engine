@@ -1,5 +1,10 @@
 from rre.graph import Graph
-from rre.native import find_monochromatic_k5, native_available
+from rre.native import (
+    count_monochromatic_k5_native,
+    edge_flip_delta_k5_native,
+    find_monochromatic_k5,
+    native_available,
+)
 from rre.verify import find_monochromatic_k5 as python_find
 
 
@@ -47,3 +52,43 @@ def test_native_dfs_matches_python_search_when_available():
             else:
                 graph = Graph.from_edges(vertices, actual["red_edges"])
                 assert graph.digest() == expected.graph.digest()
+
+
+def test_native_k5_energy_and_edge_delta_match_full_recount():
+    if not native_available():
+        return
+    import random
+
+    rng = random.Random(20261205)
+    for vertices in (5, 7, 10, 16):
+        edges = [(u, v) for u in range(vertices) for v in range(u + 1, vertices)]
+        red_edges = [edge for edge in edges if rng.random() < 0.5]
+        before = count_monochromatic_k5_native(vertices, red_edges)
+        red_set = set(red_edges)
+        for u, v in edges:
+            delta = edge_flip_delta_k5_native(vertices, red_edges, u, v)
+            changed = set(red_set)
+            if (u, v) in changed:
+                changed.remove((u, v))
+            else:
+                changed.add((u, v))
+            after = count_monochromatic_k5_native(vertices, sorted(changed))
+            assert after - before == delta
+
+
+def test_native_annealing_is_deterministic_and_reports_energy():
+    if not native_available():
+        return
+    from rre.native import simulated_annealing_k5_native
+
+    vertices = 10
+    red_edges = [(u, v) for u in range(vertices) for v in range(u + 1, vertices)
+                 if (u * 13 + v * 7) % 3 == 0]
+    kwargs = dict(iterations=500, seed=19, initial_temperature=2.0, cooling_rate=0.999)
+    first = simulated_annealing_k5_native(vertices, red_edges, **kwargs)
+    second = simulated_annealing_k5_native(vertices, red_edges, **kwargs)
+    assert first == second
+    assert first["best_energy"] <= first["initial_energy"]
+    assert first["best_energy"] == count_monochromatic_k5_native(
+        vertices, first["best_red_edges"],
+    )
