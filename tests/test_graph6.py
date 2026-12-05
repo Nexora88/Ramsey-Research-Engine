@@ -1,4 +1,4 @@
-import hashlib
+import hashlib  # noqa: I001
 from pathlib import Path
 
 import pytest
