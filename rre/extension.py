@@ -113,12 +113,11 @@ def run_extension_campaign(
 ) -> dict[str, object]:
     """Run resumable Glucose4 fixed-core extension jobs with proof/model checks."""
     import json
-    import os
     import time
     from importlib.metadata import version
 
-    import psutil
     from pysat.solvers import Glucose4
+    from .solvers import _PeakRSS
 
     if not 1 <= limit <= EXPECTED_CATALOG_RECORDS:
         raise ValueError("limit must be between 1 and 328")
@@ -138,7 +137,6 @@ def run_extension_campaign(
     core_records = load_mckay_cores()
     completed = checkpoint["cores"]
     assert isinstance(completed, dict)
-    process = psutil.Process(os.getpid())
 
     for index, core in enumerate(core_records[:limit], start=1):
         key = f"{index:03d}-{core.digest()}"
@@ -156,15 +154,14 @@ def run_extension_campaign(
             write_extension_dimacs(formula, stream)
         proof_path.unlink(missing_ok=True)
         model_path.unlink(missing_ok=True)
-        peak_rss = process.memory_info().rss
         started = time.perf_counter()
-        with Glucose4(with_proof=True) as solver:
+        with _PeakRSS() as memory, Glucose4(with_proof=True) as solver:
             solver.append_formula(list(formula.clauses))
             answer = solver.solve()
             model = solver.get_model() if answer is True else None
             proof_lines = solver.get_proof() if answer is False else None
         elapsed = time.perf_counter() - started
-        peak_rss = max(peak_rss, process.memory_info().rss)
+        peak_rss = memory.peak
         status = "unknown" if answer is None else ("sat" if answer else "unsat")
         proof_verified = False
         external_proof: dict[str, object] | None = None
