@@ -21,7 +21,7 @@ jobs:
     if: github.event_name != 'pull_request'
     name: R(5,5) order ${{ matrix.order }}
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -84,7 +84,7 @@ jobs:
             --sat-conflict-budget 10000000 \
             --smt-timeout-ms 300000 \
             --wall-timeout-seconds 900 \
-            --proof-timeout-seconds 3600 \
+            --proof-timeout-seconds 300 \
             --drat-trim-checker third_party/drat-trim/drat-trim \
             --carcara-checker third_party/carcara/target/release/carcara \
             --json "${RESUME_ARGS[@]}" | tee "$RUN_DIR/actions-summary.json"
