@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 import platform
+import re
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,11 @@ NETWORKX_VERSION = "3.4.2"
 CATALOG_PATH = Path("data/mckay_r55_42some.graph6")
 PROVENANCE_PATH = Path("data/mckay_r55_42some.yml")
 CATALOG_ORDER = 42
+
+
+def _yaml_scalar(document: str, key: str) -> str | None:
+    match = re.search(rf"^\s*{re.escape(key)}:\s*(\S+)\s*$", document, re.MULTILINE)
+    return match.group(1) if match else None
 
 
 def _triangle_count(graph: Graph) -> int:
@@ -111,9 +117,23 @@ def compare_candidate_to_catalog(
     catalog_file = Path(catalog_path)
     provenance_file = Path(provenance_path)
     catalog_bytes = catalog_file.read_bytes()
+    provenance_text = provenance_file.read_text(encoding="utf-8")
+    catalog_hash = sha256_file(catalog_file)
     catalog_graphs = decode_graph6_catalog(catalog_bytes)
     if any(graph.n != CATALOG_ORDER for graph in catalog_graphs):
         raise ValueError("catalog contains a graph whose order is not 42")
+    if f"sha256: {catalog_hash}" not in provenance_text:
+        raise ValueError("catalog data hash does not match its provenance manifest")
+    if f"records: {len(catalog_graphs)}" not in provenance_text:
+        raise ValueError("catalog record count does not match its provenance manifest")
+    if "vertices_per_record: 42" not in provenance_text:
+        raise ValueError("catalog provenance does not declare order 42")
+    invalid_records = [
+        index for index, graph in enumerate(catalog_graphs, start=1)
+        if not verify_graph(graph)["valid"]
+    ]
+    if invalid_records:
+        raise ValueError(f"catalog contains invalid Ramsey witnesses: {invalid_records[:10]}")
 
     all_edges = set(itertools.combinations(range(CATALOG_ORDER), 2))
     index: dict[tuple[int, tuple[int, ...], int], list[tuple[int, bool, Graph, Any]]] = {}
@@ -170,8 +190,11 @@ def compare_candidate_to_catalog(
         "candidate_graph_sha256": candidate.digest(),
         "catalog_records": len(catalog_graphs),
         "catalog_complement_closure": 2 * len(catalog_graphs),
-        "catalog_file_sha256": sha256_file(catalog_file),
+        "catalog_file_sha256": catalog_hash,
         "catalog_provenance_sha256": sha256_file(provenance_file),
+        "catalog_source_page": _yaml_scalar(provenance_text, "source_page"),
+        "catalog_direct_file_url": _yaml_scalar(provenance_text, "direct_file_url"),
+        "catalog_transport_commit": _yaml_scalar(provenance_text, "pinned_commit"),
         "networkx_version": nx.__version__,
         "subsets_checked": subsets_checked,
         "invariant_candidate_pairs": invariant_candidate_pairs,
