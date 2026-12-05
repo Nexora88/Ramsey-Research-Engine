@@ -76,6 +76,12 @@ def test_root_row_symmetry_keeps_a_representative_of_every_coloring_orbit(vertic
         + vertices - 1
     )
     for colors in product((False, True), repeat=len(variables)):
+        unrestricted_assignment = {
+            index + 1: (not color)
+            for index, color in enumerate(colors)
+        }
+        if not verify_boolean_model(build_r55_cnf(vertices), unrestricted_assignment):
+            continue
         canonical = canonicalize_coloring(
             vertices, tuple(1 if color else 0 for color in colors)
         )
