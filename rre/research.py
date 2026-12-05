@@ -130,8 +130,28 @@ def run_research_campaign(
     for order_key, record in completed.items():
         if order_key not in {str(n) for n in vertices} or not isinstance(record, dict):
             raise ValueError("campaign checkpoint contains an invalid completed order")
-        manifest_path = root / record["manifest_path"]
-        if not manifest_path.is_file() or sha256_file(manifest_path) != record["manifest_sha256"]:
+        required_record_fields = {
+            "order", "attempt", "run_directory", "manifest_path",
+            "manifest_sha256", "cross_solver_consistent", "engine_statuses",
+        }
+        if set(record) != required_record_fields:
+            raise ValueError("campaign checkpoint completed record has invalid fields")
+        if type(record["order"]) is not int or record["order"] != int(order_key):
+            raise ValueError("campaign checkpoint order identity mismatch")
+        if type(record["attempt"]) is not int or record["attempt"] < 1:
+            raise ValueError("campaign checkpoint attempt number is invalid")
+        relative_manifest = Path(record["manifest_path"])
+        if relative_manifest.is_absolute() or ".." in relative_manifest.parts:
+            raise ValueError("campaign checkpoint manifest path escapes output directory")
+        manifest_path = (root / relative_manifest).resolve()
+        if root.resolve() not in manifest_path.parents:
+            raise ValueError("campaign checkpoint manifest path escapes output directory")
+        digest = record["manifest_sha256"]
+        if not isinstance(digest, str) or len(digest) != 64 or any(
+            char not in "0123456789abcdef" for char in digest
+        ):
+            raise ValueError("campaign checkpoint manifest hash is invalid")
+        if not manifest_path.is_file() or sha256_file(manifest_path) != digest:
             raise ValueError(f"completed order {order_key} manifest hash mismatch")
 
     for n in vertices:
