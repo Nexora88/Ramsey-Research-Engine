@@ -12,7 +12,9 @@ rre research-campaign --vertices 43 44 45 46 \
   --dfs-node-limit 1000000 \
   --sat-conflict-budget 10000000 \
   --smt-timeout-ms 300000 \
-  --wall-timeout-seconds 900 --json
+  --wall-timeout-seconds 900 --proof-timeout-seconds 3600 \\
+  --drat-trim-checker third_party/drat-trim/drat-trim \\
+  --carcara-checker third_party/carcara/target/release/carcara --json
 ```
 
 If the process or machine stops, resume with the exact same parameters and
@@ -24,7 +26,9 @@ rre research-campaign --vertices 43 44 45 46 \
   --dfs-node-limit 1000000 \
   --sat-conflict-budget 10000000 \
   --smt-timeout-ms 300000 \
-  --wall-timeout-seconds 900 --resume --json
+  --wall-timeout-seconds 900 --proof-timeout-seconds 3600 --resume \\
+  --drat-trim-checker third_party/drat-trim/drat-trim \\
+  --carcara-checker third_party/carcara/target/release/carcara --json
 ```
 
 Each order is stored independently under `n43/run-001`, ..., `n46/run-001`.
