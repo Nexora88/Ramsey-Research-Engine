@@ -15,7 +15,7 @@ from .graph6 import decode_graph6_catalog
 from .native import native_available
 from .parallel import parallel_search_r55_candidate
 from .search import search_r55_candidate
-from .sat import build_r55_cnf, to_dimacs, to_smt2
+from .sat import build_r55_cnf, write_dimacs, write_smt2
 from .verify import verify_graph
 
 
@@ -71,19 +71,26 @@ def main() -> None:
             parser.error("vertices must be non-negative")
         if args.format == "dimacs":
             formula = build_r55_cnf(args.vertices)
-            rendered = to_dimacs(formula)
             details = {"format": "dimacs", "vertices": args.vertices,
                        "variables": formula.variable_count, "clauses": formula.clause_count}
         else:
-            rendered = to_smt2(args.vertices)
+            variables = args.vertices * (args.vertices - 1) // 2
+            clauses = 2 * (args.vertices * (args.vertices - 1) * (args.vertices - 2)
+                           * (args.vertices - 3) * (args.vertices - 4) // 120) if args.vertices >= 5 else 0
             details = {"format": "smt2", "vertices": args.vertices,
-                       "variables": args.vertices * (args.vertices - 1) // 2,
-                       "clauses": 2 * (args.vertices * (args.vertices - 1) * (args.vertices - 2) * (args.vertices - 3) * (args.vertices - 4) // 120) if args.vertices >= 5 else 0}
+                       "variables": variables, "clauses": clauses}
         if args.output:
-            Path(args.output).write_bytes(rendered.encode("utf-8"))
+            with Path(args.output).open("w", encoding="utf-8", newline="\\n") as stream:
+                if args.format == "dimacs":
+                    write_dimacs(formula, stream)
+                else:
+                    write_smt2(args.vertices, stream)
             details["output"] = args.output
         elif not args.json:
-            print(rendered, end="")
+            if args.format == "dimacs":
+                write_dimacs(formula, sys.stdout)
+            else:
+                write_smt2(args.vertices, sys.stdout)
         if args.json:
             print(json.dumps(details, indent=2))
     elif args.command in {"verify", "inspect"}:
