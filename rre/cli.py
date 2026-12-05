@@ -13,9 +13,9 @@ from .catalog import compare_candidate_to_catalog
 from .certificate import export_certificate, import_certificate
 from .compare import run_comparison
 from .cvc5_solver import run_cvc5, run_cvc5_smt2
+from .extension import run_extension_campaign
 from .external_alethe import verify_with_carcara
 from .external_proof import verify_with_drat_trim
-from .extension import run_extension_campaign
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
 from .native import native_available
