@@ -44,12 +44,13 @@ jobs:
       - name: Ensure release tag does not already exist
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag_name }}
         run: |
-          if gh release view "${{ inputs.tag_name }}" >/dev/null 2>&1; then
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
             echo "Release tag already exists; refusing to overwrite it."
             exit 1
           fi
-          if git ls-remote --exit-code --tags origin "refs/tags/${{ inputs.tag_name }}" >/dev/null 2>&1; then
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG_NAME}" >/dev/null 2>&1; then
             echo "Git tag already exists; refusing to overwrite it."
             exit 1
           fi
@@ -57,12 +58,14 @@ jobs:
       - name: Publish immutable GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag_name }}
+          RELEASE_TITLE: ${{ inputs.release_title }}
         run: |
-          gh release create "${{ inputs.tag_name }}" \
+          gh release create "${TAG_NAME}" \
             evidence-release/*.zip \
             evidence-release/SHA256SUMS \
             evidence-release/evidence-index.json \
             evidence-release/ge-et-al-example6-2-audit.json \
-            --title "${{ inputs.release_title }}" \
+            --title "${RELEASE_TITLE}" \
             --notes-file evidence-release/release-notes.md \
             --target "${GITHUB_SHA}"
