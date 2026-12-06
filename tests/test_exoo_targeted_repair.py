@@ -1,47 +1,23 @@
-import json
-from pathlib import Path
+from itertools import combinations
 
+from rre.exoo import exoo_cyclic_k43
 from rre.graph import Graph
 from scripts.run_exoo_targeted_repair import enumerate_violations, make_instance
 
 
-SEEDS = {
-    "energy-12": "exoo-same-flips-plus-21-22.json",
-    "energy-13": "exoo-same-flips-no-deletion.json",
-}
+def test_small_complete_red_k5_is_reported_exactly():
+    graph = Graph.from_edges(5, combinations(range(5), 2))
+    violations, critical = enumerate_violations(graph)
+    assert violations == [{"color": "red", "vertices": [0, 1, 2, 3, 4]}]
+    assert critical == [0, 1, 2, 3, 4]
 
 
-def _load(label: str) -> Graph:
-    path = Path("inputs/exoo-pilot") / SEEDS[label]
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return Graph.from_edges(43, data["red_edges"])
-
-
-def test_energy_12_seed_violation_union_and_cnf_scope():
-    graph = _load("energy-12")
+def test_exoo_cyclic_seed_has_expected_critical_scope():
+    graph = exoo_cyclic_k43()
     violations, critical = enumerate_violations(graph)
     formula, clauses, free_edges, fixed = make_instance(graph)
-    assert len(violations) == 12
-    assert len(critical) == 19
-    assert len(free_edges) == 627
-    assert len(fixed) == 276
-    assert len(clauses) == formula.clause_count + 276
-
-
-def test_energy_13_seed_violation_union_and_cnf_scope():
-    graph = _load("energy-13")
-    violations, critical = enumerate_violations(graph)
-    formula, clauses, free_edges, fixed = make_instance(graph)
-    assert len(violations) == 13
-    assert len(critical) == 18
-    assert len(free_edges) == 603
-    assert len(fixed) == 300
-    assert len(clauses) == formula.clause_count + 300
-
-
-def test_critical_set_covers_every_seed_violation_vertex():
-    for label in SEEDS:
-        graph = _load(label)
-        violations, critical = enumerate_violations(graph)
-        critical_set = set(critical)
-        assert all(set(item["vertices"]) <= critical_set for item in violations)
+    assert len(violations) == 43
+    assert len(critical) == 43
+    assert len(free_edges) == 903
+    assert len(fixed) == 0
+    assert len(clauses) == formula.clause_count
