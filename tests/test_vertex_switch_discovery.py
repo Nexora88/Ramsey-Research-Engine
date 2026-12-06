@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from rre.vertex_switch_discovery import switch_cut
 from rre.graph import Graph
+from rre.vertex_switch_discovery import switch_cut
 from rre.verify import verify_graph
 
 
