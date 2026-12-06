@@ -71,7 +71,9 @@ jobs:
           third_party/kissat/build/kissat --no-binary /tmp/kissat-smoke.cnf /tmp/kissat-smoke.drat > /tmp/kissat-smoke.out 2>&1 || true
           grep -Fx "s UNSATISFIABLE" /tmp/kissat-smoke.out
           test -s /tmp/kissat-smoke.drat
-          third_party/drat-trim/drat-trim /tmp/kissat-smoke.cnf /tmp/kissat-smoke.drat | tee /tmp/kissat-smoke.check
+          # DRAT-trim can return a non-zero status after printing its authoritative
+          # success marker; judge this smoke test by the exact VERIFIED line.
+          third_party/drat-trim/drat-trim /tmp/kissat-smoke.cnf /tmp/kissat-smoke.drat > /tmp/kissat-smoke.check 2>&1 || true
           grep -Fx "s VERIFIED" /tmp/kissat-smoke.check
       - name: Install RRE and solver dependencies
         run: |
