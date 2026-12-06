@@ -9,8 +9,8 @@ import hashlib
 from dataclasses import dataclass
 from importlib.metadata import version
 
-from .graph import Graph
 from .catalog_audit import complement_graph
+from .graph import Graph
 
 NAUTY_BINDING_VERSION = "2.8.8.1"
 CANONICALIZER = "pynauty/nauty2_8_8"
@@ -73,6 +73,7 @@ def canonical_record(graph: Graph, *, allow_colour_swap: bool = False) -> Canoni
     """Return a nauty certificate and a mapping independently checked by RRE."""
     if type(allow_colour_swap) is not bool:
         raise TypeError("allow_colour_swap must be bool")
+    pynauty, _ = _pynauty_graph(graph)
     variants = [(False, graph)]
     if allow_colour_swap:
         variants.append((True, complement_graph(graph)))
@@ -132,9 +133,7 @@ def verify_mapping_between(left: Graph, right: Graph, *,
     """Return a verified left->right bijection, or None if non-isomorphic."""
     if left.n != right.n:
         return None
-    _, left_native = _pynauty_graph(left)
-    _, right_native = _pynauty_graph(right)
-    import pynauty
+    pynauty, left_native = _pynauty_graph(left)
     left_order = tuple(int(v) for v in pynauty.canon_label(left_native))
     for swapped, target in ((False, right), (True, complement_graph(right))):
         if swapped and not allow_colour_swap:
