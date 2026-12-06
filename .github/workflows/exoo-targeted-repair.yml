@@ -8,6 +8,12 @@ on:
       - "tests/test_exoo_targeted_repair.py"
       - "tests/fixtures/exoo-energy-*-seed.json"
       - ".github/workflows/exoo-targeted-repair.yml"
+  push:
+    branches: [research/exoo-energy12-13-resumable-5m-20261206]
+    paths:
+      - "scripts/run_exoo_targeted_repair.py"
+      - "tests/test_exoo_targeted_repair.py"
+      - ".github/workflows/exoo-targeted-repair.yml"
   workflow_dispatch:
     inputs:
       conflict_limit:
@@ -25,8 +31,19 @@ permissions:
 
 jobs:
   targeted-repair:
+    name: targeted-repair-${{ matrix.seed }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        seed: [energy-12, energy-13]
+    env:
+      CONFLICT_LIMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.conflict_limit || github.event_name == 'push' && '5000000' || '100000' }}
+      TIMEOUT_SECONDS: ${{ github.event_name == 'workflow_dispatch' && inputs.timeout_seconds || github.event_name == 'push' && '3600' || '900' }}
+      OUTPUT_DIR: runs/exoo-energy-targeted-repair-${{ matrix.seed }}
+      SEED: ${{ matrix.seed }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,10 +52,10 @@ jobs:
       - name: Restore resumable targeted-repair checkpoint
         uses: actions/cache/restore@v4
         with:
-          path: runs/exoo-energy-targeted-repair
-          key: exoo-targeted-v2-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUTPUT_DIR }}
+          key: exoo-targeted-v2-${{ github.sha }}-${{ env.CONFLICT_LIMIT }}-${{ matrix.seed }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            exoo-targeted-v2-${{ github.sha }}-
+            exoo-targeted-v2-${{ github.sha }}-${{ env.CONFLICT_LIMIT }}-${{ matrix.seed }}-
 
       - name: Download immutable PR32 Exoo pilot artifact
         uses: actions/download-artifact@v4
@@ -149,17 +166,15 @@ jobs:
         run: |
           python -m pytest tests/test_exoo_targeted_repair.py
       - name: Run identical-CNF targeted solver campaign
-        env:
-          CONFLICT_LIMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.conflict_limit || '100000' }}
-          TIMEOUT_SECONDS: ${{ github.event_name == 'workflow_dispatch' && inputs.timeout_seconds || '900' }}
         run: |
           RESUME_ARGS=()
-          if [ -f runs/exoo-energy-targeted-repair/campaign.checkpoint.json ]; then
+          if [ -f "$OUTPUT_DIR/campaign.checkpoint.json" ]; then
             RESUME_ARGS+=(--resume)
           fi
           python scripts/run_exoo_targeted_repair.py \
             --artifact-dir inputs/exoo-pilot \
-            --output-dir runs/exoo-energy-targeted-repair \
+            --output-dir "$OUTPUT_DIR" \
+            --seed "$SEED" \
             --conflict-limit "$CONFLICT_LIMIT" \
             --timeout-seconds "$TIMEOUT_SECONDS" \
             --drat-trim third_party/drat-trim/drat-trim \
@@ -169,13 +184,13 @@ jobs:
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: runs/exoo-energy-targeted-repair
-          key: exoo-targeted-v2-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.OUTPUT_DIR }}
+          key: exoo-targeted-v2-${{ github.sha }}-${{ env.CONFLICT_LIMIT }}-${{ matrix.seed }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload CNF, models, proofs, metrics and SHA-256 manifest
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: exoo-energy12-13-targeted-repair
-          path: runs/exoo-energy-targeted-repair/
+          name: exoo-targeted-repair-${{ matrix.seed }}
+          path: ${{ env.OUTPUT_DIR }}/
           if-no-files-found: warn
           retention-days: 90
