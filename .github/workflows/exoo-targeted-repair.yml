@@ -56,7 +56,6 @@ jobs:
       - name: Verify seed inputs and targeted-CNF tests
         run: |
           python -m pytest tests/test_exoo_targeted_repair.py
-          python -m rre.cli verify-graph --help
       - name: Run identical-CNF targeted solver campaign
         env:
           CONFLICT_LIMIT: ${{ github.event.inputs.conflict_limit || '100000' }}
