@@ -4,8 +4,9 @@ from __future__ import annotations
 import hashlib
 import shutil
 import subprocess
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal, Sequence
+from typing import Literal
 
 from .catalog_audit import complement_graph, encode_graph6
 from .graph import Graph
@@ -81,8 +82,8 @@ def canonicalize_graphs(
             orientations.append((index, "complement", complement_graph(graph)))
     payload = b"".join(encode_graph6(graph) + b"\n" for _, _, graph in orientations)
     completed = subprocess.run(
-        [executable, "-q"], input=payload, stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE, check=False, timeout=600,
+        [executable, "-q"], input=payload, capture_output=True,
+        check=False, timeout=600,
     )
     if completed.returncode != 0:
         raise RuntimeError(
