@@ -21,7 +21,7 @@ The expected deterministic scope is:
 
 All three solvers receive byte-identical DIMACS CNF, including identical unit
 clauses for fixed edges. The CNF, solver version, runtime, conflict statistics,
-resource peak, model/proof files and SHA-256 manifest are archived.
+RSS before/after and delta, model/proof files and SHA-256 manifest are archived.
 
 A SAT result is accepted only if its complete assignment satisfies the CNF,
 respects every fixed edge, and the reconstructed 43-vertex graph passes RRE's
