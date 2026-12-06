@@ -97,7 +97,7 @@ jobs:
             local checker_rc=$?
             set -e
             cat "$checker_log"
-            if [ "$checker_rc" -ne 0 ] || ! grep -Eq "^s VERIFIED[[:space:]]*$" "$checker_log"; then
+            if [ "$checker_rc" -ne 0 ] || ! awk '{ sub(/\r$/, ""); if ($0 ~ /^[[:space:]]*s VERIFIED[[:space:]]*$/) found=1 } END { exit !found }' "$checker_log"; then
               echo "DRAT-trim failed: exit=$checker_rc; expected exact 's VERIFIED'"
               return 1
             fi
