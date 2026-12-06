@@ -97,65 +97,7 @@ jobs:
             local checker_rc=$?
             set -e
             cat "$checker_log"
-            if [ "$checker_rc" -ne 0 ] || ! grep -Eq '^s VERIFIED[[:space:]]*; then
-              echo "DRAT-trim failed: exit=$checker_rc; expected exact 's VERIFIED'"
-              return 1
-            fi
-            echo "PASS: $name proof independently verified"
-          }
-
-          # Minimal nontrivial UNSAT 2-CNF: all four assignments are excluded.
-          cat > /tmp/kissat-proof-smoke/tiny-2var.cnf <<'EOF'
-          p cnf 2 4
-          1 2 0
-          1 -2 0
-          -1 2 0
-          -1 -2 0
-          EOF
-
-          # Independent pigeonhole regression: three pigeons, two holes.
-          cat > /tmp/kissat-proof-smoke/php-3-2.cnf <<'EOF'
-          p cnf 6 12
-          1 2 0
-          3 4 0
-          5 6 0
-          -1 -2 0
-          -3 -4 0
-          -5 -6 0
-          -1 -3 0
-          -1 -5 0
-          -3 -5 0
-          -2 -4 0
-          -2 -6 0
-          -4 -6 0
-          EOF
-
-          test_proof tiny-2var
-          test_proof php-3-2
-      - name: Install RRE and solver dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
-          python -m pip install -r requirements-solvers.txt
-      - name: Verify seed inputs and targeted-CNF tests
-        run: |
-          python -m pytest tests/test_exoo_targeted_repair.py
-      - name: Run identical-CNF targeted solver campaign
-        env:
-          CONFLICT_LIMIT: ${{ github.event.inputs.conflict_limit || '100000' }}
-          TIMEOUT_SECONDS: ${{ github.event.inputs.timeout_seconds || '900' }}
-        run: |
-          python scripts/run_exoo_targeted_repair.py             --artifact-dir inputs/exoo-pilot             --output-dir runs/exoo-energy-targeted-repair             --conflict-limit "$CONFLICT_LIMIT"             --timeout-seconds "$TIMEOUT_SECONDS"             --drat-trim third_party/drat-trim/drat-trim \
-            --kissat third_party/kissat/build/kissat
-      - name: Upload CNF, models, proofs, metrics and SHA-256 manifest
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: exoo-energy12-13-targeted-repair
-          path: runs/exoo-energy-targeted-repair/
-          if-no-files-found: warn
-          retention-days: 90
- "$checker_log"; then
+            if [ "$checker_rc" -ne 0 ] || ! grep -Eq "^s VERIFIED[[:space:]]*$" "$checker_log"; then
               echo "DRAT-trim failed: exit=$checker_rc; expected exact 's VERIFIED'"
               return 1
             fi
