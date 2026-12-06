@@ -1,0 +1,72 @@
+name: Exoo energy-12/13 targeted SAT repair
+
+on:
+  pull_request:
+    branches: [main, research/exoo-k43-seed-family-20261206]
+    paths:
+      - "scripts/run_exoo_targeted_repair.py"
+      - "tests/test_exoo_targeted_repair.py"
+      - "tests/fixtures/exoo-energy-*-seed.json"
+      - ".github/workflows/exoo-targeted-repair.yml"
+  workflow_dispatch:
+    inputs:
+      conflict_limit:
+        description: "Conflict budget per solver and seed"
+        required: true
+        default: "100000"
+      timeout_seconds:
+        description: "Wall-clock budget per solver and seed"
+        required: true
+        default: "900"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  targeted-repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download immutable PR32 Exoo pilot artifact
+        uses: actions/download-artifact@v4
+        with:
+          artifact-ids: 15976141784
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 47621015619
+          path: inputs/exoo-pilot
+      - name: Build pinned DRAT-trim checker
+        uses: actions/checkout@v4
+        with:
+          repository: marijnheule/drat-trim
+          ref: effa1dcce85c878236f8313133dff1a2b766cd7c
+          path: third_party/drat-trim
+      - name: Compile DRAT-trim
+        run: gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Install RRE and solver dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          python -m pip install -r requirements-solvers.txt
+      - name: Verify seed inputs and targeted-CNF tests
+        run: |
+          python -m pytest tests/test_exoo_targeted_repair.py
+      - name: Run identical-CNF targeted solver campaign
+        env:
+          CONFLICT_LIMIT: ${{ github.event.inputs.conflict_limit || '100000' }}
+          TIMEOUT_SECONDS: ${{ github.event.inputs.timeout_seconds || '900' }}
+        run: |
+          python scripts/run_exoo_targeted_repair.py             --artifact-dir inputs/exoo-pilot             --output-dir runs/exoo-energy-targeted-repair             --conflict-limit "$CONFLICT_LIMIT"             --timeout-seconds "$TIMEOUT_SECONDS"             --drat-trim third_party/drat-trim/drat-trim
+      - name: Upload CNF, models, proofs, metrics and SHA-256 manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exoo-energy12-13-targeted-repair
+          path: runs/exoo-energy-targeted-repair/
+          if-no-files-found: warn
+          retention-days: 90
