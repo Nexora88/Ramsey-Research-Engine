@@ -283,7 +283,7 @@ def run_kissat(kissat: str, clauses: list[tuple[int, ...]], formula: Any,
                 "assignment": {str(k): v for k, v in sorted(assignment.items())},
                 "red_edges": red_edges, "graph_sha256": candidate.digest(),
                 "verification": verification,
-            }, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+            }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
             record["model_path"] = model_path.name
             record["model_sha256"] = sha256(model_path)
             return record
@@ -404,7 +404,8 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("exoo-targeted-repair-run"))
     parser.add_argument("--conflict-limit", type=int, default=100_000)
     parser.add_argument("--timeout-seconds", type=int, default=900)
-    parser.add_argument("--drat-trim", default=shutil.which("drat-trim"))\n    parser.add_argument("--kissat", required=True)
+    parser.add_argument("--drat-trim", default=shutil.which("drat-trim"))
+    parser.add_argument("--kissat", required=True)
     args = parser.parse_args()
     report = run_campaign(args.artifact_dir, args.output_dir, args.conflict_limit,
                           args.timeout_seconds, args.drat_trim, args.kissat)
