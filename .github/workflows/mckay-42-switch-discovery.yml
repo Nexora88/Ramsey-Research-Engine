@@ -2,7 +2,7 @@ name: McKay 42-vertex switch discovery
 
 on:
   push:
-    branches: [main, research/mckay-42-switch-discovery-v2-20261206]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
