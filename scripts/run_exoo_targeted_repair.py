@@ -14,8 +14,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-from pysat.solvers import Solver
-
 from rre.graph import Graph
 from rre.sat import build_r55_cnf, verify_boolean_model
 from rre.verify import verify_graph
@@ -32,6 +30,8 @@ def load_seed(path: Path) -> tuple[dict[str, Any], Graph]:
     if data.get("vertices") != 43:
         raise ValueError(f"{path}: expected a 43-vertex seed")
     graph = Graph.from_edges(43, data["red_edges"])
+    if data.get("graph_sha256") != graph.digest():
+        raise ValueError(f"{path}: seed graph SHA-256 mismatch")
     return data, graph
 
 
@@ -54,8 +54,8 @@ def enumerate_violations(graph: Graph) -> tuple[list[dict[str, Any]], list[int]]
     return violations, sorted(critical)
 
 
-def make_instance(graph: Graph) -> tuple[Any, list[list[int]], list[tuple[int, int]], list[int]]:
-    violations, critical = enumerate_violations(graph)
+def make_instance(graph: Graph) -> tuple[Any, list[tuple[int, ...]], list[tuple[int, int]], list[int]]:
+    _violations, critical = enumerate_violations(graph)
     critical_set = set(critical)
     formula = build_r55_cnf(43, symmetry_breaking=False)
     free_edges = [edge for edge in formula.variables if edge[0] in critical_set or edge[1] in critical_set]
@@ -65,12 +65,12 @@ def make_instance(graph: Graph) -> tuple[Any, list[list[int]], list[tuple[int, i
         for index, (u, v) in enumerate(formula.variables, start=1)
         if (u, v) not in free_set
     ]
-    clauses = list(formula.clauses)
-    clauses.extend([(literal,) for literal in fixed_literals])
+    clauses: list[tuple[int, ...]] = list(formula.clauses)
+    clauses.extend((literal,) for literal in fixed_literals)
     return formula, clauses, free_edges, fixed_literals
 
 
-def write_cnf(path: Path, formula: Any, clauses: list[list[int]], critical: list[int]) -> None:
+def write_cnf(path: Path, formula: Any, clauses: list[tuple[int, ...]], critical: list[int]) -> None:
     with path.open("w", encoding="ascii", newline="\n") as stream:
         stream.write("c RRE energy-targeted K43 repair; true=red; false=blue\n")
         stream.write("c fixed edges outside the critical-vertex incident set retain seed colours\n")
@@ -88,9 +88,11 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def run_one_solver(name: str, clauses: list[list[int]], formula: Any, seed: Graph,
+def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
                    fixed_literals: list[int], output: Path, cnf_path: Path,
                    conflict_limit: int, timeout_seconds: int, checker: str | None) -> dict[str, Any]:
+    from pysat.solvers import Solver
+
     started = time.perf_counter()
     record: dict[str, Any] = {"solver": name, "status": "not_started"}
     solver = None
@@ -219,7 +221,7 @@ def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
         write_cnf(cnf_path, formula, clauses, critical)
         cnf_hash = sha256(cnf_path)
         results = [
-            run_one_solver(name, clauses, formula, graph, fixed_literals,
+            run_one_solver(name, clauses, formula, fixed_literals,
                            seed_out, cnf_path, conflict_limit, timeout_seconds, checker)
             for name in SOLVERS
         ]
