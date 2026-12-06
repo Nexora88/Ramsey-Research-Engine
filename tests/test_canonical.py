@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 
@@ -45,9 +46,9 @@ def test_duplicate_mappings_are_independently_verified(tmp_path):
 
 def test_real_nauty_canonicalizes_relabelled_graphs_when_available():
     if shutil.which("labelg") is None:
-        if sys.platform.startswith("linux"):
-            pytest.fail("CI must install nauty and expose the real labelg executable")
-        pytest.skip("nauty labelg is not installed in this environment")
+        if os.environ.get("RRE_REQUIRE_LABELG") == "1":
+            pytest.fail("the canonicalization CI job must install and expose real nauty labelg")
+        pytest.skip("real nauty labelg is not installed in this workflow")
     first = Graph.from_edges(6, [(0, 1), (1, 2), (2, 3), (3, 4)])
     relabelled = Graph.from_edges(6, [(5, 3), (3, 1), (1, 4), (4, 2)])
     records = canonicalize_graphs([first, relabelled])
