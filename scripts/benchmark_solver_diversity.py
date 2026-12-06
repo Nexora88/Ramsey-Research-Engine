@@ -85,7 +85,8 @@ def run_benchmark(vertices: int, output_dir: Path) -> dict[str, Any]:
                         ).hexdigest()
                     else:
                         record["proof_status"] = "not_emitted_or_unsupported"
-        except (ImportError, RuntimeError, ValueError, TypeError, OSError,\n                NotImplementedError, AttributeError) as exc:
+        except (ImportError, RuntimeError, ValueError, TypeError, OSError,
+                NotImplementedError, AttributeError) as exc:
             record["status"] = "backend_error"
             record["error"] = f"{type(exc).__name__}: {exc}"
             record["elapsed_seconds"] = time.perf_counter() - started
