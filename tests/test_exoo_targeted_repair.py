@@ -1,8 +1,8 @@
 from itertools import combinations
 
-from rre.exoo import exoo_cyclic_k43
 from rre.graph import Graph
-from scripts.run_exoo_targeted_repair import enumerate_violations, make_instance
+from rre.sat import build_r55_cnf
+from scripts.run_exoo_targeted_repair import enumerate_violations
 
 
 def test_small_complete_red_k5_is_reported_exactly():
@@ -12,12 +12,8 @@ def test_small_complete_red_k5_is_reported_exactly():
     assert critical == [0, 1, 2, 3, 4]
 
 
-def test_exoo_cyclic_seed_has_expected_critical_scope():
-    graph = exoo_cyclic_k43()
-    violations, critical = enumerate_violations(graph)
-    formula, clauses, free_edges, fixed = make_instance(graph)
-    assert len(violations) == 43
-    assert len(critical) == 43
-    assert len(free_edges) == 903
-    assert len(fixed) == 0
-    assert len(clauses) == formula.clause_count
+def test_unrestricted_k43_encoding_has_903_edge_variables():
+    formula = build_r55_cnf(43, symmetry_breaking=False)
+    assert formula.variable_count == 903
+    assert formula.clause_count == 2 * 962598
+    assert formula.symmetry_breaking is False
