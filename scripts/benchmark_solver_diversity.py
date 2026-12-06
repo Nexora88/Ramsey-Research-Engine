@@ -6,10 +6,10 @@ import hashlib
 import json
 import platform
 import time
+from importlib import metadata
 from pathlib import Path
 from typing import Any
 
-import pysat
 from pysat.solvers import Solver
 
 from rre.sat import build_r55_cnf, verify_boolean_model, write_dimacs
@@ -112,7 +112,7 @@ def run_benchmark(vertices: int, output_dir: Path) -> dict[str, Any]:
         "schema_version": 1,
         "vertices": vertices,
         "symmetry_breaking": False,
-        "pysat_version": getattr(pysat, "__version__", "unknown"),
+        "pysat_version": metadata.version("python-sat"),
         "python_version": platform.python_version(),
         "platform": platform.platform(),
         "cnf_path": dimacs_path.name,
