@@ -111,10 +111,12 @@ def download_artifact(repo: str, token: str, item: dict, destination: Path) -> d
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
-    with urllib.request.urlopen(request, timeout=300) as response:
-        with destination.open("wb") as output:
-            while chunk := response.read(1024 * 1024):
-                output.write(chunk)
+    with (
+        urllib.request.urlopen(request, timeout=300) as response,
+        destination.open("wb") as output,
+    ):
+        while chunk := response.read(1024 * 1024):
+            output.write(chunk)
 
     actual = sha256_file(destination)
     if actual != item["sha256"]:
