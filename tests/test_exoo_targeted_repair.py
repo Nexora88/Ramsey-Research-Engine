@@ -1,5 +1,7 @@
 from itertools import combinations
 
+import pytest
+
 from rre.graph import Graph
 from rre.sat import build_r55_cnf
 from scripts.run_exoo_targeted_repair import enumerate_violations
@@ -35,10 +37,13 @@ def test_checkpoint_is_written_atomically(tmp_path):
 
 def test_resume_rejects_a_different_solver_budget(tmp_path):
     import json
+
     import pytest
 
     from scripts.run_exoo_targeted_repair import (
-        SOLVERS, SOLVER_VERSIONS, run_campaign,
+        SOLVER_VERSIONS,
+        SOLVERS,
+        run_campaign,
     )
 
     checkpoint = {
