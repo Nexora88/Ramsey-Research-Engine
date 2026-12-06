@@ -63,8 +63,58 @@ jobs:
       - name: Smoke-test Kissat DRAT output with DRAT-trim
         shell: bash
         run: |
-          # Pigeonhole principle PHP(3,2): UNSAT without complementary unit clauses.
-          cat > /tmp/kissat-smoke.cnf <<'EOF'
+          set -euo pipefail
+          mkdir -p /tmp/kissat-proof-smoke
+          test_proof() {
+            local name="$1"
+            local cnf="/tmp/kissat-proof-smoke/${name}.cnf"
+            local proof="/tmp/kissat-proof-smoke/${name}.drat"
+            local solver_log="/tmp/kissat-proof-smoke/${name}.kissat.log"
+            local checker_log="/tmp/kissat-proof-smoke/${name}.drat-trim.log"
+            rm -f "$proof" "$solver_log" "$checker_log"
+
+            echo "=== Kissat proof smoke: $name ==="
+            set +e
+            third_party/kissat/build/kissat --force --no-binary "$cnf" "$proof" >"$solver_log" 2>&1
+            local solver_rc=$?
+            set -e
+            cat "$solver_log"
+            if [ "$solver_rc" -ne 20 ]; then
+              echo "Expected Kissat UNSAT exit code 20, got $solver_rc"
+              return 1
+            fi
+            grep -Fx "s UNSATISFIABLE" "$solver_log"
+            if [ ! -s "$proof" ]; then
+              echo "Kissat did not create a non-empty DRAT proof: $proof"
+              ls -la /tmp/kissat-proof-smoke
+              return 1
+            fi
+            echo "Proof bytes: $(wc -c < "$proof")"
+            head -n 20 "$proof"
+
+            set +e
+            third_party/drat-trim/drat-trim "$cnf" "$proof" >"$checker_log" 2>&1
+            local checker_rc=$?
+            set -e
+            cat "$checker_log"
+            if [ "$checker_rc" -ne 0 ] || ! grep -Fxq "s VERIFIED" "$checker_log"; then
+              echo "DRAT-trim failed: exit=$checker_rc; expected exact 's VERIFIED'"
+              return 1
+            fi
+            echo "PASS: $name proof independently verified"
+          }
+
+          # Minimal nontrivial UNSAT 2-CNF: all four assignments are excluded.
+          cat > /tmp/kissat-proof-smoke/tiny-2var.cnf <<'EOF'
+          p cnf 2 4
+          1 2 0
+          1 -2 0
+          -1 2 0
+          -1 -2 0
+          EOF
+
+          # Independent pigeonhole regression: three pigeons, two holes.
+          cat > /tmp/kissat-proof-smoke/php-3-2.cnf <<'EOF'
           p cnf 6 12
           1 2 0
           3 4 0
@@ -79,21 +129,9 @@ jobs:
           -2 -6 0
           -4 -6 0
           EOF
-          rm -f /tmp/kissat-smoke.drat /tmp/kissat-smoke.out /tmp/kissat-smoke.check
-          # --force makes proof-file creation explicit even if Kissat classifies
-          # the destination name as CNF-like; keep ASCII DRAT for drat-trim.
-          third_party/kissat/build/kissat --force --no-binary /tmp/kissat-smoke.cnf /tmp/kissat-smoke.drat > /tmp/kissat-smoke.out 2>&1 || test "$?" -eq 20
-          grep -Fx "s UNSATISFIABLE" /tmp/kissat-smoke.out
-          if [ ! -s /tmp/kissat-smoke.drat ]; then
-            echo "Kissat reported UNSAT but emitted no DRAT proof file"
-            ls -l /tmp/kissat-smoke.* || true
-            cat /tmp/kissat-smoke.out
-            exit 1
-          fi
-          # DRAT-trim can return a non-zero status after printing its authoritative
-          # success marker; judge this smoke test by the exact VERIFIED line.
-          third_party/drat-trim/drat-trim /tmp/kissat-smoke.cnf /tmp/kissat-smoke.drat > /tmp/kissat-smoke.check 2>&1 || true
-          grep -Fx "s VERIFIED" /tmp/kissat-smoke.check
+
+          test_proof tiny-2var
+          test_proof php-3-2
       - name: Install RRE and solver dependencies
         run: |
           python -m pip install --upgrade pip
