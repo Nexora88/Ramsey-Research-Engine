@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   research:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'feature/nauty-final-ci'
     name: R(5,5) order ${{ matrix.order }}
     runs-on: ubuntu-latest
     timeout-minutes: 360

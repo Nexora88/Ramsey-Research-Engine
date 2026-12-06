@@ -22,6 +22,9 @@ jobs:
       - uses: lukka/get-cmake@latest
       - name: Install package and development tools
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,solvers,research]"
+      - name: Install pinned nauty canonicalizer
+        if: matrix.os == 'ubuntu-latest'
+        run: python -m pip install pynauty==2.8.8.1
       - name: Compile Python sources
         run: python -m compileall -q rre tests
       - name: Run tests

@@ -1,0 +1,63 @@
+name: McKay 42-vertex incremental annealing discovery pilot
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "rre/discovery.py"
+      - "rre/isomorphism.py"
+      - "scripts/run_mckay42_mutation_search.py"
+      - "data/mckay_r55_42some.graph6"
+      - ".github/workflows/mckay42-discovery.yml"
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "rre/discovery.py"
+      - "rre/isomorphism.py"
+      - "scripts/run_mckay42_mutation_search.py"
+      - "data/mckay_r55_42some.graph6"
+      - ".github/workflows/mckay42-discovery.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rre-mckay42-discovery-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mutation-pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install RRE and pinned nauty
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,research,canonical]"
+      - name: Compile and test
+        run: |
+          python -m compileall -q rre tests scripts
+          python -m pytest tests/test_isomorphism.py tests/test_discovery.py
+          ruff check rre/discovery.py rre/isomorphism.py scripts/run_mckay42_mutation_search.py tests/test_isomorphism.py tests/test_discovery.py
+      - name: Run incremental K30-to-K42 annealing pilot
+        run: |
+          python scripts/run_mckay42_mutation_search.py \
+            --strategy incremental-annealing \
+            --attempts 2 \
+            --iterations-per-stage 150000 \
+            --max-retries-per-stage 2 \
+            --time-budget-seconds 4800 \
+            --seed 20261206 \
+            --output-dir runs/mckay42-incremental
+      - name: Upload every trial and accepted candidate
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-mckay42-incremental-${{ github.run_id }}
+          path: runs/mckay42-incremental/
+          if-no-files-found: warn
+          retention-days: 90
