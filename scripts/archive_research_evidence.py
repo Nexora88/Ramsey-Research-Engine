@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Download, hash-check, and validate the selected RRE research evidence artifacts."""
 
 from __future__ import annotations
