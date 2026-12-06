@@ -436,7 +436,7 @@ def main() -> None:
     parser.add_argument("--kissat", required=True)
     parser.add_argument("--seed", choices=tuple(SEED_FILES), default=None,
                         help="Run one seed; use separate jobs to run both seeds in parallel")
-    parser.add_argument("--resume", action="store_true,
+    parser.add_argument("--resume", action="store_true",
                         help="Resume from the atomic solver/seed checkpoint in output-dir")
     args = parser.parse_args()
     report = run_campaign(args.artifact_dir, args.output_dir, args.conflict_limit,
