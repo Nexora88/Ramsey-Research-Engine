@@ -44,7 +44,7 @@ def load_parent_checkpoint(directory: Path) -> str:
     completed = checkpoint.get("completed", {})
     record = completed.get("43")
     if not isinstance(record, dict):
-        raise ValueError("parent checkpoint has no completed order-43 record")
+        raise TypeError("parent checkpoint completed order-43 record must be a mapping")
     statuses = record.get("engine_statuses", {})
     checks = record.get("proof_checks", {})
     has_verified_proof = any(
@@ -153,7 +153,7 @@ def partial_repair(
     }
     if model is not None:
         assignment = {abs(lit): lit > 0 for lit in model}
-        repaired = set(edge for edge in red if edge not in edge_to_var)
+        repaired = {edge for edge in red if edge not in edge_to_var}
         repaired.update(edge for edge, variable in edge_to_var.items()
                         if assignment.get(variable, False))
         candidate = Graph.from_edges(43, sorted(repaired))
