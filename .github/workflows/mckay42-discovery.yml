@@ -1,4 +1,4 @@
-name: McKay 42-vertex additional graph discovery pilot
+name: McKay 42-vertex incremental annealing discovery pilot
 
 on:
   pull_request:
@@ -43,18 +43,21 @@ jobs:
           python -m compileall -q rre tests scripts
           python -m pytest tests/test_isomorphism.py
           ruff check rre/discovery.py rre/isomorphism.py scripts/run_mckay42_mutation_search.py tests/test_isomorphism.py
-      - name: Run seeded exact-verifier discovery pilot
+      - name: Run incremental K30-to-K42 annealing pilot
         run: |
           python scripts/run_mckay42_mutation_search.py \
-            --trials 50 \
+            --strategy incremental-annealing \
+            --attempts 2 \
+            --iterations-per-stage 150000 \
+            --max-retries-per-stage 2 \
+            --time-budget-seconds 4800 \
             --seed 20261206 \
-            --flips-per-trial 2 \
-            --output-dir runs/mckay42-mutation
+            --output-dir runs/mckay42-incremental
       - name: Upload every trial and accepted candidate
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rre-mckay42-mutation-${{ github.run_id }}
-          path: runs/mckay42-mutation/
+          name: rre-mckay42-incremental-${{ github.run_id }}
+          path: runs/mckay42-incremental/
           if-no-files-found: warn
           retention-days: 90
