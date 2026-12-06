@@ -60,6 +60,21 @@ jobs:
           cd third_party/kissat
           ./configure
           make -j2
+      - name: Smoke-test Kissat DRAT output with DRAT-trim
+        shell: bash
+        run: |
+          cat > /tmp/kissat-smoke.cnf <<'EOF'
+          p cnf 1 2
+          1 0
+          -1 0
+          EOF
+          set +e
+          third_party/kissat/build/kissat --no-binary /tmp/kissat-smoke.cnf /tmp/kissat-smoke.drat
+          solver_status=$?
+          set -e
+          test "$solver_status" -eq 20
+          third_party/drat-trim/drat-trim /tmp/kissat-smoke.cnf /tmp/kissat-smoke.drat | tee /tmp/kissat-smoke.check
+          grep -Fx "s VERIFIED" /tmp/kissat-smoke.check
       - name: Install RRE and solver dependencies
         run: |
           python -m pip install --upgrade pip
