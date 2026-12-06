@@ -17,6 +17,8 @@ from .verify import verify_graph
 SOURCE_PAGE = "https://users.cecs.anu.edu.au/~bdm/data/ramsey.html"
 SOURCE_FILE = "https://users.cecs.anu.edu.au/~bdm/data/r55_42some.g6"
 EXPECTED_SOURCE_RECORDS = 328
+EXPECTED_SOURCE_BYTES = 47888
+EXPECTED_SOURCE_SHA256 = "067902e853d87b49bcef0d1d4c0e3bbadd238ee18bc65341b079a3ca4780eccb"
 EXPECTED_ORDER = 42
 INVENTORY_FIELDS = (
     "source_record_id", "complement_pair_id", "orientation", "graph6",
@@ -177,6 +179,11 @@ def write_audit(source_path: str | Path, output_dir: str | Path, *,
     source = Path(source_path)
     output = Path(output_dir)
     raw = source.read_bytes()
+    if expected_records == EXPECTED_SOURCE_RECORDS:
+        if len(raw) != EXPECTED_SOURCE_BYTES:
+            raise ValueError(f"pinned source byte count mismatch: {len(raw)}")
+        if sha256_bytes(raw) != EXPECTED_SOURCE_SHA256:
+            raise ValueError("pinned McKay source SHA-256 mismatch")
     result = audit_catalog_bytes(raw, expected_records=expected_records)
     output.mkdir(parents=True, exist_ok=True)
     inventory_path = output / "mckay_656_inventory.csv"
@@ -194,6 +201,7 @@ def write_audit(source_path: str | Path, output_dir: str | Path, *,
         "oriented_records": result["oriented_record_count"],
         "vertices_per_record": EXPECTED_ORDER,
         "source_sha256": result["source_sha256"],
+        "pinned_source_sha256": EXPECTED_SOURCE_SHA256,
         "inventory_file": inventory_path.name,
         "inventory_sha256": result["inventory_sha256"],
         "oriented_graph6_file": graph6_path.name,
