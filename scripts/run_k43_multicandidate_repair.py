@@ -357,9 +357,16 @@ def main() -> None:
             "UNKNOWN and budget exhaustion are inconclusive."
         ),
     }
-    for index, (name, graph, provenance) in enumerate(candidates, start=1):
+    ranked_candidates = []
+    for name, graph, provenance in candidates:
         violations = monochromatic_k5s(graph)
-        energy = len(violations)
+        ranked_candidates.append((len(violations), name, graph, provenance, violations))
+    ranked_candidates.sort(
+        key=lambda item: (item[0] > 30, item[0], item[1])
+    )
+    for index, (energy, name, graph, provenance, violations) in enumerate(
+        ranked_candidates, start=1
+    ):
         item: dict[str, Any] = {
             "candidate": name,
             "graph_sha256": graph.digest(),
