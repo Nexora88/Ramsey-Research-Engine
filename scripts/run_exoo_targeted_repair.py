@@ -92,9 +92,8 @@ def sha256(path: Path) -> str:
 def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
                    fixed_literals: list[int], output: Path, cnf_path: Path,
                    conflict_limit: int, timeout_seconds: int, checker: str | None) -> dict[str, Any]:
-    from pysat.solvers import Solver
-
     import psutil
+    from pysat.solvers import Solver
 
     process = psutil.Process()
     rss_before = process.memory_info().rss
