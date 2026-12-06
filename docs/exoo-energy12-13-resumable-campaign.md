@@ -5,14 +5,13 @@ CNF per seed and three solver backends: Glucose4, CaDiCaL 1.9.5, and Kissat 4.0.
 
 ## Research budget
 
-A push to the dedicated research branch or a manually dispatched run defaults to:
+Pull-request runs, pushes to the dedicated research branch, and manually dispatched runs default to:
 
 - 5,000,000 conflicts per solver and seed
 - 3,600 seconds wall-clock limit per solver and seed
 - a 360-minute GitHub Actions job limit
 
-Pull-request validation deliberately retains the small 100,000-conflict / 900-second
-pilot budget. The larger experiment is started by pushing the dedicated research branch or explicitly with `workflow_dispatch`. Energy 12 and energy 13 run as separate parallel jobs, each running the three solvers sequentially; this keeps the one-hour per-solver timeout within the six-hour Actions job ceiling.
+The full budget is exercised by the PR research workflow rather than only by a later manual run. Energy 12 and energy 13 run as separate parallel jobs, each running the three solvers sequentially; this keeps the one-hour per-solver timeout within the six-hour Actions job ceiling. A manual `workflow_dispatch` can override either budget input.
 
 ## Checkpoint and restart semantics
 
