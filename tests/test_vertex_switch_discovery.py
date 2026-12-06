@@ -3,8 +3,8 @@ from __future__ import annotations
 import pytest
 
 from rre.graph import Graph
-from rre.vertex_switch_discovery import switch_cut
 from rre.verify import verify_graph
+from rre.vertex_switch_discovery import switch_cut
 
 
 def test_single_vertex_switch_toggles_only_crossing_edges():
