@@ -17,3 +17,44 @@ def test_unrestricted_k43_encoding_has_903_edge_variables():
     assert formula.variable_count == 903
     assert formula.clause_count == 2 * 962598
     assert formula.symmetry_breaking is False
+
+
+def test_checkpoint_is_written_atomically(tmp_path):
+    import json
+
+    from scripts.run_exoo_targeted_repair import _write_checkpoint
+
+    path = tmp_path / "campaign.checkpoint.json"
+    payload = {"schema": "rre.exoo-targeted-repair-checkpoint.v1",
+               "status": "running", "completed": {"energy-12:glucose4": {"status": "unknown"}}}
+    _write_checkpoint(path, payload)
+
+    assert json.loads(path.read_text(encoding="utf-8")) == payload
+    assert not path.with_suffix(".tmp").exists()
+
+
+def test_resume_rejects_a_different_solver_budget(tmp_path):
+    import json
+    import pytest
+
+    from scripts.run_exoo_targeted_repair import (
+        SOLVERS, SOLVER_VERSIONS, run_campaign,
+    )
+
+    checkpoint = {
+        "schema": "rre.exoo-targeted-repair-checkpoint.v1",
+        "config": {
+            "conflict_limit_per_solver": 5_000_000,
+            "timeout_seconds_per_solver": 3_600,
+            "solver_order": list(SOLVERS),
+            "solver_versions": SOLVER_VERSIONS,
+        },
+        "status": "running", "cnf_sha256": {}, "completed": {},
+    }
+    (tmp_path / "campaign.checkpoint.json").write_text(
+        json.dumps(checkpoint), encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="configuration differs"):
+        run_campaign(tmp_path / "missing-input", tmp_path, 100_000, 900,
+                     None, "kissat", resume=True)
