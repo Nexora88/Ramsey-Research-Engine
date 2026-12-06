@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Exhaustively audit the K_43 colouring described in Ge et al., Example 6.2."""
 
 from __future__ import annotations
