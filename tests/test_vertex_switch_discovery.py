@@ -24,5 +24,5 @@ def test_switch_candidate_is_always_a_well_formed_graph():
     graph = Graph.from_edges(5, [(0, 1), (1, 2), (2, 3)])
     candidate = switch_cut(graph, {0, 2})
     assert candidate.n == graph.n
-    assert candidate == switch_cut(candidate, {0, 2})
+    assert switch_cut(candidate, {0, 2}) == graph
     assert verify_graph(candidate)["valid"] is True
