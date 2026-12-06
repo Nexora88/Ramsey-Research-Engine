@@ -57,3 +57,11 @@ R(5,5)=43. Solver status alone never changes the mathematical interval.
 ## GitHub Actions pilot
 
 The research branch runs the same four-variable (16-cube) pilot on push. A manual dispatch may override the cube depth and per-cube conflict budget; push-triggered runs use depth 4 and 100,000,000 conflicts per cube.
+
+
+## SAT/UNSAT control-flow regression tests
+
+The unit suite exercises the runner's SAT witness path, the complete all-cubes externally
+verified UNSAT path, and the fail-closed behavior when an external proof check rejects a
+cube. These tests use controlled solver/checker doubles to validate campaign-state logic;
+they do not substitute for the live K43 campaign or its real proof artifacts.
