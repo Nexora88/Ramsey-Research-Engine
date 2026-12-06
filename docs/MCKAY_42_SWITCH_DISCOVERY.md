@@ -39,3 +39,14 @@ GitHub Actions run 47673135844 completed the full 13,776-attempt campaign on 202
 Artifact: `rre-mckay-42-switch-discovery-47673135844`
 Artifact SHA-256: `b51175ea749b7a59f465dfa72f51dd4abe0a0dbf21a41db4abb67b08bf321dbb`
 Source catalog SHA-256: `067902e853d87b49bcef0d1d4c0e3bbadd238ee18bc65341b079a3ca4780eccb`
+
+
+## McKay K42-to-K43 fixed-core extension pilot
+
+GitHub Actions run 47673343892 tested the first 10 source cores. All 10 fixed-core extension CNFs returned UNSAT; each proof passed RRE's internal DRUP checker and the pinned external DRAT-trim checker. The records are individually terminal and externally verified.
+
+This excludes only a one-vertex K43 extension of each of these 10 selected 42-vertex cores. It is not an unrestricted K43 UNSAT proof and does not imply that the full 42-vertex source catalogue is complete.
+
+Artifact: `mckay-42-to-43-10-47673343892`
+Artifact SHA-256: `1de78baf26085575f8fd61a21f221a197424a55ba3a889751527cb98a58020bc`
+External DRAT-trim commit: `effa1dcce85c878236f8313133dff1a2b766cd7c`
