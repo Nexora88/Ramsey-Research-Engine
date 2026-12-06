@@ -5,11 +5,11 @@ import argparse
 import hashlib
 import json
 import platform
+import pysat
 import time
 from pathlib import Path
 from typing import Any
 
-import pysat
 from pysat.solvers import Solver
 
 from rre.sat import build_r55_cnf, verify_boolean_model, write_dimacs
@@ -85,7 +85,7 @@ def run_benchmark(vertices: int, output_dir: Path) -> dict[str, Any]:
                         ).hexdigest()
                     else:
                         record["proof_status"] = "not_emitted_or_unsupported"
-        except Exception as exc:  # record missing backend or backend-specific failure
+        except (ImportError, RuntimeError, ValueError, TypeError, OSError,\n                NotImplementedError, AttributeError) as exc:
             record["status"] = "backend_error"
             record["error"] = f"{type(exc).__name__}: {exc}"
             record["elapsed_seconds"] = time.perf_counter() - started
