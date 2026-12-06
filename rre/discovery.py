@@ -137,3 +137,239 @@ def run_mutation_search(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return summary
+
+
+def run_incremental_annealing_search(
+    source_graphs: tuple[Graph, ...],
+    output_dir: str | Path,
+    *,
+    attempts: int = 2,
+    iterations_per_stage: int = 150_000,
+    seed: int = 20261206,
+    max_retries_per_stage: int = 2,
+    time_budget_seconds: int = 4_800,
+    allow_colour_swap: bool = True,
+    resume: bool = False,
+) -> dict[str, object]:
+    """Build K30..K42 witnesses incrementally using native simulated annealing.
+
+    Every stage must reach zero monochromatic K5s and pass the independent
+    Python verifier before the next vertex is appended. This is a bounded,
+    reproducible search strategy inspired by the incremental construction
+    described by McKay-Radziszowski; it is not an exhaustive classification.
+    """
+    import time
+
+    from .catalog_audit import encode_graph6
+    from .native import native_available, simulated_annealing_k5_native
+
+    if not native_available():
+        raise RuntimeError("the compiled RRE native extension is required")
+    if attempts < 1 or iterations_per_stage < 1 or max_retries_per_stage < 0:
+        raise ValueError("attempts/iterations must be positive and retries non-negative")
+    if time_budget_seconds < 1:
+        raise ValueError("time_budget_seconds must be positive")
+    if not source_graphs or any(graph.n != 42 for graph in source_graphs):
+        raise ValueError("source_graphs must be a non-empty set of 42-vertex graphs")
+
+    root = Path(output_dir)
+    root.mkdir(parents=True, exist_ok=True)
+    checkpoint_path = root / "incremental.checkpoint.json"
+    config = {
+        "schema": "rre.mckay42-incremental-annealing/v1",
+        "seed": seed,
+        "attempts": attempts,
+        "iterations_per_stage": iterations_per_stage,
+        "max_retries_per_stage": max_retries_per_stage,
+        "time_budget_seconds": time_budget_seconds,
+        "allow_colour_swap": allow_colour_swap,
+    }
+    if resume:
+        payload = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+        if payload.get("config") != config:
+            raise ValueError("incremental checkpoint configuration mismatch")
+        active = payload.get("active_attempt")
+        completed = payload.get("completed_attempts", [])
+        stage_log = payload.get("stage_log", [])
+    else:
+        if checkpoint_path.exists():
+            raise FileExistsError("checkpoint exists; use resume=True or a new output directory")
+        active = None
+        completed = []
+        stage_log = []
+
+    known: dict[str, tuple[str, Graph]] = {}
+    for graph in source_graphs:
+        if not verify_graph(graph)["valid"]:
+            raise ValueError("source catalog contains an invalid K5-avoiding witness")
+        canonical = canonical_record(graph, allow_colour_swap=allow_colour_swap)
+        known[canonical.certificate_hex] = (graph.digest(), graph)
+
+    def save_checkpoint() -> None:
+        body = {
+            "config": config,
+            "active_attempt": active,
+            "completed_attempts": completed,
+            "stage_log": stage_log,
+        }
+        temporary = checkpoint_path.with_suffix(".tmp")
+        temporary.write_text(
+            json.dumps(body, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+        )
+        temporary.replace(checkpoint_path)
+
+    started = time.monotonic()
+    accepted_graphs: list[Graph] = []
+    accepted_records: list[dict[str, object]] = []
+    while len(completed) < attempts:
+        if time.monotonic() - started >= time_budget_seconds:
+            break
+        if active is None:
+            attempt_number = len(completed) + 1
+            active = {
+                "attempt": attempt_number,
+                "order": 30,
+                "base_edges": [],
+                "candidate_edges": None,
+                "retries": 0,
+                "stage_records": [],
+            }
+
+        order = int(active["order"])
+        base_edges = [tuple(edge) for edge in active["base_edges"]]
+        retry = int(active["retries"])
+        stage_seed = seed + int(active["attempt"]) * 1_000_003 + order * 1_009 + retry
+        rng = random.Random(stage_seed)
+        if order == 30:
+            initial_edges = [
+                (u, v) for u in range(order) for v in range(u + 1, order)
+                if rng.getrandbits(1)
+            ]
+        else:
+            if len(base_edges) == 0 and order > 1:
+                raise RuntimeError("checkpoint lost the verified previous-order core")
+            initial_edges = base_edges + [
+                (vertex, order - 1) for vertex in range(order - 1)
+                if rng.getrandbits(1)
+            ]
+
+        stage_started = time.monotonic()
+        result = simulated_annealing_k5_native(
+            order, initial_edges,
+            iterations=iterations_per_stage,
+            seed=stage_seed,
+            initial_temperature=4.0,
+            cooling_rate=0.999995,
+        )
+        elapsed = time.monotonic() - stage_started
+        best_edges = [tuple(edge) for edge in result["best_red_edges"]]
+        candidate = Graph.from_edges(order, best_edges)
+        exact = verify_graph(candidate)
+        stage = {
+            "attempt": active["attempt"],
+            "order": order,
+            "retry": retry,
+            "seed": stage_seed,
+            "iterations_requested": iterations_per_stage,
+            "iterations_run": result["iterations_run"],
+            "initial_energy": result["initial_energy"],
+            "best_energy": result["best_energy"],
+            "elapsed_seconds": elapsed,
+            "candidate_sha256": candidate.digest(),
+            "exact_verifier_valid": bool(exact["valid"]),
+            "native_witness_verified": result.get("witness_verified"),
+        }
+        stage_log.append(stage)
+        active["stage_records"].append(stage)
+        if int(result["best_energy"]) == 0 and exact["valid"]:
+            if order == 42:
+                canonical = canonical_record(candidate, allow_colour_swap=allow_colour_swap)
+                duplicate = known.get(canonical.certificate_hex)
+                duplicate_record: dict[str, object] | None = None
+                if duplicate is None:
+                    known[canonical.certificate_hex] = (candidate.digest(), candidate)
+                    accepted_graphs.append(candidate)
+                    duplicate_record = {"status": "new-isomorphism-class"}
+                else:
+                    duplicate_digest, duplicate_graph = duplicate
+                    mapping = verify_mapping_between(
+                        candidate, duplicate_graph, allow_colour_swap=allow_colour_swap
+                    )
+                    if mapping is None:
+                        raise RuntimeError("equal canonical certificates lacked a verified mapping")
+                    colour_swapped = not verify_isomorphism_mapping(
+                        candidate, duplicate_graph, mapping
+                    )
+                    if colour_swapped and not verify_isomorphism_mapping(
+                        candidate, complement_graph(duplicate_graph), mapping
+                    ):
+                        raise RuntimeError("duplicate mapping failed colour-orientation audit")
+                    duplicate_record = {
+                        "status": "known-isomorphism-class",
+                        "duplicate_of_sha256": duplicate_digest,
+                        "vertex_mapping": list(mapping),
+                        "colour_swapped": colour_swapped,
+                    }
+                accepted_records.append({
+                    "attempt": active["attempt"],
+                    "graph_sha256": candidate.digest(),
+                    "canonical_sha256": canonical.certificate_sha256,
+                    "verification": exact,
+                    "classification": duplicate_record,
+                    "red_edges": candidate.edges(),
+                })
+                completed.append({
+                    "attempt": active["attempt"],
+                    "status": "reached_order_42",
+                    "stage_count": len(active["stage_records"]),
+                })
+                active = None
+            else:
+                active["base_edges"] = [list(edge) for edge in best_edges]
+                active["order"] = order + 1
+                active["retries"] = 0
+        elif retry < max_retries_per_stage:
+            active["retries"] = retry + 1
+        else:
+            completed.append({
+                "attempt": active["attempt"],
+                "status": "stalled",
+                "stalled_order": order,
+                "stage_count": len(active["stage_records"]),
+            })
+            active = None
+        save_checkpoint()
+
+    if accepted_graphs:
+        (root / "accepted_42.graph6").write_text(
+            "\\n".join(encode_graph6(graph).decode("ascii") for graph in accepted_graphs)
+            + "\\n",
+            encoding="ascii",
+        )
+    (root / "accepted_42.json").write_text(
+        json.dumps(accepted_records, indent=2, sort_keys=True) + "\\n",
+        encoding="utf-8",
+    )
+    (root / "stages.jsonl").write_text(
+        "".join(json.dumps(item, sort_keys=True) + "\\n" for item in stage_log),
+        encoding="utf-8",
+    )
+    summary = {
+        **config,
+        "status": "attempts-completed" if len(completed) == attempts else "time-budget-exhausted",
+        "completed_attempts": completed,
+        "new_isomorphism_classes": len(accepted_graphs),
+        "accepted_records": "accepted_42.json",
+        "stage_log": "stages.jsonl",
+        "checkpoint": checkpoint_path.name,
+        "interpretation": (
+            "Only zero-energy stages independently verified by RRE are extended. "
+            "A new candidate is new only after exact nauty canonical comparison. "
+            "Stalled attempts and time-budget exhaustion are inconclusive; they "
+            "do not establish catalogue completeness."
+        ),
+    }
+    (root / "summary.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+    )
+    return summary
