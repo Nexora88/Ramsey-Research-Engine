@@ -1,5 +1,5 @@
-from itertools import combinations
 import json
+from itertools import combinations
 from pathlib import Path
 
 from rre.exoo import exoo_k43_seed_family
