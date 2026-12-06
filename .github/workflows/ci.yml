@@ -21,7 +21,7 @@ jobs:
           python-version: ${{ matrix.python-version}}
       - uses: lukka/get-cmake@latest
       - name: Install package and development tools
-        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,solvers,research]"
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,solvers,research,canonical]"
       - name: Compile Python sources
         run: python -m compileall -q rre tests
       - name: Run tests
