@@ -327,12 +327,12 @@ def _write_checkpoint(path: Path, checkpoint: dict[str, Any]) -> None:
 
 def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
                  timeout_seconds: int, checker: str | None, kissat: str,
-                 resume: bool = False) -> dict[str, Any]:
+                 resume: bool = False, seed: str | None = None) -> dict[str, Any]:
     output.mkdir(parents=True, exist_ok=True)
     checkpoint_path = output / 'campaign.checkpoint.json'
     config = {'conflict_limit_per_solver': conflict_limit,
               'timeout_seconds_per_solver': timeout_seconds,
-              'solver_order': list(SOLVERS), 'solver_versions': SOLVER_VERSIONS}
+              'solver_order': list(SOLVERS), 'solver_versions': SOLVER_VERSIONS, 'seed': seed}
     if resume and checkpoint_path.exists():
         checkpoint = json.loads(checkpoint_path.read_text(encoding='utf-8'))
         if checkpoint.get('schema') != 'rre.exoo-targeted-repair-checkpoint.v1':
@@ -344,7 +344,11 @@ def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
                       'config': config, 'status': 'running', 'cnf_sha256': {}, 'completed': {}}
         _write_checkpoint(checkpoint_path, checkpoint)
     reports = []
-    for label, filename in SEED_FILES.items():
+    if seed is not None and seed not in SEED_FILES:
+        raise ValueError(f'Unknown seed selection: {seed}')
+    selected_seeds = {label: filename for label, filename in SEED_FILES.items()
+                      if seed is None or label == seed}
+    for label, filename in selected_seeds.items():
         seed_data, graph = load_seed(artifact_dir / filename)
         violations, critical = enumerate_violations(graph)
         formula, clauses, free_edges, fixed_literals = make_instance(graph)
@@ -430,11 +434,13 @@ def main() -> None:
     parser.add_argument("--timeout-seconds", type=int, default=900)
     parser.add_argument("--drat-trim", default=shutil.which("drat-trim"))
     parser.add_argument("--kissat", required=True)
-    parser.add_argument("--resume", action="store_true",
+    parser.add_argument("--seed", choices=tuple(SEED_FILES), default=None,
+                        help="Run one seed; use separate jobs to run both seeds in parallel")
+    parser.add_argument("--resume", action="store_true,
                         help="Resume from the atomic solver/seed checkpoint in output-dir")
     args = parser.parse_args()
     report = run_campaign(args.artifact_dir, args.output_dir, args.conflict_limit,
-                          args.timeout_seconds, args.drat_trim, args.kissat, args.resume)
+                          args.timeout_seconds, args.drat_trim, args.kissat, args.resume, args.seed)
     if any(item["status"] == "backend_error" for seed in report["seeds"]
            for item in seed["results"]):
         raise SystemExit(3)
