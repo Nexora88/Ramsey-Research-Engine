@@ -8,12 +8,6 @@ on:
       - "tests/test_exoo_targeted_repair.py"
       - "tests/fixtures/exoo-energy-*-seed.json"
       - ".github/workflows/exoo-targeted-repair.yml"
-  push:
-    branches: [research/exoo-energy12-13-resumable-5m-20261206]
-    paths:
-      - "scripts/run_exoo_targeted_repair.py"
-      - "tests/test_exoo_targeted_repair.py"
-      - ".github/workflows/exoo-targeted-repair.yml"
   workflow_dispatch:
     inputs:
       conflict_limit:
@@ -129,7 +123,6 @@ jobs:
             echo "PASS: $name proof independently verified"
           }
 
-          # Minimal nontrivial UNSAT 2-CNF: all four assignments are excluded.
           cat > /tmp/kissat-proof-smoke/tiny-2var.cnf <<'EOF'
           p cnf 2 4
           1 2 0
@@ -138,7 +131,6 @@ jobs:
           -1 -2 0
           EOF
 
-          # Independent pigeonhole regression: three pigeons, two holes.
           cat > /tmp/kissat-proof-smoke/php-3-2.cnf <<'EOF'
           p cnf 6 12
           1 2 0
