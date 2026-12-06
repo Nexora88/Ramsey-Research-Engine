@@ -214,7 +214,7 @@ def generate_candidates(
 
 def run_repair(
     graph: Graph, violations: list[tuple[int, ...]], movable: list[int],
-    output_dir: Path, checker: Path, conflict_budget: int, wall_seconds: int,
+    output_dir: Path, checker: Path, conflict_budget: int,
 ) -> dict[str, Any]:
     cnf, variable_edges, edge_to_var = build_repair_cnf(
         graph, movable, violations, output_dir
@@ -235,9 +235,7 @@ def run_repair(
     with Glucose4(bootstrap_with=cnf.clauses, with_proof=True) as solver:
         solver.set_phases(phases)
         solver.conf_budget(conflict_budget)
-        solver.solve_limited(expect_interrupt=True)
-        # The explicit wall cap is checked after the bounded call and recorded.
-        sat_result = solver.get_status() if hasattr(solver, "get_status") else None
+        sat_result = solver.solve_limited(expect_interrupt=True)
         model = solver.get_model() if sat_result is True else None
         proof = solver.get_proof() if sat_result is False else None
     elapsed = time.monotonic() - started
@@ -252,7 +250,6 @@ def run_repair(
         "variable_count": len(variable_edges),
         "clause_count": len(cnf.clauses),
         "conflict_budget": conflict_budget,
-        "wall_budget_seconds": wall_seconds,
         "elapsed_seconds": elapsed,
         "cnf_sha256": hashlib.sha256(cnf_path.read_bytes()).hexdigest(),
         "scope": "candidate-specific hitting-set neighbourhood only; not unrestricted K43",
@@ -287,6 +284,8 @@ def run_repair(
 
 def save_checkpoint(path: Path, payload: dict[str, Any]) -> None:
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    payload.pop("checkpoint_sha256", None)
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     payload["checkpoint_sha256"] = hashlib.sha256(raw).hexdigest()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -306,7 +305,6 @@ def main() -> None:
     parser.add_argument("--min-movable-vertices", type=int, default=8)
     parser.add_argument("--max-movable-vertices", type=int, default=18)
     parser.add_argument("--conflict-budget", type=int, default=5_000_000)
-    parser.add_argument("--wall-seconds-per-repair", type=int, default=600)
     parser.add_argument("--seed", type=int, default=20261206)
     args = parser.parse_args()
     if args.candidates < 1 or args.iterations_per_candidate < 1:
@@ -328,7 +326,6 @@ def main() -> None:
         "candidate_count_unique": len(candidates),
         "iterations_per_generated_candidate": args.iterations_per_candidate,
         "conflict_budget_per_repair": args.conflict_budget,
-        "wall_seconds_per_repair": args.wall_seconds_per_repair,
         "hitting_set_trials_per_candidate": args.hitting_set_trials,
         "movable_vertex_range": [args.min_movable_vertices, args.max_movable_vertices],
         "candidates": [],
@@ -380,7 +377,7 @@ def main() -> None:
             repair_dir = args.output_dir / f"candidate-{index:02d}"
             repair = run_repair(
                 graph, violations, movable, repair_dir, args.drat_trim,
-                args.conflict_budget, args.wall_seconds_per_repair,
+                args.conflict_budget,
             )
             item["repair"] = repair
             item["status"] = repair["status"]
