@@ -1,7 +1,7 @@
 """Source-faithful K43 seed colourings from Ge et al. (2022).
 
-These are deliberately near-witnesses, not valid Ramsey witnesses. The
-reported monochromatic-K5 multiplicities are regression targets.
+The literal 16-edge transcription is retained for reproducibility. The
+resulting variants are near-witnesses, not valid Ramsey witnesses.
 """
 from __future__ import annotations
 
@@ -28,11 +28,11 @@ def exoo_cyclic_k43() -> Graph:
 
 
 def exoo_k43_seed_family() -> tuple[tuple[str, Graph], ...]:
-    """Return the two explicit K43 near-witness variations from Ge et al.
+    """Return the literal K43 variations from Ge et al. (2022).
 
-    The first variation has 4 red and 9 blue monochromatic K5s. The second
-    has 1 red and 8 blue monochromatic K5s. The original cyclic graph is a
-    baseline. None is a valid K43 Ramsey witness.
+    Exhaustive counts for the two variations with vertex 0 retained are
+    respectively (4 red, 9 blue) and (1 red, 11 blue). These differ from
+    Examples 6.1–6.2, which report (4, 0) and (1, 2); see the JSON certificate.
     """
     base = exoo_cyclic_k43()
     base_edges = {tuple(edge) for edge in base.edges()}
