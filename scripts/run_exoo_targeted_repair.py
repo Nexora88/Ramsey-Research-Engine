@@ -10,6 +10,7 @@ import platform
 import resource
 import shutil
 import subprocess
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -19,6 +20,7 @@ from rre.sat import build_r55_cnf, verify_boolean_model
 from rre.verify import verify_graph
 
 SOLVERS = ("glucose4", "cadical195", "kissat404")
+SOLVER_VERSIONS = {"glucose4": "Glucose 4", "cadical195": "CaDiCaL 1.9.5", "kissat404": "Kissat 4.0.4"}
 SEED_FILES = {
     "energy-12": "exoo-same-flips-plus-21-22.json",
     "energy-13": "exoo-same-flips-no-deletion.json",
@@ -93,9 +95,7 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
                    conflict_limit: int, timeout_seconds: int, checker: str | None) -> dict[str, Any]:
     from pysat.solvers import Solver
 
-    started = time.perf_counter()
-    record: dict[str, Any] = {"solver": name, "status": "not_started"}
-    solver = None
+    import psutil\n\n    process = psutil.Process()\n    rss_before = process.memory_info().rss\n    started = time.perf_counter()\n    record: dict[str, Any] = {\n        "solver": name, "backend_version": SOLVER_VERSIONS[name],\n        "python_sat_version": importlib.metadata.version("python-sat"),\n        "status": "not_started",\n    }\n    solver = None
     try:
         try:
             solver = Solver(name=name, bootstrap_with=clauses, with_proof=True)
@@ -103,12 +103,8 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
         except (TypeError, NotImplementedError):
             solver = Solver(name=name, bootstrap_with=clauses)
             record["proof_requested"] = False
-        solver.conf_budget(conflict_limit)
-        answer = solver.solve_limited(expect_interrupt=True)
-        record["elapsed_seconds"] = time.perf_counter() - started
-        record["status"] = "sat" if answer is True else (
-            "unsat_uncertified" if answer is False else "unknown"
-        )
+        solver.conf_budget(conflict_limit)\n        timed_out = threading.Event()\n        timer = threading.Timer(timeout_seconds, lambda: (timed_out.set(), solver.interrupt()))\n        timer.start()\n        try:\n            answer = solver.solve_limited(expect_interrupt=True)\n        finally:\n            timer.cancel()\n        record["timed_out"] = timed_out.is_set()\n        record["elapsed_seconds"] = time.perf_counter() - started\n        record["rss_before_bytes"] = rss_before\n        record["rss_after_bytes"] = process.memory_info().rss\n        record["rss_delta_bytes"] = record["rss_after_bytes"] - rss_before
+        record["status"] = "sat" if answer is True else (\n            "unsat_uncertified" if answer is False else (\n                "timeout" if timed_out.is_set() else "unknown"\n            )\n        )
         try:
             record["statistics"] = solver.accum_stats()
             record["conflicts"] = record["statistics"].get("conflicts")
