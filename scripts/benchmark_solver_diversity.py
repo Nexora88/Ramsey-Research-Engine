@@ -5,11 +5,11 @@ import argparse
 import hashlib
 import json
 import platform
-import pysat
 import time
 from pathlib import Path
 from typing import Any
 
+import pysat
 from pysat.solvers import Solver
 
 from rre.sat import build_r55_cnf, verify_boolean_model, write_dimacs
@@ -55,19 +55,27 @@ def run_benchmark(vertices: int, output_dir: Path) -> dict[str, Any]:
                     model = solver.get_model()
                     if model is None:
                         raise RuntimeError(f"{name} returned SAT without a model")
-                    assignment = {abs(literal): literal > 0 for literal in model
-                                  if abs(literal) <= formula.variable_count}
+                    assignment = {
+                        abs(literal): literal > 0
+                        for literal in model
+                        if abs(literal) <= formula.variable_count
+                    }
                     verified = (
                         len(assignment) == formula.variable_count
                         and verify_boolean_model(formula, assignment)
                     )
                     record["model_verified"] = verified
                     if not verified:
-                        raise RuntimeError(f"{name} SAT model failed independent CNF verification")
+                        raise RuntimeError(
+                            f"{name} SAT model failed independent CNF verification"
+                        )
                     model_path = output_dir / f"{name}.model.json"
                     model_path.write_text(
-                        json.dumps({str(key): value for key, value in assignment.items()},
-                                   sort_keys=True, indent=2) + "\n",
+                        json.dumps(
+                            {str(key): value for key, value in assignment.items()},
+                            sort_keys=True,
+                            indent=2,
+                        ) + "\n",
                         encoding="utf-8",
                     )
                     record["model_path"] = model_path.name
@@ -78,21 +86,27 @@ def run_benchmark(vertices: int, output_dir: Path) -> dict[str, Any]:
                         proof = None
                     if proof:
                         proof_path = output_dir / f"{name}.drup"
-                        proof_path.write_text("\\n".join(proof) + "\\n", encoding="utf-8")
+                        proof_path.write_text("\n".join(proof) + "\n", encoding="utf-8")
                         record["proof_path"] = proof_path.name
                         record["proof_sha256"] = hashlib.sha256(
                             proof_path.read_bytes()
                         ).hexdigest()
                     else:
                         record["proof_status"] = "not_emitted_or_unsupported"
-        except (ImportError, RuntimeError, ValueError, TypeError, OSError,
-                NotImplementedError, AttributeError) as exc:
+        except (
+            ImportError,
+            RuntimeError,
+            ValueError,
+            TypeError,
+            OSError,
+            NotImplementedError,
+            AttributeError,
+        ) as exc:
             record["status"] = "backend_error"
             record["error"] = f"{type(exc).__name__}: {exc}"
             record["elapsed_seconds"] = time.perf_counter() - started
         results.append(record)
 
-    statuses = {item["status"] for item in results}
     report = {
         "schema": "rre.solver-diversity-benchmark",
         "schema_version": 1,
@@ -105,7 +119,9 @@ def run_benchmark(vertices: int, output_dir: Path) -> dict[str, Any]:
         "cnf_sha256": cnf_hash,
         "variables": formula.variable_count,
         "clauses": formula.clause_count,
-        "same_formula_for_all_solvers": len({item["cnf_sha256"] for item in results}) == 1,
+        "same_formula_for_all_solvers": len(
+            {item["cnf_sha256"] for item in results}
+        ) == 1,
         "all_sat_models_verified": all(
             item.get("status") != "sat" or item.get("model_verified") is True
             for item in results
@@ -119,8 +135,10 @@ def run_benchmark(vertices: int, output_dir: Path) -> dict[str, Any]:
         ),
     }
     report_path = output_dir / "benchmark-report.json"
-    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n",
-                           encoding="utf-8")
+    report_path.write_text(
+        json.dumps(report, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     print(json.dumps(report, indent=2))
     return report
 
