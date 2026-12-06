@@ -30,3 +30,12 @@ This is intentionally a narrow, reproducible first search family. Zero new
 representatives would mean only that this one-vertex switching experiment
 found none. It would not show that no other 42-vertex Ramsey graphs exist,
 and it would not establish completeness of McKay's 656 known colourings.
+
+
+## First archived pilot result
+
+GitHub Actions run 47673135844 completed the full 13,776-attempt campaign on 2026-12-06. All 13,776 switched candidates were rejected by the exact K5 verifier; there were 0 valid candidates, 0 duplicates, and 0 new representatives. This is a negative result for this single-vertex cut-switch family only, not a completeness result for the 42-vertex catalogue.
+
+Artifact: `rre-mckay-42-switch-discovery-47673135844`
+Artifact SHA-256: `b51175ea749b7a59f465dfa72f51dd4abe0a0dbf21a41db4abb67b08bf321dbb`
+Source catalog SHA-256: `067902e853d87b49bcef0d1d4c0e3bbadd238ee18bc65341b079a3ca4780eccb`
