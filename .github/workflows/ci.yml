@@ -23,11 +23,21 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y nauty
+          sudo apt-get install -y nauty build-essential git
           LABELG="$(command -v labelg || command -v nauty-labelg || find /usr/bin /usr/local/bin -type f -name '*labelg*' -perm -111 -print -quit)"
-          test -n "$LABELG"
-          sudo ln -sf "$LABELG" /usr/local/bin/labelg
+          if [ -z "$LABELG" ]; then
+            git clone --depth 1 https://github.com/nauty/nauty.git /tmp/nauty
+            cd /tmp/nauty
+            ./configure
+            make labelg
+            LABELG="$(find . -type f -name labelg -perm -111 -print -quit)"
+            test -n "$LABELG"
+            sudo install -m 0755 "$LABELG" /usr/local/bin/labelg
+          else
+            sudo ln -sf "$LABELG" /usr/local/bin/labelg
+          fi
           command -v labelg
+          labelg -help >/dev/null 2>&1 || test "$?" -eq 1
       - uses: lukka/get-cmake@latest
       - name: Install package and development tools
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,solvers,research]"
