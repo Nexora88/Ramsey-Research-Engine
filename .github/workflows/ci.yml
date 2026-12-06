@@ -19,6 +19,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version}}
+      - name: Install nauty/Traces canonicalizer (Ubuntu only)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nauty build-essential git
+          LABELG="$(command -v labelg || command -v nauty-labelg || find /usr/bin /usr/local/bin -type f -name '*labelg*' -perm -111 -print -quit)"
+          if [ -z "$LABELG" ]; then
+            git clone --depth 1 https://github.com/nauty/nauty.git /tmp/nauty
+            cd /tmp/nauty
+            ./configure
+            make labelg
+            LABELG="$(find . -type f -name labelg -perm -111 -print -quit)"
+            test -n "$LABELG"
+            sudo install -m 0755 "$LABELG" /usr/local/bin/labelg
+          else
+            sudo ln -sf "$LABELG" /usr/local/bin/labelg
+          fi
+          command -v labelg
+          labelg -help >/dev/null 2>&1 || test "$?" -eq 1
       - uses: lukka/get-cmake@latest
       - name: Install package and development tools
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,solvers,research]"
@@ -28,6 +47,8 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q rre tests
       - name: Run tests
+        env:
+          RRE_REQUIRE_LABELG: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: python -m pytest
       - name: Generate full 656-row McKay audit inventory
         if: always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
