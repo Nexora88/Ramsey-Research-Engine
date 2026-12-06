@@ -229,7 +229,7 @@ def run_incremental_annealing_search(
         }
         temporary = checkpoint_path.with_suffix(".tmp")
         temporary.write_text(
-            json.dumps(body, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+            json.dumps(body, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
         temporary.replace(checkpoint_path)
 
@@ -356,16 +356,16 @@ def run_incremental_annealing_search(
     save_checkpoint()
     if accepted_graphs:
         (root / "accepted_42.graph6").write_text(
-            "\\n".join(encode_graph6(graph).decode("ascii") for graph in accepted_graphs)
-            + "\\n",
+            "\n".join(encode_graph6(graph).decode("ascii") for graph in accepted_graphs)
+            + "\n",
             encoding="ascii",
         )
     (root / "accepted_42.json").write_text(
-        json.dumps(accepted_records, indent=2, sort_keys=True) + "\\n",
+        json.dumps(accepted_records, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     (root / "stages.jsonl").write_text(
-        "".join(json.dumps(item, sort_keys=True) + "\\n" for item in stage_log),
+        "".join(json.dumps(item, sort_keys=True) + "\n" for item in stage_log),
         encoding="utf-8",
     )
     summary = {
@@ -384,6 +384,6 @@ def run_incremental_annealing_search(
         ),
     }
     (root / "summary.json").write_text(
-        json.dumps(summary, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+        json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return summary
