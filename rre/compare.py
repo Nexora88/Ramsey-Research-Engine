@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .native import native_available
 from .solvers import _source_revision, sha256_file
 
 
@@ -104,6 +105,7 @@ def run_comparison(
     output_dir: str | Path,
     *,
     dfs_node_limit: int = 100_000,
+    native_dfs_node_limit: int | None = None,
     sat_conflict_budget: int = 0,
     smt_timeout_ms: int = 0,
     wall_timeout_seconds: float = 300.0,
@@ -120,6 +122,10 @@ def run_comparison(
         raise ValueError("vertices must be a non-negative integer")
     if type(dfs_node_limit) is not int or dfs_node_limit < 1:
         raise ValueError("dfs_node_limit must be a positive integer")
+    if native_dfs_node_limit is not None and (
+        type(native_dfs_node_limit) is not int or native_dfs_node_limit < 1
+    ):
+        raise ValueError("native_dfs_node_limit must be a positive integer or None")
     if type(sat_conflict_budget) is not int or sat_conflict_budget < 0:
         raise ValueError("sat_conflict_budget must be non-negative")
     if type(smt_timeout_ms) is not int or smt_timeout_ms < 0:
@@ -154,6 +160,13 @@ def run_comparison(
             "--timeout-ms", str(smt_timeout_ms), "--json",
         ],
     }
+    if native_available():
+        specifications["dfs_native"] = [
+            sys.executable, "-m", "rre.cli", "search-native",
+            "--vertices", str(vertices), "--node-limit",
+            str(native_dfs_node_limit if native_dfs_node_limit is not None else dfs_node_limit),
+            "--output", str(root / "dfs_native" / "candidate.json"), "--json",
+        ]
     for engine, command in specifications.items():
         engine_dir = root / engine
         engine_dir.mkdir(parents=True, exist_ok=True)
@@ -176,6 +189,7 @@ def run_comparison(
         "vertices": vertices,
         "parameters": {
             "dfs_node_limit": dfs_node_limit,
+            "native_dfs_node_limit": native_dfs_node_limit,
             "sat_conflict_budget": sat_conflict_budget,
             "smt_timeout_ms": smt_timeout_ms,
             "wall_timeout_seconds_per_engine": wall_timeout_seconds,

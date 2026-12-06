@@ -7,7 +7,7 @@ import json
 import random
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from .catalog import compare_candidate_to_catalog
 from .certificate import export_certificate, import_certificate
@@ -68,6 +68,12 @@ def main() -> None:
     search.add_argument("--no-symmetry-breaking", action="store_true")
     search.add_argument("--output", default="candidate.json")
     search.add_argument("--json", action="store_true")
+    search_native = sub.add_parser("search-native")
+    search_native.add_argument("--vertices", type=int, required=True)
+    search_native.add_argument("--node-limit", type=int, default=100000)
+    search_native.add_argument("--no-symmetry-breaking", action="store_true")
+    search_native.add_argument("--output", default="native-candidate.json")
+    search_native.add_argument("--json", action="store_true")
     encode_sat = sub.add_parser("encode-sat")
     encode_sat.add_argument("--vertices", type=int, required=True)
     encode_sat.add_argument("--format", choices=("dimacs", "smt2"), default="dimacs")
@@ -97,6 +103,7 @@ def main() -> None:
     compare.add_argument("--vertices", type=int, required=True)
     compare.add_argument("--output-dir", default="rre-comparison-runs")
     compare.add_argument("--dfs-node-limit", type=int, default=100000)
+    compare.add_argument("--native-dfs-node-limit", type=int, default=None)
     compare.add_argument("--sat-conflict-budget", type=int, default=0)
     compare.add_argument("--smt-timeout-ms", type=int, default=0)
     compare.add_argument("--wall-timeout-seconds", type=float, default=300.0)
@@ -105,6 +112,7 @@ def main() -> None:
     campaign.add_argument("--vertices", nargs="+", type=int, default=[43, 44, 45, 46])
     campaign.add_argument("--output-dir", default="rre-r55-research-campaign")
     campaign.add_argument("--dfs-node-limit", type=int, default=100000)
+    campaign.add_argument("--native-dfs-node-limit", type=int, default=None)
     campaign.add_argument("--sat-conflict-budget", type=int, default=0)
     campaign.add_argument("--smt-timeout-ms", type=int, default=0)
     campaign.add_argument("--wall-timeout-seconds", type=float, default=300.0)
@@ -194,6 +202,7 @@ def main() -> None:
         result = run_comparison(
             args.vertices, args.output_dir,
             dfs_node_limit=args.dfs_node_limit,
+            native_dfs_node_limit=args.native_dfs_node_limit,
             sat_conflict_budget=args.sat_conflict_budget,
             smt_timeout_ms=args.smt_timeout_ms,
             wall_timeout_seconds=args.wall_timeout_seconds,
@@ -375,6 +384,45 @@ def main() -> None:
         if result.status == "budget_exhausted":
             sys.exit(3)
         if result.status == "exhausted":
+            sys.exit(2)
+    elif args.command == "search-native":
+        if args.vertices < 0 or args.node_limit < 1:
+            parser.error("vertices must be non-negative and node-limit must be positive")
+        from .native import search_r55_candidate_native
+        symmetry_breaking = not args.no_symmetry_breaking
+        result = search_r55_candidate_native(
+            args.vertices, node_limit=args.node_limit,
+            symmetry_breaking=symmetry_breaking,
+        )
+        output = {
+            "status": result["status"], "vertices": args.vertices,
+            "decision_nodes": result["decision_nodes"],
+            "pruned_branches": result["pruned_branches"],
+            "symmetry_breaking": result["symmetry_breaking"],
+            "certificate": None,
+        }
+        if result["status"] == "found":
+            red_edges = cast(list[tuple[int, int]], result["red_edges"])
+            graph = Graph.from_edges(args.vertices, red_edges)
+            verification = verify_graph(graph)
+            if not verification["valid"]:
+                raise RuntimeError("native search candidate failed independent verification")
+            export_certificate(
+                graph, Path(args.output),
+                {"name": "rre-cpp20-bitboard-dfs-v1",
+                 "node_limit": args.node_limit,
+                 "symmetry_breaking": symmetry_breaking,
+                 "decision_nodes": result["decision_nodes"],
+                 "pruned_branches": result["pruned_branches"],
+                 "status": result["status"]},
+            )
+            output["certificate"] = args.output
+            output["graph_sha256"] = graph.digest()
+            output["verification"] = verification
+        _emit(output, args.json)
+        if result["status"] == "budget_exhausted":
+            sys.exit(3)
+        if result["status"] == "exhausted":
             sys.exit(2)
     elif args.command == "parallel-search":
         if args.vertices < 0 or args.prefix_depth < 0 or args.prefix_depth > 16:

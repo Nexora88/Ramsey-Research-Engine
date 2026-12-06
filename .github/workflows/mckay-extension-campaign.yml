@@ -10,6 +10,14 @@ on:
       - "rre/cli.py"
       - "data/mckay_r55_42some.graph6"
       - "data/mckay_r55_42some.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/mckay-extension-campaign.yml"
+      - "rre/extension.py"
+      - "rre/cli.py"
+      - "data/mckay_r55_42some.graph6"
+      - "data/mckay_r55_42some.yml"
   workflow_dispatch:
 
 permissions:

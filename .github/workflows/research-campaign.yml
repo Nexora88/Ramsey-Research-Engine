@@ -18,7 +18,6 @@ concurrency:
 
 jobs:
   research:
-    if: github.event_name != 'pull_request'
     name: R(5,5) order ${{ matrix.order }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
@@ -26,7 +25,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        order: [43, 44, 45, 46]
+        order: ${{ fromJSON(github.event_name == 'pull_request' && '[43]' || '[43, 44, 45, 46]') }}
     env:
       RRE_SOURCE_REVISION: ${{ github.sha }}
       RRE_ORDER: ${{ matrix.order }}
@@ -85,6 +84,7 @@ jobs:
             --vertices "$RRE_ORDER" \
             --output-dir "$RUN_DIR" \
             --dfs-node-limit 50000000 \
+            --native-dfs-node-limit 10000000000 \
             --sat-conflict-budget 100000000 \
             --smt-timeout-ms 1800000 \
             --wall-timeout-seconds 3600 \
