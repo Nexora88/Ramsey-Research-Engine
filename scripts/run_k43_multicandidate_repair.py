@@ -171,7 +171,7 @@ def load_parent_candidate(path: Path) -> Graph:
     checkpoint = json.loads(path.read_text(encoding="utf-8"))
     edges = checkpoint.get("best_red_edges")
     if not isinstance(edges, list):
-        raise ValueError("parent checkpoint is missing best_red_edges")
+        raise TypeError("parent checkpoint best_red_edges must be a list")
     graph = Graph.from_edges(43, [tuple(edge) for edge in edges])
     return graph
 
