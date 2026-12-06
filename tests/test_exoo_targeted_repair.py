@@ -5,13 +5,20 @@ from rre.graph import Graph
 from scripts.run_exoo_targeted_repair import enumerate_violations, make_instance
 
 
-def _load(name: str) -> Graph:
-    data = json.loads((Path("tests/fixtures") / name).read_text(encoding="utf-8"))
+SEEDS = {
+    "energy-12": "exoo-same-flips-plus-21-22.json",
+    "energy-13": "exoo-same-flips-no-deletion.json",
+}
+
+
+def _load(label: str) -> Graph:
+    path = Path("inputs/exoo-pilot") / SEEDS[label]
+    data = json.loads(path.read_text(encoding="utf-8"))
     return Graph.from_edges(43, data["red_edges"])
 
 
 def test_energy_12_seed_violation_union_and_cnf_scope():
-    graph = _load("exoo-energy-12-seed.json")
+    graph = _load("energy-12")
     violations, critical = enumerate_violations(graph)
     formula, clauses, free_edges, fixed = make_instance(graph)
     assert len(violations) == 12
@@ -22,7 +29,7 @@ def test_energy_12_seed_violation_union_and_cnf_scope():
 
 
 def test_energy_13_seed_violation_union_and_cnf_scope():
-    graph = _load("exoo-energy-13-seed.json")
+    graph = _load("energy-13")
     violations, critical = enumerate_violations(graph)
     formula, clauses, free_edges, fixed = make_instance(graph)
     assert len(violations) == 13
@@ -33,8 +40,8 @@ def test_energy_13_seed_violation_union_and_cnf_scope():
 
 
 def test_critical_set_covers_every_seed_violation_vertex():
-    for filename in ("exoo-energy-12-seed.json", "exoo-energy-13-seed.json"):
-        graph = _load(filename)
+    for label in SEEDS:
+        graph = _load(label)
         violations, critical = enumerate_violations(graph)
         critical_set = set(critical)
         assert all(set(item["vertices"]) <= critical_set for item in violations)
