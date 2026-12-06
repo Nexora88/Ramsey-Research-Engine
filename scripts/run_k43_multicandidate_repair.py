@@ -38,7 +38,9 @@ def monochromatic_k5s(graph: Graph) -> list[tuple[int, ...]]:
             for i in range(5)
             for j in range(i + 1, 5)
         ]
-        if all(edge in red for edge in pairs) or all(edge not in red for edge in pairs):
+        if all(edge in red for edge in pairs) or all(
+            edge not in red for edge in pairs
+        ):
             violations.append(group)
     return violations
 
@@ -57,7 +59,9 @@ def greedy_hitting_set(
         for index in uncovered:
             counts.update(hyperedges[index])
         maximum = max(counts.values())
-        tied = sorted(vertex for vertex, count in counts.items() if count == maximum)
+        tied = sorted(
+            vertex for vertex, count in counts.items() if count == maximum
+        )
         vertex = rng.choice(tied)
         selected.add(vertex)
         uncovered = {
@@ -192,7 +196,9 @@ def generate_candidates(
             initial_temperature=4.0,
             cooling_rate=0.9999998,
         )
-        graph = Graph.from_edges(43, [tuple(edge) for edge in result["best_red_edges"]])
+        graph = Graph.from_edges(
+        43, [tuple(edge) for edge in result["best_red_edges"]]
+    )
         digest = graph.digest()
         if digest in seen:
             continue
@@ -273,7 +279,9 @@ def run_repair(
         })
     elif proof:
         proof_path.write_text("\n".join(proof) + "\n", encoding="utf-8")
-        check = verify_with_drat_trim(cnf_path, proof_path, checker, timeout_seconds=3600)
+        check = verify_with_drat_trim(
+            cnf_path, proof_path, checker, timeout_seconds=3600
+        )
         result["proof_check"] = check
         result["status"] = (
             "restricted_neighbourhood_unsat_verified"
@@ -283,13 +291,14 @@ def run_repair(
 
 
 def save_checkpoint(path: Path, payload: dict[str, Any]) -> None:
-    raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     payload.pop("checkpoint_sha256", None)
     raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     payload["checkpoint_sha256"] = hashlib.sha256(raw).hexdigest()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     temporary.replace(path)
 
 
@@ -314,8 +323,10 @@ def main() -> None:
 
     parent = load_parent_candidate(args.parent_checkpoint)
     candidates = generate_candidates(
-        parent, count=args.candidates,
-        iterations=args.iterations_per_candidate, seed=args.seed,
+        parent,
+        count=args.candidates,
+        iterations=args.iterations_per_candidate,
+        seed=args.seed,
     )
     args.output_dir.mkdir(parents=True, exist_ok=True)
     summary: dict[str, Any] = {
@@ -327,7 +338,9 @@ def main() -> None:
         "iterations_per_generated_candidate": args.iterations_per_candidate,
         "conflict_budget_per_repair": args.conflict_budget,
         "hitting_set_trials_per_candidate": args.hitting_set_trials,
-        "movable_vertex_range": [args.min_movable_vertices, args.max_movable_vertices],
+        "movable_vertex_range": [
+            args.min_movable_vertices, args.max_movable_vertices
+        ],
         "candidates": [],
         "interpretation": (
             "Only an independently verified K43 graph is a witness. A verified "
@@ -349,8 +362,11 @@ def main() -> None:
             verification = verify_graph(graph)
             if not verification["valid"]:
                 raise RuntimeError("zero-energy candidate failed independent verification")
-            item.update({"status": "witness_found", "verification": verification,
-                         "red_edges": graph.edges()})
+            item.update({
+                "status": "witness_found",
+                "verification": verification,
+                "red_edges": graph.edges(),
+            })
             summary["candidates"].append(item)
             summary["status"] = "witness_found"
             save_checkpoint(args.checkpoint, summary)
@@ -376,7 +392,11 @@ def main() -> None:
             item["expected_variable_count"] = movable_edge_count(43, movable)
             repair_dir = args.output_dir / f"candidate-{index:02d}"
             repair = run_repair(
-                graph, violations, movable, repair_dir, args.drat_trim,
+                graph,
+                violations,
+                movable,
+                repair_dir,
+                args.drat_trim,
                 args.conflict_budget,
             )
             item["repair"] = repair
