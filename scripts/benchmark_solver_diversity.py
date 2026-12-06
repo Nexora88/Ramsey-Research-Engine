@@ -1,10 +1,10 @@
 """Run Glucose4, CaDiCaL 1.9.5 and Kissat 4.0.4 on one identical R(5,5) CNF."""
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import platform
 import time
-from importlib import metadata
 from pathlib import Path
 from typing import Any
 
@@ -110,7 +110,7 @@ def run_benchmark(vertices: int, output_dir: Path) -> dict[str, Any]:
         "schema_version": 1,
         "vertices": vertices,
         "symmetry_breaking": False,
-        "pysat_version": metadata.version("python-sat"),
+        "pysat_version": importlib.metadata.version("python-sat"),
         "python_version": platform.python_version(),
         "platform": platform.platform(),
         "cnf_path": dimacs_path.name,
