@@ -209,6 +209,7 @@ def run_incremental_annealing_search(
         canonical = canonical_record(graph, allow_colour_swap=allow_colour_swap)
         known[canonical.certificate_hex] = (graph.digest(), graph)
 
+    accepted_graphs: list[Graph] = []
     for record in accepted_records:
         graph = Graph.from_edges(42, record["red_edges"])
         if not verify_graph(graph)["valid"]:
@@ -233,8 +234,6 @@ def run_incremental_annealing_search(
         temporary.replace(checkpoint_path)
 
     started = time.monotonic()
-    accepted_graphs: list[Graph] = []
-    accepted_records: list[dict[str, object]] = []
     while len(completed) < attempts:
         if time.monotonic() - started >= time_budget_seconds:
             break
