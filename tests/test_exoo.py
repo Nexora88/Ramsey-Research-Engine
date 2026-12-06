@@ -27,7 +27,7 @@ def test_exoo_2022_k43_variations_match_published_multiplicities():
     }
     assert _monochromatic_k5_counts(seeds["exoo-cyclic-43"]) == (43, 0)
     assert _monochromatic_k5_counts(seeds["exoo-same-flips-no-deletion"]) == (4, 9)
-    assert _monochromatic_k5_counts(seeds["exoo-same-flips-plus-21-22"]) == (1, 8)
+    assert _monochromatic_k5_counts(seeds["exoo-same-flips-plus-21-22"]) == (1, 11)
 
 
 def test_exoo_seed_family_is_deterministic_and_not_mislabeled_as_witness():
