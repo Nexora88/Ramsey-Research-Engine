@@ -1,7 +1,9 @@
 from __future__ import annotations
 
-import pytest
+import shutil
 import sys
+
+import pytest
 
 from rre.canonical import canonicalize_graphs, deduplicate_graphs, verify_isomorphism_mapping
 from rre.graph import Graph
@@ -22,8 +24,6 @@ def test_missing_labelg_is_reported_explicitly():
 
 
 def test_duplicate_mappings_are_independently_verified(tmp_path):
-    import sys
-
     script = tmp_path / "labelg.py"
     script.write_text(
         "#!" + sys.executable + "\n"
@@ -42,9 +42,8 @@ def test_duplicate_mappings_are_independently_verified(tmp_path):
     assert matches[0].candidate_index == 1
     assert verify_isomorphism_mapping(graph, graph, dict(matches[0].mapping))
 
-def test_real_nauty_canonicalizes_relabelled_graphs_when_available():
-    import shutil
 
+def test_real_nauty_canonicalizes_relabelled_graphs_when_available():
     if shutil.which("labelg") is None:
         if sys.platform.startswith("linux"):
             pytest.fail("CI must install nauty and expose the real labelg executable")
