@@ -1,14 +1,19 @@
-"""Necessary degree, edge-count and neighbourhood-order constraints.
+"""Necessary degree, edge-count and neighbourhood constraints.
 
-The bounds are consequences of R(4,5)=25 for a hypothetical two-colouring
-with no monochromatic K5. They are necessary conditions, never sufficient
-conditions for a Ramsey colouring.
+Bounds derive from R(4,5)=25 and published maxima for R(4,5,n).
+They are necessary conditions under the no-monochromatic-K5 hypothesis,
+never sufficient conditions for a Ramsey colouring.
 """
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 
 from .graph import Graph
+from .verify import verify_graph
+
+# Angeltveit–McKay (2026): E(4,5,n), maximum red edges in an
+# (4,5)-good graph of the indicated order.
+R45_MAX_NEIGHBORHOOD_EDGES = {21: 107, 22: 114, 23: 122, 24: 132}
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,8 +49,19 @@ def order_constraints(vertices: int) -> OrderConstraints:
     )
 
 
+def _induced_edge_count(graph: Graph, vertices: list[int], *, blue: bool = False) -> int:
+    mask = sum(1 << vertex for vertex in vertices)
+    if blue:
+        return sum(
+            (mask & ~graph.adjacency[vertex] & ~(1 << vertex)).bit_count()
+            for vertex in vertices
+        ) // 2
+    return sum((graph.adjacency[vertex] & mask).bit_count()
+               for vertex in vertices) // 2
+
+
 def analyze_graph_degrees(graph: Graph) -> dict[str, object]:
-    """Check degree necessities and report red/blue neighbourhood sizes."""
+    """Report degree/edge bounds and conditional local edge-count checks."""
     bounds = order_constraints(graph.n)
     degrees = [row.bit_count() for row in graph.adjacency]
     blue_degrees = [graph.n - 1 - degree for degree in degrees]
@@ -61,8 +77,47 @@ def analyze_graph_degrees(graph: Graph) -> dict[str, object]:
         str(size): blue_degrees.count(size)
         for size in sorted(set(blue_degrees))
     }
+    premise_verified = bool(verify_graph(graph)["valid"])
+    local_rows = []
+    local_violations = []
+    for vertex in range(graph.n):
+        red_neighborhood = [
+            other for other in range(graph.n)
+            if other != vertex and graph.adjacency[vertex] & (1 << other)
+        ]
+        blue_neighborhood = [
+            other for other in range(graph.n)
+            if other != vertex and not graph.adjacency[vertex] & (1 << other)
+        ]
+        red_edges = _induced_edge_count(graph, red_neighborhood)
+        blue_edges = _induced_edge_count(graph, blue_neighborhood, blue=True)
+        red_limit = R45_MAX_NEIGHBORHOOD_EDGES.get(len(red_neighborhood))
+        blue_limit = R45_MAX_NEIGHBORHOOD_EDGES.get(len(blue_neighborhood))
+        row = {
+            "vertex": vertex,
+            "red_neighborhood_order": len(red_neighborhood),
+            "red_neighborhood_red_edges": red_edges,
+            "red_neighborhood_known_max_edges": red_limit,
+            "blue_neighborhood_order": len(blue_neighborhood),
+            "blue_neighborhood_blue_edges": blue_edges,
+            "blue_neighborhood_known_max_edges": blue_limit,
+        }
+        local_rows.append(row)
+        if premise_verified:
+            if red_limit is not None and red_edges > red_limit:
+                local_violations.append({"vertex": vertex, "colour": "red",
+                                         "order": len(red_neighborhood),
+                                         "edges": red_edges, "maximum": red_limit})
+            if blue_limit is not None and blue_edges > blue_limit:
+                local_violations.append({"vertex": vertex, "colour": "blue",
+                                         "order": len(blue_neighborhood),
+                                         "edges": blue_edges, "maximum": blue_limit})
     return {
         "bounds": asdict(bounds),
+        "known_R45_neighborhood_edge_maxima": {
+            str(order): maximum
+            for order, maximum in R45_MAX_NEIGHBORHOOD_EDGES.items()
+        },
         "red_edge_count": graph.edge_count,
         "red_edge_count_within_bound": (
             bounds.minimum_red_edges <= graph.edge_count <= bounds.maximum_red_edges
@@ -72,8 +127,14 @@ def analyze_graph_degrees(graph: Graph) -> dict[str, object]:
         "red_degree_violations": red_bad,
         "blue_degree_violations": blue_bad,
         "all_degree_necessities_satisfied": not red_bad and not blue_bad,
+        "neighborhood_edge_analysis": local_rows,
+        "neighborhood_edge_constraints_applicable": premise_verified,
+        "neighborhood_edge_violations": local_violations if premise_verified else None,
         "scope": (
-            "Necessary consequences of R(4,5)=25 only; satisfying these "
-            "constraints does not imply absence of monochromatic K5."
+            "Degree/edge ranges are necessary consequences of R(4,5)=25. "
+            "Local neighborhood edge maxima apply only after the whole graph "
+            "passes exact monochromatic-K5 verification. Missing maxima for "
+            "orders 18-20 are intentionally left unknown. None of these "
+            "conditions is sufficient to prove a Ramsey colouring."
         ),
     }
