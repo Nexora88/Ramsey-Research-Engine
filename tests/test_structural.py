@@ -51,3 +51,23 @@ def test_degree_analysis_reports_violation_without_claiming_ramsey_result():
     assert result["red_degree_violations"] == list(range(43))
     assert result["all_degree_necessities_satisfied"] is False
     assert "does not imply" in result["scope"]
+
+
+
+def test_published_neighborhood_edge_maxima_are_exact():
+    from rre.structural import R45_MAX_NEIGHBORHOOD_EDGES
+
+    assert R45_MAX_NEIGHBORHOOD_EDGES == {
+        21: 107,
+        22: 114,
+        23: 122,
+        24: 132,
+    }
+
+
+def test_local_neighborhood_edge_claims_are_not_applied_to_invalid_graphs():
+    graph = Graph.from_edges(43, [])
+    result = analyze_graph_degrees(graph)
+    assert result["neighborhood_edge_constraints_applicable"] is False
+    assert result["neighborhood_edge_violations"] is None
+    assert len(result["neighborhood_edge_analysis"]) == 43
