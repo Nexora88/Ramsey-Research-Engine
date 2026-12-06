@@ -26,7 +26,7 @@ def test_order_bounds_reject_empty_or_invalid_orders():
     with pytest.raises(ValueError):
         order_constraints(0)
     with pytest.raises(ValueError, match="empty"):
-        order_constraints(26)
+        order_constraints(50)
 
 
 def test_degree_analysis_checks_both_colours_and_edge_count():
