@@ -6,7 +6,6 @@ import hashlib
 import io
 import json
 from collections import Counter
-from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -98,7 +97,7 @@ def audit_graphs(graphs: tuple[Graph, ...], *, expected_order: int = EXPECTED_OR
     """Verify source records and complements, returning 2N inventory rows."""
     if not graphs:
         raise ValueError("catalog is empty")
-    if len(set(encode_graph6(graph) for graph in graphs)) != len(graphs):
+    if len({encode_graph6(graph) for graph in graphs}) != len(graphs):
         raise ValueError("catalog contains duplicate graph6 records")
     rows: list[dict[str, Any]] = []
     oriented_records: list[bytes] = []
