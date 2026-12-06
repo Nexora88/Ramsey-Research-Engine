@@ -1,0 +1,58 @@
+name: AI-guided exact K43 cube campaign
+
+on:
+  push:
+    branches: [research/ai-guided-exact-k43-cubes-20261206]
+  workflow_dispatch:
+    inputs:
+      cube_depth:
+        description: Number of ranked split variables (2^depth exhaustive cubes)
+        required: true
+        type: number
+        default: 4
+      conflict_budget_per_cube:
+        description: Glucose4 conflict budget per cube; 0 means unlimited
+        required: true
+        type: number
+        default: 100000000
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-guided-exact-k43
+  cancel-in-progress: false
+
+jobs:
+  k43:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build pinned DRAT-trim checker
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Install pinned RRE research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers,research]"
+      - name: Run exhaustive proof-preserving K43 cube campaign
+        run: |
+          python scripts/run_ai_guided_k43.py \
+            --output-dir artifacts/ai-guided-k43 \
+            --cube-depth "${{ inputs.cube_depth || 4 }}" \
+            --conflict-budget-per-cube "${{ inputs.conflict_budget_per_cube || 100000000 }}" \
+            --drat-trim-checker third_party/drat-trim/drat-trim
+      - name: Upload K43 cubes, witnesses, proofs and checkpoint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-ai-guided-exact-k43-${{ github.run_id }}
+          path: artifacts/ai-guided-k43/
+          if-no-files-found: warn
+          retention-days: 90
