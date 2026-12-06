@@ -314,9 +314,16 @@ def main() -> None:
     parser.add_argument("--min-movable-vertices", type=int, default=8)
     parser.add_argument("--max-movable-vertices", type=int, default=18)
     parser.add_argument("--conflict-budget", type=int, default=5_000_000)
+    parser.add_argument("--max-repair-attempts", type=int, default=8)
     parser.add_argument("--seed", type=int, default=20261206)
     args = parser.parse_args()
-    if args.candidates < 1 or args.iterations_per_candidate < 1:
+    if (
+        args.candidates < 1
+        or args.iterations_per_candidate < 1
+        or args.hitting_set_trials < 1
+        or args.max_repair_attempts < 1
+        or args.conflict_budget < 1
+    ):
         parser.error("candidate and iteration counts must be positive")
     if not 1 <= args.min_movable_vertices <= args.max_movable_vertices <= 43:
         parser.error("movable-vertex bounds must satisfy 1 <= min <= max <= 43")
@@ -337,6 +344,8 @@ def main() -> None:
         "candidate_count_unique": len(candidates),
         "iterations_per_generated_candidate": args.iterations_per_candidate,
         "conflict_budget_per_repair": args.conflict_budget,
+        "max_repair_attempts": args.max_repair_attempts,
+        "repair_attempts": 0,
         "hitting_set_trials_per_candidate": args.hitting_set_trials,
         "movable_vertex_range": [
             args.min_movable_vertices, args.max_movable_vertices
@@ -385,6 +394,12 @@ def main() -> None:
                 "violation_hyperedges": len(violations),
                 "repair_skipped": True,
             })
+        elif summary["repair_attempts"] >= args.max_repair_attempts:
+            item.update({
+                "status": "repair_attempt_cap_reached",
+                "violation_hyperedges": len(violations),
+                "repair_skipped": True,
+            })
         else:
             item["violation_hyperedges"] = len(violations)
             item["movable_vertex_count"] = len(movable)
@@ -399,6 +414,7 @@ def main() -> None:
                 args.drat_trim,
                 args.conflict_budget,
             )
+            summary["repair_attempts"] += 1
             item["repair"] = repair
             item["status"] = repair["status"]
             if repair["status"] == "witness_found":
