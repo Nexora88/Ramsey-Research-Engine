@@ -209,8 +209,119 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
             solver.delete()
 
 
+
+def run_kissat(kissat: str, clauses: list[tuple[int, ...]], formula: Any,
+               fixed_literals: list[int], output: Path, cnf_path: Path,
+               conflict_limit: int, timeout_seconds: int,
+               checker: str | None) -> dict[str, Any]:
+    """Run native Kissat CLI; python-sat does not expose a kissat404 backend."""
+    import psutil
+
+    proof_path = output / "kissat404.drat"
+    command = [kissat, "--no-binary", f"--conflicts={conflict_limit}",
+               str(cnf_path), str(proof_path)]
+    started = time.perf_counter()
+    record: dict[str, Any] = {
+        "solver": "kissat404", "backend_version": "Kissat 4.0.4",
+        "python_sat_version": importlib.metadata.version("python-sat"),
+        "command": command, "status": "not_started",
+        "proof_requested": True,
+    }
+    process = None
+    peak_rss = 0
+    try:
+        process = subprocess.Popen(command, stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True)
+        child = psutil.Process(process.pid)
+        timed_out = False
+        while process.poll() is None:
+            try:
+                peak_rss = max(peak_rss, child.memory_info().rss)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+            if time.perf_counter() - started >= timeout_seconds:
+                timed_out = True
+                process.kill()
+                break
+            time.sleep(0.2)
+        stdout, _ = process.communicate()
+        record["elapsed_seconds"] = time.perf_counter() - started
+        record["peak_rss_bytes"] = peak_rss
+        record["timed_out"] = timed_out
+        record["returncode"] = process.returncode
+        record["solver_output_tail"] = stdout[-6000:]
+        if timed_out:
+            record["status"] = "timeout"
+            return record
+        if process.returncode == 10 or "s SATISFIABLE" in stdout:
+            model_literals = []
+            for line in stdout.splitlines():
+                stripped = line.strip()
+                if stripped.startswith("v "):
+                    model_literals.extend(int(x) for x in stripped[2:].split()
+                                          if x not in {"0"})
+            assignment = {abs(lit): lit > 0 for lit in model_literals}
+            complete = len(assignment) == formula.variable_count
+            model_ok = complete and verify_boolean_model(formula, assignment)
+            fixed_ok = model_ok and all(
+                assignment[abs(lit)] == (lit > 0) for lit in fixed_literals
+            )
+            if not model_ok or not fixed_ok:
+                record["status"] = "sat_model_rejected"
+                record["error"] = "Kissat model incomplete or failed CNF/fixed-edge verification"
+                return record
+            red_edges = [edge for index, edge in enumerate(formula.variables, 1)
+                         if assignment[index]]
+            candidate = Graph.from_edges(43, red_edges)
+            verification = verify_graph(candidate)
+            record["full_graph_verification"] = verification
+            record["model_verified"] = bool(verification["valid"])
+            record["status"] = "sat" if verification["valid"] else "sat_model_rejected"
+            model_path = output / "kissat404.model.json"
+            model_path.write_text(json.dumps({
+                "schema": "rre.targeted-repair-model",
+                "assignment": {str(k): v for k, v in sorted(assignment.items())},
+                "red_edges": red_edges, "graph_sha256": candidate.digest(),
+                "verification": verification,
+            }, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+            record["model_path"] = model_path.name
+            record["model_sha256"] = sha256(model_path)
+            return record
+        if process.returncode == 20 or "s UNSATISFIABLE" in stdout:
+            if proof_path.exists() and proof_path.stat().st_size and checker:
+                checked = subprocess.run([checker, str(cnf_path), str(proof_path)],
+                                         capture_output=True, text=True,
+                                         timeout=timeout_seconds, check=False)
+                checked_text = checked.stdout + checked.stderr
+                record["proof_path"] = proof_path.name
+                record["proof_sha256"] = sha256(proof_path)
+                record["drat_trim_returncode"] = checked.returncode
+                record["drat_trim_verified"] = (
+                    checked.returncode == 0 and "s VERIFIED" in checked_text
+                )
+                record["drat_trim_output"] = checked_text[-4000:]
+                record["status"] = ("unsat_certified" if record["drat_trim_verified"]
+                                    else "unsat_proof_unverified")
+            else:
+                record["status"] = "unsat_uncertified"
+                record["proof_status"] = "missing proof or checker"
+            return record
+        record["status"] = "unknown"
+        record["error"] = f"Kissat exited with code {process.returncode}"
+        return record
+    except (OSError, subprocess.TimeoutExpired, ImportError, ValueError) as exc:
+        record["status"] = "backend_error"
+        record["error"] = f"{type(exc).__name__}: {exc}"
+        record["elapsed_seconds"] = time.perf_counter() - started
+        return record
+    finally:
+        if process is not None and process.poll() is None:
+            process.kill()
+            process.wait()
+
+
 def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
-                 timeout_seconds: int, checker: str | None) -> dict[str, Any]:
+                 timeout_seconds: int, checker: str | None, kissat: str) -> dict[str, Any]:
     output.mkdir(parents=True, exist_ok=True)
     reports = []
     for label, filename in SEED_FILES.items():
@@ -239,8 +350,11 @@ def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
         write_cnf(cnf_path, formula, clauses, critical)
         cnf_hash = sha256(cnf_path)
         results = [
-            run_one_solver(name, clauses, formula, fixed_literals,
-                           seed_out, cnf_path, conflict_limit, timeout_seconds, checker)
+            (run_kissat(kissat, clauses, formula, fixed_literals, seed_out,
+                        cnf_path, conflict_limit, timeout_seconds, checker)
+             if name == "kissat404" else
+             run_one_solver(name, clauses, formula, fixed_literals,
+                            seed_out, cnf_path, conflict_limit, timeout_seconds, checker))
             for name in SOLVERS
         ]
         reports.append({
@@ -290,10 +404,10 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("exoo-targeted-repair-run"))
     parser.add_argument("--conflict-limit", type=int, default=100_000)
     parser.add_argument("--timeout-seconds", type=int, default=900)
-    parser.add_argument("--drat-trim", default=shutil.which("drat-trim"))
+    parser.add_argument("--drat-trim", default=shutil.which("drat-trim"))\n    parser.add_argument("--kissat", required=True)
     args = parser.parse_args()
     report = run_campaign(args.artifact_dir, args.output_dir, args.conflict_limit,
-                          args.timeout_seconds, args.drat_trim)
+                          args.timeout_seconds, args.drat_trim, args.kissat)
     if any(item["status"] == "backend_error" for seed in report["seeds"]
            for item in seed["results"]):
         raise SystemExit(3)
