@@ -26,5 +26,16 @@ jobs:
         run: python -m compileall -q rre tests
       - name: Run tests
         run: python -m pytest
+      - name: Generate full 656-row McKay audit inventory
+        if: always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: python scripts/audit_mckay_catalog.py --output-dir artifacts/mckay-656
+      - name: Upload full McKay audit inventory
+        if: always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-mckay-656-inventory-${{ github.run_id }}
+          path: artifacts/mckay-656/
+          if-no-files-found: error
+          retention-days: 90
       - name: Lint
         run: ruff check .
