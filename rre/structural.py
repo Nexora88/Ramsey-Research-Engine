@@ -135,6 +135,6 @@ def analyze_graph_degrees(graph: Graph) -> dict[str, object]:
             "Local neighborhood edge maxima apply only after the whole graph "
             "passes exact monochromatic-K5 verification. Missing maxima for "
             "orders 18-20 are intentionally left unknown. None of these "
-            "conditions is sufficient to prove a Ramsey colouring."
+            "conditions is sufficient to prove a Ramsey colouring; satisfying them does not imply a Ramsey colouring."
         ),
     }
