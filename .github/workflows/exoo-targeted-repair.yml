@@ -2,7 +2,7 @@ name: Exoo energy-12/13 targeted SAT repair
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, research/exoo-k43-seed-family-20261206]
     paths:
       - "scripts/run_exoo_targeted_repair.py"
       - "tests/test_exoo_targeted_repair.py"
