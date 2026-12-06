@@ -28,7 +28,7 @@ SEED_FILES = {
 
 def load_seed(path: Path) -> tuple[dict[str, Any], Graph]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    if data.get("vertices") != 43:
+    if data.get("vertices", 43) != 43:
         raise ValueError(f"{path}: expected a 43-vertex seed")
     graph = Graph.from_edges(43, data["red_edges"])
     if data.get("graph_sha256") != graph.digest():
@@ -217,9 +217,10 @@ def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
         seed_data, graph = load_seed(artifact_dir / filename)
         violations, critical = enumerate_violations(graph)
         formula, clauses, free_edges, fixed_literals = make_instance(graph)
-        if len(violations) != seed_data["energy"]:
+        expected_energy = seed_data.get("energy", seed_data.get("best_energy"))
+        if len(violations) != expected_energy:
             raise ValueError(
-                f"{label}: expected energy {seed_data['energy']}, got {len(violations)}"
+                f"{label}: expected energy {expected_energy}, got {len(violations)}"
             )
         seed_out = output / label
         seed_out.mkdir(parents=True, exist_ok=True)
