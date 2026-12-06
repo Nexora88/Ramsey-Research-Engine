@@ -49,6 +49,17 @@ jobs:
           path: third_party/drat-trim
       - name: Compile DRAT-trim
         run: gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Build pinned Kissat 4.0.4
+        uses: actions/checkout@v4
+        with:
+          repository: arminbiere/kissat
+          ref: rel-4.0.4
+          path: third_party/kissat
+      - name: Compile Kissat
+        run: |
+          cd third_party/kissat
+          ./configure
+          make -j2
       - name: Install RRE and solver dependencies
         run: |
           python -m pip install --upgrade pip
@@ -62,7 +73,8 @@ jobs:
           CONFLICT_LIMIT: ${{ github.event.inputs.conflict_limit || '100000' }}
           TIMEOUT_SECONDS: ${{ github.event.inputs.timeout_seconds || '900' }}
         run: |
-          python scripts/run_exoo_targeted_repair.py             --artifact-dir inputs/exoo-pilot             --output-dir runs/exoo-energy-targeted-repair             --conflict-limit "$CONFLICT_LIMIT"             --timeout-seconds "$TIMEOUT_SECONDS"             --drat-trim third_party/drat-trim/drat-trim
+          python scripts/run_exoo_targeted_repair.py             --artifact-dir inputs/exoo-pilot             --output-dir runs/exoo-energy-targeted-repair             --conflict-limit "$CONFLICT_LIMIT"             --timeout-seconds "$TIMEOUT_SECONDS"             --drat-trim third_party/drat-trim/drat-trim \
+            --kissat third_party/kissat/build/kissat
       - name: Upload CNF, models, proofs, metrics and SHA-256 manifest
         if: always()
         uses: actions/upload-artifact@v4
