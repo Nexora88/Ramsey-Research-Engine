@@ -1,6 +1,4 @@
 """Run Glucose4, CaDiCaL 1.9.5 and Kissat 4.0.4 on one identical R(5,5) CNF."""
-from __future__ import annotations
-
 import argparse
 import hashlib
 import json
