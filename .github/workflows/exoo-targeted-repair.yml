@@ -79,9 +79,17 @@ jobs:
           -2 -6 0
           -4 -6 0
           EOF
-          third_party/kissat/build/kissat --no-binary /tmp/kissat-smoke.cnf /tmp/kissat-smoke.drat > /tmp/kissat-smoke.out 2>&1 || true
+          rm -f /tmp/kissat-smoke.drat /tmp/kissat-smoke.out /tmp/kissat-smoke.check
+          # --force makes proof-file creation explicit even if Kissat classifies
+          # the destination name as CNF-like; keep ASCII DRAT for drat-trim.
+          third_party/kissat/build/kissat --force --no-binary /tmp/kissat-smoke.cnf /tmp/kissat-smoke.drat > /tmp/kissat-smoke.out 2>&1 || test "$?" -eq 20
           grep -Fx "s UNSATISFIABLE" /tmp/kissat-smoke.out
-          test -s /tmp/kissat-smoke.drat
+          if [ ! -s /tmp/kissat-smoke.drat ]; then
+            echo "Kissat reported UNSAT but emitted no DRAT proof file"
+            ls -l /tmp/kissat-smoke.* || true
+            cat /tmp/kissat-smoke.out
+            exit 1
+          fi
           # DRAT-trim can return a non-zero status after printing its authoritative
           # success marker; judge this smoke test by the exact VERIFIED line.
           third_party/drat-trim/drat-trim /tmp/kissat-smoke.cnf /tmp/kissat-smoke.drat > /tmp/kissat-smoke.check 2>&1 || true
