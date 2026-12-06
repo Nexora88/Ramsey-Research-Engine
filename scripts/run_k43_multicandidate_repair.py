@@ -343,6 +343,9 @@ def main() -> None:
         "candidate_count_requested": args.candidates,
         "candidate_count_unique": len(candidates),
         "iterations_per_generated_candidate": args.iterations_per_candidate,
+        "parent_checkpoint_sha256": hashlib.sha256(
+            args.parent_checkpoint.read_bytes()
+        ).hexdigest(),
         "conflict_budget_per_repair": args.conflict_budget,
         "max_repair_attempts": args.max_repair_attempts,
         "repair_attempts": 0,
@@ -370,6 +373,7 @@ def main() -> None:
         item: dict[str, Any] = {
             "candidate": name,
             "graph_sha256": graph.digest(),
+            "red_edges": graph.edges(),
             "energy": energy,
             "provenance": provenance,
             "priority_band": "priority" if energy <= 30 else "exploratory",
