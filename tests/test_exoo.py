@@ -1,33 +1,36 @@
 from itertools import combinations
+import json
+from pathlib import Path
 
 from rre.exoo import exoo_k43_seed_family
 from rre.verify import verify_graph
 
 
-def _monochromatic_k5_counts(graph):
+def _monochromatic_k5_vertex_sets(graph):
     red = graph.adjacency
     full = (1 << graph.n) - 1
     blue = tuple((~row) & full & ~(1 << i) for i, row in enumerate(red))
-    red_count = blue_count = 0
+    red_sets = []
+    blue_sets = []
     for vertices in combinations(range(graph.n), 5):
         mask = sum(1 << vertex for vertex in vertices)
-        red_clique = all((red[vertex] & mask).bit_count() == 4 for vertex in vertices)
-        blue_clique = all((blue[vertex] & mask).bit_count() == 4 for vertex in vertices)
-        red_count += int(red_clique)
-        blue_count += int(blue_clique)
-    return red_count, blue_count
+        if all((red[vertex] & mask).bit_count() == 4 for vertex in vertices):
+            red_sets.append(list(vertices))
+        if all((blue[vertex] & mask).bit_count() == 4 for vertex in vertices):
+            blue_sets.append(list(vertices))
+    return red_sets, blue_sets
 
 
-def test_exoo_2022_k43_variations_match_published_multiplicities():
+def test_exoo_2022_k43_variations_match_literal_exhaustive_counts():
     seeds = dict(exoo_k43_seed_family())
     assert set(seeds) == {
         "exoo-cyclic-43",
         "exoo-same-flips-no-deletion",
         "exoo-same-flips-plus-21-22",
     }
-    assert _monochromatic_k5_counts(seeds["exoo-cyclic-43"]) == (43, 0)
-    assert _monochromatic_k5_counts(seeds["exoo-same-flips-no-deletion"]) == (4, 9)
-    assert _monochromatic_k5_counts(seeds["exoo-same-flips-plus-21-22"]) == (1, 11)
+    assert tuple(map(len, _monochromatic_k5_vertex_sets(seeds["exoo-cyclic-43"]))) == (43, 0)
+    assert tuple(map(len, _monochromatic_k5_vertex_sets(seeds["exoo-same-flips-no-deletion"]))) == (4, 9)
+    assert tuple(map(len, _monochromatic_k5_vertex_sets(seeds["exoo-same-flips-plus-21-22"]))) == (1, 11)
 
 
 def test_exoo_seed_family_is_deterministic_and_not_mislabeled_as_witness():
@@ -39,18 +42,18 @@ def test_exoo_seed_family_is_deterministic_and_not_mislabeled_as_witness():
     assert all(not verify_graph(graph)["valid"] for _, graph in first)
 
 
-def test_example_62_extra_blue_cliques_are_explicitly_present():
+def test_example_62_full_exhaustive_certificate_matches_graph():
     graph = dict(exoo_k43_seed_family())["exoo-same-flips-plus-21-22"]
-    blue = tuple((~row) & ((1 << graph.n) - 1) & ~(1 << i)
-                 for i, row in enumerate(graph.adjacency))
-    extra = {
-        (13, 16, 17, 21, 22),
-        (16, 17, 21, 22, 25),
-    }
-    found = {
-        vertices for vertices in combinations(range(graph.n), 5)
-        if all((blue[vertex] & sum(1 << item for item in vertices)).bit_count() == 4
-               for vertex in vertices)
-    }
-    assert len(found) == 11
-    assert extra <= found
+    certificate_path = (
+        Path(__file__).resolve().parents[1]
+        / "docs"
+        / "EXOO_K43_EXAMPLE_6_2_CERTIFICATE.json"
+    )
+    certificate = json.loads(certificate_path.read_text(encoding="utf-8"))
+    red_sets, blue_sets = _monochromatic_k5_vertex_sets(graph)
+    assert red_sets == certificate["verification"]["red_k5_vertex_sets"]
+    assert blue_sets == certificate["verification"]["blue_k5_vertex_sets"]
+    assert len(red_sets) == 1
+    assert len(blue_sets) == 11
+    assert len(certificate["verification"]["blue_k5_vertex_sets_already_present_in_example_6_1"]) == 9
+    assert len(certificate["verification"]["blue_k5_vertex_sets_created_by_edge_21_22_flip"]) == 2
