@@ -51,6 +51,13 @@ def test_example_62_full_exhaustive_certificate_matches_graph():
     )
     certificate = json.loads(certificate_path.read_text(encoding="utf-8"))
     red_sets, blue_sets = _monochromatic_k5_vertex_sets(graph)
+    first_variation = dict(exoo_k43_seed_family())["exoo-same-flips-no-deletion"]
+    first_red_sets, first_blue_sets = _monochromatic_k5_vertex_sets(first_variation)
+    first_certificate = certificate["verification"]["example_6_1_recomputed"]
+    assert first_red_sets == first_certificate["red_k5_vertex_sets"]
+    assert first_blue_sets == first_certificate["blue_k5_vertex_sets"]
+    assert len(first_red_sets) == 4
+    assert len(first_blue_sets) == 9
     assert red_sets == certificate["verification"]["red_k5_vertex_sets"]
     assert blue_sets == certificate["verification"]["blue_k5_vertex_sets"]
     assert len(red_sets) == 1
