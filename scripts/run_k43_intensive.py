@@ -158,15 +158,19 @@ def partial_repair(
                         if assignment.get(variable, False))
         candidate = Graph.from_edges(43, sorted(repaired))
         verification = verify_graph(candidate)
-        record = {**base, "witness_verified": bool(verification["valid"]),
-                  "graph_sha256": candidate.digest(), "red_edges": candidate.edges(),
-                  "verification": verification}
+        if not verification["valid"]:
+            raise RuntimeError("SAT repair model failed independent graph verification")
+        record = {
+            **base,
+            "status": "witness_found",
+            "witness_verified": True,
+            "graph_sha256": candidate.digest(),
+            "red_edges": candidate.edges(),
+            "verification": verification,
+        }
         (output / "repair-result.json").write_text(
             json.dumps(record, indent=2) + "\n", encoding="utf-8"
         )
-        if not verification["valid"]:
-            raise RuntimeError("SAT repair model failed independent graph verification")
-        record["status"] = "witness_found"
         return record
     if proof:
         proof_path.write_text("\n".join(proof) + "\n", encoding="utf-8")
