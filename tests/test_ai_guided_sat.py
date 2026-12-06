@@ -48,6 +48,7 @@ def test_k43_ranker_returns_all_903_variables_with_stable_ties():
 
 def _install_fake_k43_runner(monkeypatch, *, solver_answer: bool, external_verified: bool = True):
     import pysat.solvers
+
     import rre.ai_guided_sat as campaign
     import rre.external_proof
     import rre.proof
