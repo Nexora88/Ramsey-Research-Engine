@@ -5,7 +5,7 @@ CaDiCaL 1.9.5 and Kissat 4.0.4 through the same PySAT interface.
 
 All three solvers receive the same unrestricted R(5,5) CNF generated once
 from RRE, with symmetry breaking disabled. The DIMACS bytes and SHA-256 are
-shared in the report. The default pilot uses K26 (351 edge variables and
+shared in the report. The default pilot uses K26 (325 edge variables and
 131,560 K5-avoidance clauses).
 
 Every SAT model is checked independently against every clause in the original
