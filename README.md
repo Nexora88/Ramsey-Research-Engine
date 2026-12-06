@@ -166,3 +166,8 @@ Actions schedule, resource limits, checkpoint behavior, and artifact review.
 The automated campaign records independent DRAT-trim and Carcara checks when
 proof files are emitted. A solver's bare UNSAT result is never upgraded to a
 mathematical proof; Z3 UNSAT remains uncertified in the current adapter.
+
+
+## Research evidence and publication
+
+See the [evidence archive index](docs/EVIDENCE_ARCHIVE_INDEX.md) for verified Actions artifact IDs, source commits, SHA-256 digests, retention deadlines, and publication status. Detailed reports cover the [Exoo energy-12/13 5M benchmark](docs/EXOO_ENERGY12_13_5M_RESULTS.md), [C++20 native DFS benchmark](docs/CXX20_NATIVE_BENCHMARK.md), and [328 McKay fixed-core proofs](docs/MCKAY_328_FIXED_CORE_EXTENSION_REPORT.md). The complete digest list is in [EVIDENCE_ARCHIVE_SHA256SUMS.txt](docs/EVIDENCE_ARCHIVE_SHA256SUMS.txt).
