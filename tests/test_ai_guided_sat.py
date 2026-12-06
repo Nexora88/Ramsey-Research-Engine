@@ -1,10 +1,16 @@
 from __future__ import annotations
 
 import itertools
+from pathlib import Path
 
 import pytest
 
-from rre.ai_guided_sat import critical_edge_scores, enumerate_cubes, rank_k43_split_variables
+from rre.ai_guided_sat import (
+    critical_edge_scores,
+    enumerate_cubes,
+    rank_k43_split_variables,
+    run_ai_guided_k43,
+)
 from rre.graph import Graph
 
 
@@ -38,3 +44,108 @@ def test_k43_ranker_returns_all_903_variables_with_stable_ties():
     assert len(ranked) == 903
     assert len(set(ranked)) == 903
     assert ranked == sorted(ranked)
+
+
+def _install_fake_k43_runner(monkeypatch, *, solver_answer: bool, external_verified: bool = True):
+    import pysat.solvers
+    import rre.ai_guided_sat as campaign
+    import rre.external_proof
+    import rre.proof
+    import rre.solvers
+
+    class Formula:
+        vertices = 43
+        variable_count = 1
+        variables = ((0, 1),)
+        clauses = ()
+        clause_count = 0
+
+    class FakeSolver:
+        def __init__(self, *, with_proof: bool = False):
+            self.with_proof = with_proof
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, traceback):
+            return False
+
+        def append_formula(self, clauses):
+            return None
+
+        def conf_budget(self, budget):
+            return None
+
+        def solve_limited(self, *, expect_interrupt: bool = False):
+            return solver_answer
+
+        def solve(self):
+            return solver_answer
+
+        def get_model(self):
+            # The first cube fixes the sole edge variable to False.
+            return [-1]
+
+        def get_proof(self):
+            return ["0"]
+
+    def write_empty_formula(formula, stream):
+        stream.write("p cnf 1 0\n")
+
+    monkeypatch.setattr(campaign, "build_r55_cnf", lambda *args, **kwargs: Formula())
+    monkeypatch.setattr(campaign, "load_mckay_cores", lambda: [Graph.from_edges(42, [])])
+    monkeypatch.setattr(campaign, "rank_k43_split_variables", lambda core: [(0, 1)])
+    monkeypatch.setattr(campaign, "write_dimacs", write_empty_formula)
+    monkeypatch.setattr(campaign, "verify_boolean_model", lambda formula, values: True)
+    monkeypatch.setattr(campaign, "verify_graph", lambda graph: {"valid": True})
+    monkeypatch.setattr(campaign, "encode_graph6", lambda graph: b"graph6")
+    monkeypatch.setattr(rre.solvers, "_require_distribution_version", lambda *args: None)
+    monkeypatch.setattr(rre.proof, "verify_drup", lambda *args, **kwargs: (True, "mock proof accepted"))
+    monkeypatch.setattr(
+        rre.external_proof,
+        "verify_with_drat_trim",
+        lambda *args, **kwargs: {"verified": external_verified},
+    )
+    monkeypatch.setattr(pysat.solvers, "Glucose4", FakeSolver)
+
+
+def test_k43_runner_accepts_sat_only_after_full_witness_verification(tmp_path, monkeypatch):
+    _install_fake_k43_runner(monkeypatch, solver_answer=True)
+    result = run_ai_guided_k43(
+        tmp_path,
+        cube_depth=1,
+        conflict_budget_per_cube=10,
+        drat_trim_checker="fake-drat-trim",
+    )
+    assert result["status"] == "sat"
+    assert result["cube_count"] == 2
+    assert result["completed_cubes"] == 1
+    assert result["sat_witness"]["verification"]["valid"] is True
+    assert Path(result["sat_witness"]["graph6_path"]).exists()
+
+
+def test_k43_runner_requires_external_proof_for_every_unsat_cube(tmp_path, monkeypatch):
+    _install_fake_k43_runner(monkeypatch, solver_answer=False, external_verified=True)
+    result = run_ai_guided_k43(
+        tmp_path,
+        cube_depth=1,
+        conflict_budget_per_cube=10,
+        drat_trim_checker="fake-drat-trim",
+    )
+    assert result["status"] == "unsat"
+    assert result["cube_count"] == 2
+    assert result["completed_cubes"] == 2
+    assert result["all_unsat_proofs_externally_verified"] is True
+
+
+def test_k43_runner_keeps_global_status_unknown_when_external_proof_fails(tmp_path, monkeypatch):
+    _install_fake_k43_runner(monkeypatch, solver_answer=False, external_verified=False)
+    result = run_ai_guided_k43(
+        tmp_path,
+        cube_depth=1,
+        conflict_budget_per_cube=10,
+        drat_trim_checker="fake-drat-trim",
+    )
+    assert result["status"] == "unknown"
+    assert result["cube_count"] == 2
+    assert result["all_unsat_proofs_externally_verified"] is False
