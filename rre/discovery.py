@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .catalog_audit import complement_graph
 from .graph import Graph
-from .isomorphism import canonical_record
+from .isomorphism import canonical_record, verify_isomorphism_mapping, verify_mapping_between
 from .verify import verify_graph
 
 
@@ -44,19 +44,19 @@ def run_mutation_search(
     This deliberately simple baseline is a control experiment, not a claim of
     an efficient local-search method. A zero-yield run is scientifically valid.
     """
-    if trials < 0 or flips_per_trial < 1:
-        raise ValueError("trials must be non-negative and flips_per_trial positive")
+    if trials < 0 or flips_per_trial < 1 or flips_per_trial > 861:
+        raise ValueError("trials must be non-negative and flips_per_trial must be in [1, 861]")
     if not source_graphs or any(graph.n != 42 for graph in source_graphs):
         raise ValueError("source_graphs must be a non-empty set of 42-vertex graphs")
     root = Path(output_dir)
     root.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
-    known: dict[str, str] = {}
+    known: dict[str, tuple[str, Graph]] = {}
     for graph in source_graphs:
-        for orientation in (graph, complement_graph(graph)):
-            known[canonical_record(
-                orientation, allow_colour_swap=allow_colour_swap
-            ).certificate_sha256] = orientation.digest()
+        if not verify_graph(graph)["valid"]:
+            raise ValueError("source catalog contains a graph with a monochromatic K5")
+        canonical = canonical_record(graph, allow_colour_swap=allow_colour_swap)
+        known[canonical.certificate_hex] = (graph.digest(), graph)
     candidates = root / "candidates.graph6"
     records_path = root / "trials.jsonl"
     candidates.write_bytes(b"")
@@ -76,6 +76,9 @@ def run_mutation_search(
         candidate = Graph.from_edges(42, sorted(red_edges))
         check = verify_graph(candidate)
         canonical_hash: str | None = None
+        duplicate_of: str | None = None
+        duplicate_mapping: list[int] | None = None
+        duplicate_colour_swapped: bool | None = None
         accepted = False
         reason = "monochromatic-K5"
         if check["valid"]:
@@ -83,13 +86,27 @@ def run_mutation_search(
                 candidate, allow_colour_swap=allow_colour_swap
             )
             canonical_hash = canonical.certificate_sha256
-            if canonical_hash not in known:
-                known[canonical_hash] = candidate.digest()
+            if canonical.certificate_hex not in known:
+                known[canonical.certificate_hex] = (candidate.digest(), candidate)
                 accepted = True
                 reason = "new-canonical-class"
                 from .catalog_audit import encode_graph6
                 accepted_graph6.append(encode_graph6(candidate).decode("ascii"))
             else:
+                duplicate_of, known_graph = known[canonical.certificate_hex]
+                mapping = verify_mapping_between(
+                    candidate, known_graph, allow_colour_swap=allow_colour_swap
+                )
+                if mapping is None:
+                    raise RuntimeError("equal nauty certificates but no verified isomorphism map")
+                duplicate_colour_swapped = not verify_isomorphism_mapping(
+                    candidate, known_graph, mapping
+                )
+                if duplicate_colour_swapped and not verify_isomorphism_mapping(
+                    candidate, complement_graph(known_graph), mapping
+                ):
+                    raise RuntimeError("duplicate map failed both colour orientations")
+                duplicate_mapping = list(mapping)
                 reason = "isomorphic-to-known"
         trial_record = DiscoveryTrial(
             trial=trial, source_sha256=source.digest(), seed=seed,
@@ -97,7 +114,11 @@ def run_mutation_search(
             exact_valid=bool(check["valid"]), accepted=accepted,
             canonical_sha256=canonical_hash, reason=reason,
         )
-        trial_records.append(asdict(trial_record))
+        record = asdict(trial_record)
+        record["duplicate_of_sha256"] = duplicate_of
+        record["duplicate_vertex_mapping"] = duplicate_mapping
+        record["duplicate_colour_swapped"] = duplicate_colour_swapped
+        trial_records.append(record)
     if accepted_graph6:
         candidates.write_text("\n".join(accepted_graph6) + "\n", encoding="ascii")
     records_path.write_text(
