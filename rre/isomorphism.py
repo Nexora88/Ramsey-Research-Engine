@@ -105,7 +105,7 @@ def canonical_record(graph: Graph, *, allow_colour_swap: bool = False) -> Canoni
                 raise RuntimeError("nauty labeling failed independent mapping verification")
             old_to_canonical = inverse
         candidates.append((certificate, swapped, tuple(old_to_canonical), variant))
-    certificate, swapped, mapping, selected = min(candidates, key=lambda item: item[0])
+    certificate, swapped, mapping, _selected = min(candidates, key=lambda item: item[0])
     digest = hashlib.sha256(certificate).hexdigest()
     return CanonicalRecord(
         certificate_sha256=digest,
