@@ -19,8 +19,11 @@ The expected deterministic scope is:
 | energy 12 | 12 | 19 | 627 | 276 |
 | energy 13 | 13 | 18 | 603 | 300 |
 
-All three solvers receive byte-identical DIMACS CNF, including identical unit
-clauses for fixed edges. The CNF, solver version, runtime, conflict statistics,
+Glucose4 and CaDiCaL run through python-sat; Kissat 4.0.4 runs through its
+pinned native command-line build because the installed python-sat wheel does not
+provide the `kissat404` backend. All three solvers receive byte-identical DIMACS
+CNF, including identical unit clauses for fixed edges. Kissat emits ASCII DRAT
+(`--no-binary`), which is independently checked by the same pinned DRAT-trim. The CNF, solver version, runtime, conflict statistics,
 RSS before/after and delta, model/proof files and SHA-256 manifest are archived.
 
 A SAT result is accepted only if its complete assignment satisfies the CNF,
