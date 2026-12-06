@@ -72,16 +72,19 @@ def run_benchmark(vertices: int, output_dir: Path) -> dict[str, Any]:
                     )
                     record["model_path"] = model_path.name
                 elif answer is False:
-                    proof = solver.get_proof()
+                    try:
+                        proof = solver.get_proof()
+                    except (AttributeError, NotImplementedError):
+                        proof = None
                     if proof:
                         proof_path = output_dir / f"{name}.drup"
-                        proof_path.write_text("\n".join(proof) + "\n", encoding="utf-8")
+                        proof_path.write_text("\\n".join(proof) + "\\n", encoding="utf-8")
                         record["proof_path"] = proof_path.name
                         record["proof_sha256"] = hashlib.sha256(
                             proof_path.read_bytes()
                         ).hexdigest()
                     else:
-                        record["proof_status"] = "not_emitted"
+                        record["proof_status"] = "not_emitted_or_unsupported"
         except Exception as exc:  # record missing backend or backend-specific failure
             record["status"] = "backend_error"
             record["error"] = f"{type(exc).__name__}: {exc}"
