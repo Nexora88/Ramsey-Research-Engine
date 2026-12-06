@@ -96,7 +96,15 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
 
     import psutil
 
-    process = psutil.Process()\n    rss_before = process.memory_info().rss\n    started = time.perf_counter()\n    record: dict[str, Any] = {\n        "solver": name, "backend_version": SOLVER_VERSIONS[name],\n        "python_sat_version": importlib.metadata.version("python-sat"),\n        "status": "not_started",\n    }\n    solver = None
+    process = psutil.Process()
+    rss_before = process.memory_info().rss
+    started = time.perf_counter()
+    record: dict[str, Any] = {
+        "solver": name, "backend_version": SOLVER_VERSIONS[name],
+        "python_sat_version": importlib.metadata.version("python-sat"),
+        "status": "not_started",
+    }
+    solver = None
     try:
         try:
             solver = Solver(name=name, bootstrap_with=clauses, with_proof=True)
@@ -105,10 +113,23 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
             solver = Solver(name=name, bootstrap_with=clauses)
             record["proof_requested"] = False
         solver.conf_budget(conflict_limit)
-        timed_out = threading.Event()\n        timer = threading.Timer(timeout_seconds, lambda: (timed_out.set(), solver.interrupt()))\n        timer.start()\n        try:\n            answer = solver.solve_limited(expect_interrupt=True)\n        finally:\n            timer.cancel()\n        record["timed_out"] = timed_out.is_set()\n        record["elapsed_seconds"] = time.perf_counter() - started\n        record["rss_before_bytes"] = rss_before\n        record["rss_after_bytes"] = process.memory_info().rss\n        record["rss_delta_bytes"] = record["rss_after_bytes"] - rss_before
-        record["status"] = "sat" if answer is True else (\n            "unsat_uncertified" if answer is False else (
+        timed_out = threading.Event()
+        timer = threading.Timer(timeout_seconds, lambda: (timed_out.set(), solver.interrupt()))
+        timer.start()
+        try:
+            answer = solver.solve_limited(expect_interrupt=True)
+        finally:
+            timer.cancel()
+        record["timed_out"] = timed_out.is_set()
+        record["elapsed_seconds"] = time.perf_counter() - started
+        record["rss_before_bytes"] = rss_before
+        record["rss_after_bytes"] = process.memory_info().rss
+        record["rss_delta_bytes"] = record["rss_after_bytes"] - rss_before
+        record["status"] = "sat" if answer is True else (
+            "unsat_uncertified" if answer is False else (
                 "timeout" if timed_out.is_set() else "unknown"
-            )\n        )
+            )
+        )
         try:
             record["statistics"] = solver.accum_stats()
             record["conflicts"] = record["statistics"].get("conflicts")
