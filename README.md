@@ -166,3 +166,12 @@ Actions schedule, resource limits, checkpoint behavior, and artifact review.
 The automated campaign records independent DRAT-trim and Carcara checks when
 proof files are emitted. A solver's bare UNSAT result is never upgraded to a
 mathematical proof; Z3 UNSAT remains uncertified in the current adapter.
+
+
+## Research evidence and publication
+
+See the [evidence archive index](docs/EVIDENCE_ARCHIVE_INDEX.md) for verified Actions artifact IDs, source commits, SHA-256 digests, retention deadlines, and publication status. Detailed reports cover the [Exoo energy-12/13 5M benchmark](docs/EXOO_ENERGY12_13_5M_RESULTS.md), [C++20 native DFS benchmark](docs/CXX20_NATIVE_BENCHMARK.md), and [328 McKay fixed-core proofs](docs/MCKAY_328_FIXED_CORE_EXTENSION_REPORT.md). The complete digest list is in [EVIDENCE_ARCHIVE_SHA256SUMS.txt](docs/EVIDENCE_ARCHIVE_SHA256SUMS.txt).
+
+The Ge et al. Example 6.2 counting audit is tracked in [PR #40](https://github.com/Nexora88/Ramsey-Research-Engine/pull/40). After that PR is merged, the manually dispatched [Archive verified research evidence](.github/workflows/archive-evidence-release.yml) workflow downloads the pinned Actions artifacts, checks every digest and proof manifest, and publishes a versioned GitHub Release. It refuses to overwrite an existing tag.
+
+The order-43 five-engine campaign is documented in [R55_ORDER43_CAMPAIGN_47636792582.md](docs/R55_ORDER43_CAMPAIGN_47636792582.md); its workflow completed successfully, but every engine returned an inconclusive result.

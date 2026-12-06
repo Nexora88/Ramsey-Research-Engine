@@ -1,0 +1,71 @@
+name: Archive verified research evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "New immutable evidence release tag"
+        required: true
+        default: "rre-evidence-2026.12.06"
+      release_title:
+        description: "GitHub Release title"
+        required: true
+        default: "RRE verified research evidence — 2026-12-06"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate and download evidence artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/archive_research_evidence.py \
+            --repo "${GITHUB_REPOSITORY}" \
+            --token "${GH_TOKEN}" \
+            --output-dir evidence-release
+
+      - name: Ensure release tag does not already exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            echo "Release tag already exists; refusing to overwrite it."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG_NAME}" >/dev/null 2>&1; then
+            echo "Git tag already exists; refusing to overwrite it."
+            exit 1
+          fi
+
+      - name: Publish immutable GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag_name }}
+          RELEASE_TITLE: ${{ inputs.release_title }}
+        run: |
+          gh release create "${TAG_NAME}" \
+            evidence-release/*.zip \
+            evidence-release/SHA256SUMS \
+            evidence-release/evidence-index.json \
+            evidence-release/ge-et-al-example6-2-audit.json \
+            --title "${RELEASE_TITLE}" \
+            --notes-file evidence-release/release-notes.md \
+            --target "${GITHUB_SHA}"

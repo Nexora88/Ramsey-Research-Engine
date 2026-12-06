@@ -67,3 +67,18 @@ A global conclusion would require either a verified K43 witness (proving R(5,5) 
 ## Conclusion
 
 This is a proof-checked computational result for the 328 supplied fixed-core extension instances. Its contribution is the auditable exclusion of those specific extensions, not a new Ramsey-number bound. Preserve the raw evidence unchanged and retain this scope statement in any public release.
+
+
+## Independent archived rerun (2026-12-06)
+
+A second run independently reproduced the same catalogue-only result:
+
+- Workflow: https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/47616472533
+- Source commit: `6ae61ab467662b37257986db81027dbe6d084ae9`
+- Artifact ID: `15973308634`
+- Artifact size: 3,336,852 bytes
+- Artifact SHA-256: `b10d8a2b170c4e0247a92002d1be7bb059e1a0153f5417a2ad10d7c1549c5943`
+
+I downloaded this second archive and audited its contents directly. It contains 328 CNFs, 328 DRUP proofs, 328 per-core manifests, a campaign summary and checkpoint. All 328 summary records are terminal UNSAT; all 328 per-core manifests report `proof_verified=true` and external DRAT-trim status `verified` with an explicit `s VERIFIED` line. I recomputed every CNF and DRUP SHA-256 against the per-core manifests and campaign summary: **328/328 matched, zero mismatches**. The archive ZIP digest also matched GitHub's artifact API digest.
+
+This independent rerun strengthens the reproducibility record but does not expand the mathematical scope: it is still the same supplied 328-core catalogue and fixed-core extension encoding. It does not prove that the catalogue is exhaustive.
