@@ -41,5 +41,5 @@ def test_audit_one_source_record_produces_two_orientations():
 
 def test_audit_rejects_wrong_source_count():
     source = Path("data/mckay_r55_42some.graph6").read_bytes()
-    with pytest.raises(ValueError, match="expected 328"):
+    with pytest.raises(ValueError, match="expected 327 records"):
         audit_catalog_bytes(source, expected_records=327)
