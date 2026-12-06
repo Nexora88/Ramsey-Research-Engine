@@ -1,19 +1,21 @@
 """Tests for incremental McKay search checkpointing and duplicate rejection."""
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
-pytest.importorskip("pynauty")
+import pytest
 
 from rre.discovery import run_incremental_annealing_search
 from rre.graph6 import decode_graph6_catalog
+
+pytest.importorskip("pynauty")
 
 
 def test_incremental_annealing_reaches_known_core_and_rejects_duplicate(
     tmp_path, monkeypatch
 ) -> None:
     source = decode_graph6_catalog(
-        __import__("pathlib").Path("data/mckay_r55_42some.graph6").read_bytes()
+        Path("data/mckay_r55_42some.graph6").read_bytes()
     )[0]
 
     def fake_annealing(vertices, red_edges, **kwargs):
