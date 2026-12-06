@@ -41,8 +41,8 @@ jobs:
       - name: Compile and test
         run: |
           python -m compileall -q rre tests scripts
-          python -m pytest tests/test_isomorphism.py
-          ruff check rre/discovery.py rre/isomorphism.py scripts/run_mckay42_mutation_search.py tests/test_isomorphism.py
+          python -m pytest tests/test_isomorphism.py tests/test_discovery.py
+          ruff check rre/discovery.py rre/isomorphism.py scripts/run_mckay42_mutation_search.py tests/test_isomorphism.py tests/test_discovery.py
       - name: Run incremental K30-to-K42 annealing pilot
         run: |
           python scripts/run_mckay42_mutation_search.py \
