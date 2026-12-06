@@ -13,11 +13,11 @@ on:
       conflict_limit:
         description: "Conflict budget per solver and seed"
         required: true
-        default: "100000"
+        default: "5000000"
       timeout_seconds:
         description: "Wall-clock budget per solver and seed"
         required: true
-        default: "900"
+        default: "3600"
 
 permissions:
   contents: read
@@ -26,12 +26,20 @@ permissions:
 jobs:
   targeted-repair:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Restore resumable targeted-repair checkpoint
+        uses: actions/cache/restore@v4
+        with:
+          path: runs/exoo-energy-targeted-repair
+          key: exoo-targeted-v2-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            exoo-targeted-v2-${{ github.sha }}-
+
       - name: Download immutable PR32 Exoo pilot artifact
         uses: actions/download-artifact@v4
         with:
@@ -142,11 +150,27 @@ jobs:
           python -m pytest tests/test_exoo_targeted_repair.py
       - name: Run identical-CNF targeted solver campaign
         env:
-          CONFLICT_LIMIT: ${{ github.event.inputs.conflict_limit || '100000' }}
-          TIMEOUT_SECONDS: ${{ github.event.inputs.timeout_seconds || '900' }}
+          CONFLICT_LIMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.conflict_limit || '100000' }}
+          TIMEOUT_SECONDS: ${{ github.event_name == 'workflow_dispatch' && inputs.timeout_seconds || '900' }}
         run: |
-          python scripts/run_exoo_targeted_repair.py             --artifact-dir inputs/exoo-pilot             --output-dir runs/exoo-energy-targeted-repair             --conflict-limit "$CONFLICT_LIMIT"             --timeout-seconds "$TIMEOUT_SECONDS"             --drat-trim third_party/drat-trim/drat-trim \
-            --kissat third_party/kissat/build/kissat
+          RESUME_ARGS=()
+          if [ -f runs/exoo-energy-targeted-repair/campaign.checkpoint.json ]; then
+            RESUME_ARGS+=(--resume)
+          fi
+          python scripts/run_exoo_targeted_repair.py \
+            --artifact-dir inputs/exoo-pilot \
+            --output-dir runs/exoo-energy-targeted-repair \
+            --conflict-limit "$CONFLICT_LIMIT" \
+            --timeout-seconds "$TIMEOUT_SECONDS" \
+            --drat-trim third_party/drat-trim/drat-trim \
+            --kissat third_party/kissat/build/kissat \
+            "${RESUME_ARGS[@]}"
+      - name: Save resumable targeted-repair checkpoint
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: runs/exoo-energy-targeted-repair
+          key: exoo-targeted-v2-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Upload CNF, models, proofs, metrics and SHA-256 manifest
         if: always()
         uses: actions/upload-artifact@v4
