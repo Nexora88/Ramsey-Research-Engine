@@ -7,7 +7,6 @@ import importlib.metadata
 import itertools
 import json
 import platform
-import resource
 import shutil
 import subprocess
 import threading
@@ -111,9 +110,6 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
         except (AttributeError, NotImplementedError):
             record["statistics"] = None
             record["conflicts"] = None
-        record["process_peak_rss_kib_cumulative"] = resource.getrusage(
-            resource.RUSAGE_SELF
-        ).ru_maxrss
         if answer is True:
             model = solver.get_model()
             if model is None:
