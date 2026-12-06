@@ -23,6 +23,14 @@ ARTIFACTS = (
         "source_commit": "6ae61ab467662b37257986db81027dbe6d084ae9",
     },
     {
+        "id": 15991257985,
+        "name": "r55-order43-multi-engine-campaign.zip",
+        "kind": "campaign43",
+        "sha256": "e8556dfdec3f918c8897fde8713ee6b178fb344e16eeb9cbbda60c7519057b96",
+        "run_id": 47636792582,
+        "source_commit": "f35a9fe07b8c631e956c21898ae0253fc83bff09",
+    },
+    {
         "id": 15988495566,
         "name": "exoo-energy12-5m-repair.zip",
         "kind": "energy12",
@@ -234,6 +242,61 @@ def verify_native(archive: zipfile.ZipFile, orders: set[int]) -> dict:
     }
 
 
+def verify_campaign43(archive: zipfile.ZipFile) -> dict:
+    actions = json.loads(archive.read("actions-summary.json"))
+    campaign = json.loads(archive.read("campaign.manifest.json"))
+    comparison_path = "n43/run-001/comparison.manifest.json"
+    comparison_bytes = archive.read(comparison_path)
+    comparison_hash = hashlib.sha256(comparison_bytes).hexdigest()
+    if (
+        actions.get("status") != "complete"
+        or campaign.get("status") != "complete"
+        or actions["completed"]["43"]["manifest_sha256"] != comparison_hash
+        or campaign.get("rre_source_revision")
+        != "f35a9fe07b8c631e956c21898ae0253fc83bff09"
+    ):
+        raise RuntimeError("K43 campaign summary/manifest integrity check failed")
+
+    comparison = json.loads(comparison_bytes)
+    runs = comparison["runs"]
+    if set(runs) != {"dfs", "dfs_native", "sat", "smt", "cvc5"}:
+        raise RuntimeError("K43 campaign engine set is incomplete")
+    if any(row.get("normalized_status") != "unknown" for row in runs.values()):
+        raise RuntimeError("K43 campaign contains an unexpected definitive result")
+    for key in ("dfs", "dfs_native"):
+        result = runs[key]["parsed_result"]
+        if result.get("status") != "budget_exhausted" or result.get("decision_nodes") != 50_000_000:
+            raise RuntimeError(f"K43 {key} budget record is inconsistent")
+    if runs["sat"].get("timed_out") is not True:
+        raise RuntimeError("K43 Glucose4 wall timeout is not recorded")
+    if runs["smt"]["parsed_result"].get("proof_sha256") is not None:
+        raise RuntimeError("Unexpected Z3 proof artifact")
+    if runs["cvc5"]["parsed_result"].get("proof_path") is not None:
+        raise RuntimeError("Unexpected cvc5 Alethe proof artifact")
+
+    expected_hashes = {
+        "n43/run-001/sat/r55-43.cnf": "4b931bc6fc5d50900b9f6920375dec5281ef23c2ff44199854ef1836288c296c",
+        "n43/run-001/smt/r55-43.smt2": "d3115419eb95da33c2c4a4070a3a80bf132dab9b76ccb20f879dc03fb0463ddc",
+        "n43/run-001/cvc5/r55-43.smt2": "d3115419eb95da33c2c4a4070a3a80bf132dab9b76ccb20f879dc03fb0463ddc",
+        "n43/run-001/cvc5/cvc5.manifest.json": "36146cb8a62e721de4b34017674be24897ea56b8e28a9ed391c1528ab9160399",
+        "n43/run-001/smt/r55-43.z3.manifest.json": "b73b3dadd0bae439a3bb39bf752f54259ffe8d456eda265717a33ad89d4a5f42",
+    }
+    for path, expected in expected_hashes.items():
+        if sha256_member(archive, path) != expected:
+            raise RuntimeError(f"K43 campaign payload hash mismatch: {path}")
+
+    return {
+        "order": 43,
+        "campaign_status": "complete",
+        "engine_statuses": {key: row["normalized_status"] for key, row in runs.items()},
+        "all_engine_decisions_inconclusive": True,
+        "sat_witness": False,
+        "certified_unsat_proof": False,
+        "verified_payload_hashes": len(expected_hashes),
+        "scope": "bounded K43 campaign; no new Ramsey bound",
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", default=REPOSITORY)
@@ -254,6 +317,8 @@ def main() -> None:
                 verification = verify_targeted(archive, 12)
             elif item["kind"] == "energy13":
                 verification = verify_targeted(archive, 13)
+            elif item["kind"] == "campaign43":
+                verification = verify_campaign43(archive)
             elif item["kind"] == "native43_44":
                 verification = verify_native(archive, {43, 44})
             else:
@@ -299,7 +364,8 @@ def main() -> None:
         "extension UNSAT proofs, limited to the supplied catalogue. The Exoo "
         "energy-12/13 runs are inconclusive (UNKNOWN/TIMEOUT), not Ramsey proofs. "
         "The C++20 package is a bounded microbenchmark with exact Python/native "
-        "parity, not an exhaustive search. The Ge et al. Example 6.2 audit is an "
+        "parity, not an exhaustive search. The order-43 multi-engine campaign completed with all engines UNKNOWN. "
+        "The Ge et al. Example 6.2 audit is an "
         "exhaustive finite count. None of these artifacts determines R(5,5); "
         "the established interval remains 43 <= R(5,5) <= 46.\n"
     )
