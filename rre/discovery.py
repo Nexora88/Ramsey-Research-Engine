@@ -169,6 +169,8 @@ def run_incremental_annealing_search(
         raise ValueError("attempts/iterations must be positive and retries non-negative")
     if time_budget_seconds < 1:
         raise ValueError("time_budget_seconds must be positive")
+    if type(allow_colour_swap) is not bool or type(resume) is not bool:
+        raise TypeError("allow_colour_swap and resume must be bool values")
     if not source_graphs or any(graph.n != 42 for graph in source_graphs):
         raise ValueError("source_graphs must be a non-empty set of 42-vertex graphs")
 
@@ -191,12 +193,14 @@ def run_incremental_annealing_search(
         active = payload.get("active_attempt")
         completed = payload.get("completed_attempts", [])
         stage_log = payload.get("stage_log", [])
+        accepted_records = payload.get("accepted_records", [])
     else:
         if checkpoint_path.exists():
             raise FileExistsError("checkpoint exists; use resume=True or a new output directory")
         active = None
         completed = []
         stage_log = []
+        accepted_records = []
 
     known: dict[str, tuple[str, Graph]] = {}
     for graph in source_graphs:
@@ -205,12 +209,22 @@ def run_incremental_annealing_search(
         canonical = canonical_record(graph, allow_colour_swap=allow_colour_swap)
         known[canonical.certificate_hex] = (graph.digest(), graph)
 
+    for record in accepted_records:
+        graph = Graph.from_edges(42, record["red_edges"])
+        if not verify_graph(graph)["valid"]:
+            raise ValueError("checkpoint contains an invalid accepted graph")
+        if record["classification"]["status"] == "new-isomorphism-class":
+            canonical = canonical_record(graph, allow_colour_swap=allow_colour_swap)
+            known[canonical.certificate_hex] = (graph.digest(), graph)
+            accepted_graphs.append(graph)
+
     def save_checkpoint() -> None:
         body = {
             "config": config,
             "active_attempt": active,
             "completed_attempts": completed,
             "stage_log": stage_log,
+            "accepted_records": accepted_records,
         }
         temporary = checkpoint_path.with_suffix(".tmp")
         temporary.write_text(
@@ -340,6 +354,7 @@ def run_incremental_annealing_search(
             active = None
         save_checkpoint()
 
+    save_checkpoint()
     if accepted_graphs:
         (root / "accepted_42.graph6").write_text(
             "\\n".join(encode_graph6(graph).decode("ascii") for graph in accepted_graphs)
