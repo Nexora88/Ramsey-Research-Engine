@@ -1,34 +1,38 @@
 # Exoo-derived K43 seed family
 
-This module transcribes the explicit constructions in Ge, Jayasooriya, Qiu,
-Sun and Yuan (2022), *Study of Exoo's Lower Bound for Ramsey Number R(5,5)*,
-arXiv:2212.12630, Section 1 and Examples 6.1–6.2.
+This module transcribes the cyclic construction and the 16 red-to-blue edge
+changes listed in Ge et al. (2022), *Study of Exoo's Lower Bound for Ramsey
+Number R(5,5)*, arXiv:2212.12630, Definitions 1.1–1.2 and Examples 6.1–6.2.
+The vertex 0 is retained in the two K43 variations.
 
 - exoo-cyclic-43: red cyclic distances {1,2,7,10,12,13,14,16,18,20,21}; exhaustive enumeration gives 43 red K5s and no blue K5s.
-- exoo-same-flips-no-deletion: apply the 16 red-to-blue edge changes from Definition 1.2 without deleting vertex 0; exhaustive enumeration gives 4 red and 9 blue K5s, matching Example 6.1.
-- exoo-same-flips-plus-21-22: additionally recolour edge (21,22); exhaustive enumeration gives 1 red and 11 blue K5s.
+- exoo-same-flips-no-deletion: applying all 16 listed red-to-blue changes while retaining vertex 0 gives 4 red and 9 blue K5s by exhaustive enumeration.
+- exoo-same-flips-plus-21-22: additionally recolouring edge (21,22) gives 1 red and 11 blue K5s.
 
-## Source discrepancy requiring follow-up
+## Reproducibility discrepancy
 
-Example 6.2 states that the final variation has one red and eight blue K5s.
-However, starting from the exact Definition 1.1 cyclic red-distance set,
-applying all 16 edges in Definition 1.2 as red-to-blue changes, and then
-changing (21,22) from red to blue yields 11 blue K5s in an exhaustive
-enumeration of all C(43,5) vertex subsets.
+The paper's Example 6.1 states 4 red and 0 blue K5s. Example 6.2 states
+1 red and 2 blue K5s. A literal implementation of the 16 listed edge changes,
+with vertex 0 retained as specified in those examples, gives 4 red + 9 blue
+for Example 6.1 and 1 red + 11 blue for Example 6.2.
 
-The nine blue K5s from Example 6.1 remain present because the extra edge
-(21,22) occurs in none of them. Two additional blue K5s appear:
+All nine blue K5s in the first variation remain in the second variation.
+Recolouring (21,22) creates exactly two further blue K5s:
 - (13,16,17,21,22)
 - (16,17,21,22,25)
 
-The automated regression test records the independently recomputed count
-(1 red, 11 blue), rather than hard-coding the paper's reported eight. This
-discrepancy should be checked against the authors' intended construction
-before any claim that the paper contains a mathematical error. It may reflect
-a transcription/interpretation issue in the source or a typo in Example 6.2.
+The complete red and blue vertex-5-tuples for the second variation, together
+with the construction and count comparison, are recorded in
+[EXOO_K43_EXAMPLE_6_2_CERTIFICATE.json](EXOO_K43_EXAMPLE_6_2_CERTIFICATE.json).
+The regression test exhaustively enumerates all C(43,5) subsets and compares
+the full lists with that certificate.
 
-These are near-witness seeds, not valid K43 Ramsey witnesses. No Ramsey
-lower or upper bound changes.
+The discrepancy is stated neutrally. This record does not decide whether it
+arises from a difference in intended interpretation/transcription or an error
+in the source. The published construction should be checked with the authors
+before making a definitive attribution.
 
-Reference: https://arxiv.org/abs/2212.12630 (Definitions 1.1–1.2,
-Example 6.1 and Example 6.2).
+These are near-witness seeds, not valid K43 Ramsey witnesses. No Ramsey lower
+or upper bound changes.
+
+Reference: https://arxiv.org/abs/2212.12630.
