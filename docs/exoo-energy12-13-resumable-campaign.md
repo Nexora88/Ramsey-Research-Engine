@@ -5,14 +5,14 @@ CNF per seed and three solver backends: Glucose4, CaDiCaL 1.9.5, and Kissat 4.0.
 
 ## Research budget
 
-A manually dispatched run defaults to:
+A push to the dedicated research branch or a manually dispatched run defaults to:
 
 - 5,000,000 conflicts per solver and seed
 - 3,600 seconds wall-clock limit per solver and seed
 - a 360-minute GitHub Actions job limit
 
 Pull-request validation deliberately retains the small 100,000-conflict / 900-second
-pilot budget. The larger experiment is started explicitly with `workflow_dispatch`.
+pilot budget. The larger experiment is started by pushing the dedicated research branch or explicitly with `workflow_dispatch`. Energy 12 and energy 13 run as separate parallel jobs, each running the three solvers sequentially; this keeps the one-hour per-solver timeout within the six-hour Actions job ceiling.
 
 ## Checkpoint and restart semantics
 
@@ -38,7 +38,7 @@ silently mixing evidence from different budgets.
 - A certified UNSAT result excludes only the seed-specific constrained repair
   neighbourhood encoded by that CNF; it is not an unrestricted K43 UNSAT proof.
 - The report, input CNFs, violation sets, models/proofs, and SHA-256 manifest are
-  retained as a single Actions artifact.
+  retained as a per-seed Actions artifact.
 
 No result from this targeted neighbourhood alone can establish the value of
 R(5,5).
