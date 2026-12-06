@@ -40,8 +40,8 @@ jobs:
       matrix:
         seed: [energy-12, energy-13]
     env:
-      CONFLICT_LIMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.conflict_limit || github.event_name == 'push' && '5000000' || '100000' }}
-      TIMEOUT_SECONDS: ${{ github.event_name == 'workflow_dispatch' && inputs.timeout_seconds || github.event_name == 'push' && '3600' || '900' }}
+      CONFLICT_LIMIT: ${{ github.event_name == 'workflow_dispatch' && inputs.conflict_limit || '5000000' }}
+      TIMEOUT_SECONDS: ${{ github.event_name == 'workflow_dispatch' && inputs.timeout_seconds || '3600' }}
       OUTPUT_DIR: runs/exoo-energy-targeted-repair-${{ matrix.seed }}
       SEED: ${{ matrix.seed }}
     steps:
