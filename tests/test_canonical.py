@@ -40,3 +40,13 @@ def test_duplicate_mappings_are_independently_verified(tmp_path):
     assert len(matches) == 1
     assert matches[0].candidate_index == 1
     assert verify_isomorphism_mapping(graph, graph, dict(matches[0].mapping))
+
+def test_real_nauty_canonicalizes_relabelled_graphs_when_available():
+    import shutil
+
+    if shutil.which("labelg") is None:
+        pytest.skip("nauty labelg is not installed in this environment")
+    first = Graph.from_edges(6, [(0, 1), (1, 2), (2, 3), (3, 4)])
+    relabelled = Graph.from_edges(6, [(5, 3), (3, 1), (1, 4), (4, 2)])
+    records = canonicalize_graphs([first, relabelled])
+    assert records[0].canonical_graph6 == records[1].canonical_graph6
