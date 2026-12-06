@@ -3,7 +3,7 @@
 ## Canonicalization and equivalence policy
 
 RRE uses the pinned `pynauty==2.8.8.1` binding, which bundles nauty 2.8.8.
-The binding is GPL-3.0; review the dependency/license implications before
+The binding is GPL-3.0; review dependency/license implications before
 redistributing a combined binary. Traces is not silently claimed as active:
 this implementation uses nauty through pynauty.
 
@@ -13,30 +13,36 @@ Two equivalence relations are reported separately:
 2. colour-isomorphism (vertex relabelling plus one global colour swap).
 
 Canonical certificates are compared as exact byte strings. SHA-256 is only an
-index/fingerprint. Any reported isomorphism map is checked against every pair
-of vertices, including both edges and non-edges. The map verifier does not call
-nauty.
+index/fingerprint. Every reported isomorphism map is checked against all
+vertex pairs, including both edges and non-edges, independently of nauty.
 
 ## 42-vertex discovery pilot
 
-`rre.discovery.run_mutation_search` is a deterministic, seed-pinned baseline:
-it samples edge-flip mutations from supplied valid 42-vertex representatives,
-then applies the exact full RRE monochromatic-K5 verifier. Only zero-conflict
-graphs proceed to nauty deduplication and candidate storage. The JSONL log
-records every trial, including rejected candidates and zero-yield outcomes.
+The primary pilot, `rre.discovery.run_incremental_annealing_search`, grows a
+random K30 colouring to K42 one vertex at a time. At each order it uses the
+compiled C++ simulated-annealing engine to reduce the exact monochromatic-K5
+count. It appends the next vertex only after energy reaches zero and the
+independent Python verifier confirms the graph. Each stage records its seed,
+iteration budget, energy trace, graph hash, and restartable checkpoint.
 
-This is intentionally a control experiment, not a claim that blind mutations
-are an efficient discovery method. Subsequent search strategies should include
-conflict-directed repair and switching with exact verification, each with
-separate seeds, budgets, and provenance.
+At order 42, nauty canonical certificates are compared byte-for-byte against
+the 328 supplied representatives under the selected colour-swap policy.
+Every duplicate decision carries a vertex bijection checked against all
+edges and non-edges. New candidates are stored separately from known classes.
+A bounded edge-flip mutation search remains available as a control experiment.
+
+The incremental construction is inspired by a method described in the
+McKay-Radziszowski paper; this is a new reproducible seed/parameter campaign,
+not a claim that the underlying search idea is novel. Stalled stages,
+zero-yield runs, and time-budget exhaustion are inconclusive.
 
 ## Unrestricted K43 exact SAT target
 
 The repository's unrestricted `build_r55_cnf(43, symmetry_breaking=False)`
 is the mathematical target. It has 903 edge variables and
 2 * binom(43,5) = 1,925,196 clauses. No Exoo seed, regularity condition,
-circulant restriction, fixed-core assumption, or 22+22 partition is permitted
-to remove assignments from this target.
+circulant restriction, fixed-core assumption, or 22+22 partition may remove
+assignments from this target.
 
 An AI-guided controller may rank branch variables, choose cube sizes, and
 allocate solver time from measured conflict/propagation data. It may not:
@@ -60,10 +66,10 @@ Interpretation:
 
 ## Current implementation boundary
 
-This change installs the canonicalization and candidate-deduplication
-foundation plus a bounded reproducible mutation baseline. It does not claim
-that a new graph has been found or that the full K43 SAT campaign has completed.
-The unrestricted K43 formula is defined by existing RRE code; a production
-AI-guided cube-and-conquer controller and proof-complete global run remain
-separate engineering/research work. Do not describe a timeout or UNKNOWN as
-evidence for either outcome.
+This change installs canonicalization, duplicate-map auditing, and a bounded
+incremental K30-to-K42 search pilot. It does not claim a new graph, catalogue
+completeness, or a completed K43 SAT/UNSAT result. The existing order-43
+research campaign runs the unrestricted formula with large finite budgets.
+The adaptive AI-guided cube-and-conquer controller and proof-complete global
+UNSAT coverage remain separate engineering/research work. Never treat a
+timeout or UNKNOWN as evidence for either outcome.
