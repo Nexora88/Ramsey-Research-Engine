@@ -1,9 +1,6 @@
 name: K43 multi-candidate small-budget hitting-set repair
 
 on:
-  push:
-    branches:
-      - research/k43-multicandidate-small-budget-repair-20261206
   pull_request:
     branches: [main]
 
@@ -12,7 +9,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: rre-k43-multicandidate-small-budget-repair
+  group: rre-k43-multicandidate-small-budget-repair-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
