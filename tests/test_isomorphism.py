@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import pytest
 
-pynauty = pytest.importorskip("pynauty")
-
 from rre.catalog_audit import complement_graph
 from rre.graph import Graph
 from rre.isomorphism import (
     canonical_record, same_isomorphism_class, verify_isomorphism_mapping,
     verify_mapping_between,
 )
+
+pynauty = pytest.importorskip("pynauty")
 
 
 def relabel(graph: Graph, permutation: tuple[int, ...]) -> Graph:
