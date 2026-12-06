@@ -74,6 +74,7 @@ def canonical_record(graph: Graph, *, allow_colour_swap: bool = False) -> Canoni
     if type(allow_colour_swap) is not bool:
         raise TypeError("allow_colour_swap must be bool")
     pynauty, _ = _pynauty_graph(graph)
+    pynauty, _ = _pynauty_graph(graph)
     variants = [(False, graph)]
     if allow_colour_swap:
         variants.append((True, complement_graph(graph)))
