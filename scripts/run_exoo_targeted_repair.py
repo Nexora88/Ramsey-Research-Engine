@@ -307,7 +307,7 @@ def run_kissat(kissat: str, clauses: list[tuple[int, ...]], formula: Any,
                 record["proof_status"] = "missing proof or checker"
             return record
         record["status"] = "unknown"
-        record["error"] = f"Kissat exited with code {process.returncode}"
+        record["termination"] = "Kissat stopped without a SAT/UNSAT result (for example, conflict budget exhausted)"
         return record
     except (OSError, subprocess.TimeoutExpired, ImportError, ValueError) as exc:
         record["status"] = "backend_error"
@@ -320,80 +320,108 @@ def run_kissat(kissat: str, clauses: list[tuple[int, ...]], formula: Any,
             process.wait()
 
 
+def _write_checkpoint(path: Path, checkpoint: dict[str, Any]) -> None:
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(checkpoint, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    temporary.replace(path)
+
 def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
-                 timeout_seconds: int, checker: str | None, kissat: str) -> dict[str, Any]:
+                 timeout_seconds: int, checker: str | None, kissat: str,
+                 resume: bool = False, seed: str | None = None) -> dict[str, Any]:
     output.mkdir(parents=True, exist_ok=True)
+    checkpoint_path = output / 'campaign.checkpoint.json'
+    config = {'conflict_limit_per_solver': conflict_limit,
+              'timeout_seconds_per_solver': timeout_seconds,
+              'solver_order': list(SOLVERS), 'solver_versions': SOLVER_VERSIONS, 'seed': seed}
+    if resume and checkpoint_path.exists():
+        checkpoint = json.loads(checkpoint_path.read_text(encoding='utf-8'))
+        if checkpoint.get('schema') != 'rre.exoo-targeted-repair-checkpoint.v1':
+            raise ValueError('Unsupported checkpoint schema; start a fresh run')
+        if checkpoint.get('config') != config:
+            raise ValueError('Checkpoint budget/solver configuration differs; use a fresh run')
+    else:
+        checkpoint = {'schema': 'rre.exoo-targeted-repair-checkpoint.v1',
+                      'config': config, 'status': 'running', 'cnf_sha256': {}, 'completed': {}}
+        _write_checkpoint(checkpoint_path, checkpoint)
     reports = []
-    for label, filename in SEED_FILES.items():
+    if seed is not None and seed not in SEED_FILES:
+        raise ValueError(f'Unknown seed selection: {seed}')
+    selected_seeds = {label: filename for label, filename in SEED_FILES.items()
+                      if seed is None or label == seed}
+    for label, filename in selected_seeds.items():
         seed_data, graph = load_seed(artifact_dir / filename)
         violations, critical = enumerate_violations(graph)
         formula, clauses, free_edges, fixed_literals = make_instance(graph)
-        expected_energy = seed_data.get("energy", seed_data.get("best_energy"))
+        expected_energy = seed_data.get('energy', seed_data.get('best_energy'))
         if len(violations) != expected_energy:
-            raise ValueError(
-                f"{label}: expected energy {expected_energy}, got {len(violations)}"
-            )
+            raise ValueError(f'{label}: expected energy {expected_energy}, got {len(violations)}')
         seed_out = output / label
         seed_out.mkdir(parents=True, exist_ok=True)
-        violation_path = seed_out / "violations.json"
+        violation_path = seed_out / 'violations.json'
         violation_path.write_text(json.dumps({
-            "seed_graph_sha256": graph.digest(),
-            "energy": len(violations),
-            "violations": violations,
-            "critical_vertices": critical,
-            "critical_vertex_count": len(critical),
-            "free_edges": [list(edge) for edge in free_edges],
-            "free_edge_count": len(free_edges),
-            "fixed_edge_count": len(fixed_literals),
-        }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        cnf_path = seed_out / "targeted-k43.cnf"
+            'seed_graph_sha256': graph.digest(), 'energy': len(violations),
+            'violations': violations, 'critical_vertices': critical,
+            'critical_vertex_count': len(critical),
+            'free_edges': [list(edge) for edge in free_edges],
+            'free_edge_count': len(free_edges), 'fixed_edge_count': len(fixed_literals)
+        }, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+        cnf_path = seed_out / 'targeted-k43.cnf'
         write_cnf(cnf_path, formula, clauses, critical)
         cnf_hash = sha256(cnf_path)
-        results = [
-            (run_kissat(kissat, clauses, formula, fixed_literals, seed_out,
-                        cnf_path, conflict_limit, timeout_seconds, checker)
-             if name == "kissat404" else
-             run_one_solver(name, clauses, formula, fixed_literals,
-                            seed_out, cnf_path, conflict_limit, timeout_seconds, checker))
-            for name in SOLVERS
-        ]
+        previous_hash = checkpoint['cnf_sha256'].get(label)
+        if previous_hash is not None and previous_hash != cnf_hash:
+            raise ValueError(f'{label}: checkpoint CNF hash mismatch')
+        checkpoint['cnf_sha256'][label] = cnf_hash
+        results = []
+        for name in SOLVERS:
+            key = label + ':' + name
+            prior = checkpoint['completed'].get(key) if resume else None
+            if prior is not None:
+                results.append(prior)
+                continue
+            result = (
+                run_kissat(kissat, clauses, formula, fixed_literals, seed_out, cnf_path,
+                           conflict_limit, timeout_seconds, checker)
+                if name == 'kissat404' else
+                run_one_solver(name, clauses, formula, fixed_literals, seed_out, cnf_path,
+                               conflict_limit, timeout_seconds, checker)
+            )
+            result['cnf_sha256'] = cnf_hash
+            checkpoint['completed'][key] = result
+            checkpoint['status'] = 'running'
+            _write_checkpoint(checkpoint_path, checkpoint)
+            results.append(result)
         reports.append({
-            "seed": label, "energy": len(violations),
-            "seed_graph_sha256": graph.digest(),
-            "violations_path": violation_path.name,
-            "violations_sha256": sha256(violation_path),
-            "critical_vertices": critical,
-            "critical_vertex_count": len(critical),
-            "free_edge_count": len(free_edges),
-            "fixed_edge_count": len(fixed_literals),
-            "cnf_path": cnf_path.name, "cnf_sha256": cnf_hash,
-            "variables": formula.variable_count, "clauses": len(clauses),
-            "same_cnf_all_solvers": True, "results": results,
-            "interpretation": (
-                "This CNF frees every edge incident to a vertex in the union of "
-                "all seed monochromatic-K5 violations and fixes every other edge "
-                "to its seed colour. UNSAT excludes only this constrained repair "
-                "neighbourhood; it is not an unrestricted K43 UNSAT proof."
-            ),
+            'seed': label, 'energy': len(violations), 'seed_graph_sha256': graph.digest(),
+            'violations_path': violation_path.name, 'violations_sha256': sha256(violation_path),
+            'critical_vertices': critical, 'critical_vertex_count': len(critical),
+            'free_edge_count': len(free_edges), 'fixed_edge_count': len(fixed_literals),
+            'cnf_path': cnf_path.name, 'cnf_sha256': cnf_hash,
+            'variables': formula.variable_count, 'clauses': len(clauses),
+            'same_cnf_all_solvers': all(item.get('cnf_sha256') == cnf_hash for item in results),
+            'results': results,
+            'interpretation': ('This CNF frees every edge incident to a vertex in the union of '
+                'all seed monochromatic-K5 violations and fixes every other edge to its seed colour. '
+                'UNSAT excludes only this constrained repair neighbourhood; it is not an unrestricted K43 UNSAT proof.')
         })
     report = {
-        "schema": "rre.exoo-energy-targeted-repair", "schema_version": 1,
-        "pysat_version": importlib.metadata.version("python-sat"),
-        "python_version": platform.python_version(), "platform": platform.platform(),
-        "conflict_limit_per_solver": conflict_limit,
-        "timeout_seconds_per_solver": timeout_seconds,
-        "solver_order": list(SOLVERS), "seeds": reports,
+        'schema': 'rre.exoo-energy-targeted-repair', 'schema_version': 2,
+        'pysat_version': importlib.metadata.version('python-sat'),
+        'python_version': platform.python_version(), 'platform': platform.platform(),
+        'conflict_limit_per_solver': conflict_limit, 'timeout_seconds_per_solver': timeout_seconds,
+        'solver_order': list(SOLVERS), 'seeds': reports, 'checkpoint_path': checkpoint_path.name,
+        'resume_semantics': ('Completed solver/seed units are checkpointed atomically and reused on restart. '
+            'If a process stops inside a solver call, that in-flight call restarts from its beginning; '
+            'solver-internal search state is not serialized.')
     }
-    report_path = output / "campaign-report.json"
-    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n",
-                           encoding="utf-8")
-    manifest = {
-        str(path.relative_to(output)): sha256(path)
-        for path in sorted(output.rglob("*")) if path.is_file() and path.name != "sha256-manifest.json"
-    }
-    (output / "sha256-manifest.json").write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    report_path = output / 'campaign-report.json'
+    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    checkpoint['status'] = 'complete'
+    checkpoint['report_sha256'] = sha256(report_path)
+    _write_checkpoint(checkpoint_path, checkpoint)
+    manifest = {str(path.relative_to(output)): sha256(path) for path in sorted(output.rglob('*'))
+                if path.is_file() and path.name != 'sha256-manifest.json'}
+    (output / 'sha256-manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n', encoding='utf-8')
     print(json.dumps(report, indent=2))
     return report
 
@@ -406,9 +434,13 @@ def main() -> None:
     parser.add_argument("--timeout-seconds", type=int, default=900)
     parser.add_argument("--drat-trim", default=shutil.which("drat-trim"))
     parser.add_argument("--kissat", required=True)
+    parser.add_argument("--seed", choices=tuple(SEED_FILES), default=None,
+                        help="Run one seed; use separate jobs to run both seeds in parallel")
+    parser.add_argument("--resume", action="store_true",
+                        help="Resume from the atomic solver/seed checkpoint in output-dir")
     args = parser.parse_args()
     report = run_campaign(args.artifact_dir, args.output_dir, args.conflict_limit,
-                          args.timeout_seconds, args.drat_trim, args.kissat)
+                          args.timeout_seconds, args.drat_trim, args.kissat, args.resume, args.seed)
     if any(item["status"] == "backend_error" for seed in report["seeds"]
            for item in seed["results"]):
         raise SystemExit(3)
