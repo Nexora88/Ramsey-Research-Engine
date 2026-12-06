@@ -70,7 +70,6 @@ mirrors, RRE implementations, and RRE claims are kept distinct.
 
 A DRUP file exists only after an UNSAT run whose solver build emitted a proof. In that case, re-check it with `rre verify-drup --cnf runs/r55-N.cnf --proof runs/r55-N.drup --json` (replace `N` with the run's vertex count). A SAT run such as the six-vertex smoke test does not create a DRUP proof file.
 
-
 ## Cross-solver experiments
 
 Run DFS, Glucose4 SAT, Z3 SMT, and cvc5 SMT in isolated processes on the same graph
@@ -78,14 +77,13 @@ order, with per-engine limits, sampled peak memory, and SHA-256 artifact
 manifests:
 
 ```sh
-rre compare --vertices 6 --output-dir runs/compare-6 \\
-  --dfs-node-limit 100000 --sat-conflict-budget 100000 \\
+rre compare --vertices 6 --output-dir runs/compare-6 \
+  --dfs-node-limit 100000 --sat-conflict-budget 100000 \
   --smt-timeout-ms 30000 --wall-timeout-seconds 60 --json
 ```
 
 See [the comparison protocol](docs/CROSS_SOLVER_COMPARISON.md) for the
 interpretation of SAT/UNSAT, timeouts, resource budgets, and proof limits.
-
 
 ## R(5,5) order 43-46 research campaign
 
@@ -95,15 +93,14 @@ restartable campaign checkpoints and external proof checkers:
 ```sh
 rre research-campaign --vertices 43 44 45 46 --output-dir runs/r55-43-46 \
   --dfs-node-limit 1000000 --sat-conflict-budget 10000000 \
-  --smt-timeout-ms 300000 --wall-timeout-seconds 900 \\
-  --drat-trim-checker third_party/drat-trim/drat-trim \\
+  --smt-timeout-ms 300000 --wall-timeout-seconds 900 \
+  --drat-trim-checker third_party/drat-trim/drat-trim \
   --carcara-checker third_party/carcara/target/release/carcara --json
 ```
 
 Resume the same campaign with `--resume`. See
 [the 43-46 campaign protocol](docs/RESEARCH_CAMPAIGN_43_46.md) for formula
 sizes, proof boundaries, and interpretation of each order's results.
-
 
 ## Candidate-to-catalog audit
 
@@ -120,7 +117,6 @@ result is limited to the supplied catalog and is not a proof of novelty or
 catalog completeness. See
 [the catalog audit protocol](docs/CATALOG_ISOMORPHISM_AUDIT.md).
 
-
 ## External DRUP/DRAT proof cross-check
 
 For independent verification beyond RRE's own DRUP checker, build the pinned
@@ -135,7 +131,6 @@ The checker source commit and license are recorded in
 `data/proof_checkers.yml`. The result is accepted only on a zero exit code
 and DRAT-trim's explicit `s VERIFIED` line. See
 [solver integration](docs/SOLVER_INTEGRATION.md).
-
 
 ## Proof-producing SMT path
 
@@ -157,7 +152,6 @@ rre verify-alethe --smt2 runs/cvc5-43/r55-43.smt2 \
 A bare Z3 or cvc5 UNSAT status is not a proof. See
 [solver integration](docs/SOLVER_INTEGRATION.md).
 
-
 ## Public research operations
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for scientific contribution and provenance
@@ -166,3 +160,11 @@ Actions schedule, resource limits, checkpoint behavior, and artifact review.
 The automated campaign records independent DRAT-trim and Carcara checks when
 proof files are emitted. A solver's bare UNSAT result is never upgraded to a
 mathematical proof; Z3 UNSAT remains uncertified in the current adapter.
+
+## Published-construction audit
+
+The repository includes an exhaustive audit of the K43 variation in Ge et al.,
+*Study of Exoo's Lower Bound for Ramsey number R(5,5)*, Example 6.2. The audit
+enumerates all 962,598 five-vertex subsets and records the full monochromatic-K5
+tuples. See [the audit report](docs/GE_ET_AL_2022_EXAMPLE_6_2_AUDIT.md) and
+reproduce it with `python scripts/audit_ge_2022_example_6_2.py`.
