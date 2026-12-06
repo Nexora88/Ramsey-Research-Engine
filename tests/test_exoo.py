@@ -37,3 +37,20 @@ def test_exoo_seed_family_is_deterministic_and_not_mislabeled_as_witness():
         (name, graph.digest()) for name, graph in second
     ]
     assert all(not verify_graph(graph)["valid"] for _, graph in first)
+
+
+def test_example_62_extra_blue_cliques_are_explicitly_present():
+    graph = dict(exoo_k43_seed_family())["exoo-same-flips-plus-21-22"]
+    blue = tuple((~row) & ((1 << graph.n) - 1) & ~(1 << i)
+                 for i, row in enumerate(graph.adjacency))
+    extra = {
+        (13, 16, 17, 21, 22),
+        (16, 17, 21, 22, 25),
+    }
+    found = {
+        vertices for vertices in combinations(range(graph.n), 5)
+        if all((blue[vertex] & sum(1 << item for item in vertices)).bit_count() == 4
+               for vertex in vertices)
+    }
+    assert len(found) == 11
+    assert extra <= found
