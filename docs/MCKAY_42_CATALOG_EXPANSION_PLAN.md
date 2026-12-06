@@ -30,9 +30,14 @@ complements. The page also cautions that more graphs may exist. Accordingly:
 - The 328-record source is a known-witness corpus, not a completeness theorem.
 
 The repository already has `rre verify-catalog` and
-`rre compare-catalog`. This work must extend and reuse those facilities
-rather than silently introduce a second incompatible graph format or claim
-that catalog comparison proves completeness.
+`rre compare-catalog`. The stage-1 audit implementation is in
+`rre/catalog_audit.py`, with the runnable entry point
+`scripts/audit_mckay_catalog.py` and focused tests in
+`tests/test_catalog_audit.py`. It reuses the repository graph model and strict
+graph6 decoder, cross-checks a separately implemented verifier against RRE,
+and emits the 656-row CSV, oriented graph6 file, and SHA-256 manifest.
+The source file is pinned to 47,888 bytes and SHA-256
+`067902e853d87b49bcef0d1d4c0e3bbadd238ee18bc65341b079a3ca4780eccb`.
 
 ## Stage 1 — Exhaustively audit the existing source corpus
 
@@ -53,7 +58,7 @@ that catalog comparison proves completeness.
    preserves the K5-free property.
 5. Produce a deterministic 656-row machine-readable inventory with source
    record ID, orientation (source/complement), graph6 encoding, order, edge
-   count, degree summary, canonical hash, and verifier outcome.
+   count, degree sequence and histogram, labelled-graph SHA-256, and verifier outcome.
 6. Record both the 328 source rows and 656 oriented rows explicitly; retain
    complement-pair IDs so downstream reports do not double-count them.
 
