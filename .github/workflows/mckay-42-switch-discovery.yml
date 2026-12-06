@@ -1,0 +1,60 @@
+name: McKay 42-vertex switch discovery
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "41 3 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mckay42-switch-discovery-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install nauty/Traces
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nauty build-essential git
+          LABELG="$(command -v labelg || command -v nauty-labelg || find /usr/bin /usr/local/bin -type f -name '*labelg*' -perm -111 -print -quit)"
+          if [ -z "$LABELG" ]; then
+            git clone --depth 1 https://github.com/nauty/nauty.git /tmp/nauty
+            cd /tmp/nauty
+            ./configure
+            make labelg
+            LABELG="$(find . -type f -name labelg -perm -111 -print -quit)"
+            test -n "$LABELG"
+            sudo install -m 0755 "$LABELG" /usr/local/bin/labelg
+          else
+            sudo ln -sf "$LABELG" /usr/local/bin/labelg
+          fi
+          command -v labelg
+      - name: Install RRE research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,research]"
+      - name: Run deterministic 42-vertex switch discovery
+        run: |
+          python scripts/discover_mckay_42_switches.py \
+            --output-dir artifacts/mckay-42-switch-discovery
+      - name: Upload discovery corpus and provenance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-mckay-42-switch-discovery-${{ github.run_id }}
+          path: artifacts/mckay-42-switch-discovery/
+          if-no-files-found: error
+          retention-days: 90
