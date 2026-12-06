@@ -1,0 +1,65 @@
+name: K43 multi-candidate small-budget hitting-set repair
+
+on:
+  push:
+    branches:
+      - research/k43-multicandidate-small-budget-repair-20261206
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: rre-k43-multicandidate-small-budget-repair
+  cancel-in-progress: false
+
+jobs:
+  multi-candidate-repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore archived K43 intensive-search checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: rre-k43-intensive-local-sat-47566561518
+          run-id: 47566561518
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: runs/parent
+      - name: Build pinned DRAT-trim checker
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Install RRE and pinned solver dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers]"
+      - name: Run deterministic multi-candidate campaign
+        run: |
+          python scripts/run_k43_multicandidate_repair.py \
+            --parent-checkpoint runs/parent/intensive/intensive.checkpoint.json \
+            --output-dir runs/k43-multicandidate-repair \
+            --checkpoint runs/k43-multicandidate-repair/campaign.checkpoint.json \
+            --drat-trim third_party/drat-trim/drat-trim \
+            --candidates 12 \
+            --iterations-per-candidate 5000000 \
+            --hitting-set-trials 64 \
+            --min-movable-vertices 8 \
+            --max-movable-vertices 18 \
+            --conflict-budget 5000000 \
+            --seed 20261206
+      - name: Upload checkpoint and raw candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-k43-multicandidate-repair-${{ github.run_id }}
+          path: runs/k43-multicandidate-repair/
+          if-no-files-found: error
+          retention-days: 90
