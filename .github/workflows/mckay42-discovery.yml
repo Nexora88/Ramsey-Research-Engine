@@ -10,7 +10,7 @@ on:
       - "data/mckay_r55_42some.graph6"
       - ".github/workflows/mckay42-discovery.yml"
   push:
-    branches: ["feature/**"]
+    branches: [main, "feature/**"]
     paths:
       - "rre/discovery.py"
       - "rre/isomorphism.py"
