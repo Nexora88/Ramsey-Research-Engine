@@ -1,4 +1,3 @@
-import pytest
 from itertools import combinations
 
 from rre.graph import Graph
@@ -36,6 +35,7 @@ def test_checkpoint_is_written_atomically(tmp_path):
 
 def test_resume_rejects_a_different_solver_budget(tmp_path):
     import json
+
     import pytest
 
     from scripts.run_exoo_targeted_repair import (
@@ -51,6 +51,7 @@ def test_resume_rejects_a_different_solver_budget(tmp_path):
             "timeout_seconds_per_solver": 3_600,
             "solver_order": list(SOLVERS),
             "solver_versions": SOLVER_VERSIONS,
+            "seed": None,
         },
         "status": "running", "cnf_sha256": {}, "completed": {},
     }
