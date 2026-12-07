@@ -11,10 +11,15 @@ The vertex 0 is retained in the two K43 variations.
 
 ## Reproducibility discrepancy
 
-The paper's Example 6.1 states 4 red and 0 blue K5s. Example 6.2 states
-1 red and 2 blue K5s. A literal implementation of the 16 listed edge changes,
-with vertex 0 retained as specified in those examples, gives 4 red + 9 blue
-for Example 6.1 and 1 red + 11 blue for Example 6.2.
+The paper's Example 6.1 states 4 red and 9 blue K5s. Example 6.2 states
+1 red and 8 blue K5s (arXiv:2212.12630v3, printed page 21). A literal
+implementation of the 16 listed edge changes, with vertex 0 retained as
+specified in those examples, gives 4 red + 9 blue for Example 6.1 and
+1 red + 11 blue for Example 6.2.
+
+An earlier draft incorrectly recorded the source-reported Example 6.2 blue
+count as 2. Direct inspection of the v3 PDF confirms the source says 8; the
+machine-readable certificate has been corrected accordingly.
 
 All nine blue K5s in the first variation remain in the second variation.
 Recolouring (21,22) creates exactly two further blue K5s:
