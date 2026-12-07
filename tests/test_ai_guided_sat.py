@@ -184,3 +184,45 @@ def test_k43_runner_rejects_cube_index_outside_partition(tmp_path, monkeypatch):
             drat_trim_checker="fake-drat-trim",
             cube_indices=[2],
         )
+
+
+def test_k43_checkpoint_records_running_cube_before_solver_call(tmp_path, monkeypatch):
+    import json
+    import pysat.solvers
+
+    _install_fake_k43_runner(monkeypatch, solver_answer=True)
+
+    class InterruptingSolver:
+        def __init__(self, *, with_proof=False):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, traceback):
+            return False
+
+        def append_formula(self, clauses):
+            return None
+
+        def conf_budget(self, budget):
+            return None
+
+        def solve_limited(self, *, expect_interrupt=False):
+            raise RuntimeError("simulated worker interruption")
+
+    monkeypatch.setattr(pysat.solvers, "Glucose4", InterruptingSolver)
+    with pytest.raises(RuntimeError, match="simulated worker interruption"):
+        run_ai_guided_k43(
+            tmp_path,
+            cube_depth=1,
+            conflict_budget_per_cube=10,
+            drat_trim_checker="fake-drat-trim",
+            cube_indices=[0],
+        )
+
+    checkpoint = json.loads((tmp_path / "checkpoint.json").read_text())
+    record = checkpoint["cubes"]["cube-0000"]
+    assert record["status"] == "running"
+    assert record["terminal"] is False
+    assert record["attempt"] == 1
