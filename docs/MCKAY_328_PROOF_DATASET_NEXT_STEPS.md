@@ -9,6 +9,8 @@ The project has a completed GitHub Actions experiment:
 - Artifact: `rre-mckay-42-to-43-run-47552055272`
 - Artifact ID: `15946690145`
 - Artifact size: 3,336,852 bytes
+- Downloaded raw ZIP SHA-256 (independently computed during this audit): `099e3e27ac2c09d1ca10a02df0863e74b26f9811fa2231f8d4eb8d01c14c7816`
+- Downloaded ZIP structure audit: 986 entries; 328 per-core manifests; 328 unique core hashes; 328 unique CNF hashes; 328 UNSAT records; 328 terminal records; 328 external DRAT-trim `verified: true` records
 - GitHub artifact expiry: 2027-01-04T18:11:50Z
 - Workflow conclusion: success
 - Reported experiment result: 328/328 supplied fixed-core extension instances UNSAT; 328/328 DRAT-trim accepted proofs; zero SAT extensions and zero UNKNOWN instances.
