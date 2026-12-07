@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import itertools
 
-
 BLUE_CYCLIC_DISTANCES = frozenset({3, 4, 5, 6, 8, 9, 11, 15, 17, 19})
 EXOO_42_RED_TO_BLUE = frozenset(
     {
