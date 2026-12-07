@@ -22,6 +22,8 @@ _ARTIFACT = re.compile(r"rre-ai-guided-k43-cube-(\d+)$")
 
 def _validate_exhaustive_manifest(manifest: dict[str, Any]) -> None:
     """Fail closed unless the manifest is the exact full Boolean cube partition."""
+    if manifest.get("vertices") != 43 or type(manifest.get("vertices")) is not int:
+        raise ValueError("exhaustive manifest must describe the 43-vertex formula")
     depth = manifest.get("cube_depth")
     cube_count = manifest.get("cube_count")
     split_variables = manifest.get("split_variables")
@@ -47,10 +49,14 @@ def _validate_exhaustive_manifest(manifest: dict[str, Any]) -> None:
         raise ValueError("manifest does not contain every exhaustive cube")
     expected_assignments = [list(bits) for bits in itertools.product((False, True), repeat=depth)]
     for index, (record, assignment) in enumerate(zip(cubes, expected_assignments, strict=True)):
+        recorded_assignment = record.get("assignment") if isinstance(record, dict) else None
         if (not isinstance(record, dict)
+                or type(record.get("index")) is not int
                 or record.get("index") != index
                 or record.get("cube_id") != f"cube-{index:04d}"
-                or record.get("assignment") != assignment):
+                or not isinstance(recorded_assignment, list)
+                or any(type(bit) is not bool for bit in recorded_assignment)
+                or recorded_assignment != assignment):
             raise ValueError("cube manifest is not a disjoint, exhaustive ordered Boolean partition")
 
 
