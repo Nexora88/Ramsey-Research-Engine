@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
+from rre.ai_guided_sat import _cube_literals, _write_cube_dimacs
 from rre.graph6 import decode_graph6
+from rre.sat import build_r55_cnf, write_dimacs
 from rre.proof import verify_drup_files
 from rre.verify import verify_graph
 from rre.external_proof import verify_with_drat_trim
@@ -34,6 +38,31 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _validate_cube_cnf(
+    cnf_path: Path,
+    manifest: dict[str, Any],
+    record: dict[str, Any],
+    assignment: list[bool],
+    formula: Any,
+) -> None:
+    """Rebuild the unrestricted base formula and exact cube CNF from source."""
+    base_stream = io.StringIO()
+    write_dimacs(formula, base_stream)
+    base_digest = hashlib.sha256(base_stream.getvalue().encode("ascii")).hexdigest()
+    if base_digest != manifest.get("formula_sha256"):
+        raise ValueError("rebuilt unrestricted K43 formula hash differs from the campaign manifest")
+
+    split_variables = [tuple(edge) for edge in manifest.get("split_variables", [])]
+    units = _cube_literals(formula.variables, split_variables, tuple(assignment))
+    if record.get("unit_literals") != units:
+        raise ValueError("saved cube unit literals differ from the exhaustive manifest assignment")
+    with tempfile.TemporaryDirectory(prefix="rre-k43-cnf-check-") as temporary:
+        expected_path = Path(temporary) / "expected-cube.cnf"
+        _write_cube_dimacs(formula, units, expected_path)
+        if _sha256(expected_path) != _sha256(cnf_path):
+            raise ValueError("saved cube CNF is not the exact unrestricted base formula plus its cube units")
+
+
 def merge_cube_artifacts(
     artifact_root: str | Path,
     output_dir: str | Path,
@@ -58,6 +87,7 @@ def merge_cube_artifacts(
     metadata: dict[str, Any] | None = None
     merged: dict[str, Any] = {}
     seen_indices: set[int] = set()
+    formula: Any | None = None
 
     for artifact_dir in sorted(path for path in root.iterdir() if path.is_dir()):
         match = _ARTIFACT.fullmatch(artifact_dir.name)
@@ -159,6 +189,9 @@ def merge_cube_artifacts(
                 raise ValueError(f"{artifact_dir}: cube CNF is missing or has a hash mismatch")
             if drat_trim_checker is None:
                 raise ValueError("DRAT-trim checker is required to revalidate terminal UNSAT evidence")
+            if formula is None:
+                formula = build_r55_cnf(43, symmetry_breaking=False)
+            _validate_cube_cnf(cnf, manifest, record, expected.get("assignment", []), formula)
             internal_ok, internal_message = verify_drup_files(cnf, proof)
             if not internal_ok:
                 raise ValueError(f"{artifact_dir}: restored DRUP proof failed internal recheck: {internal_message}")
