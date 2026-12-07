@@ -44,7 +44,7 @@ jobs:
           python-version: "3.12"
       - name: Validate requested exhaustive partition
         env:
-          CUBE_DEPTH: ${{ inputs.cube_depth }}
+          CUBE_DEPTH: ${{ inputs.cube_depth || 4 }}
         shell: bash
         run: |
           if ! [[ "$CUBE_DEPTH" =~ ^[0-4]$ ]]; then
@@ -61,7 +61,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/restore
       - name: Restore legacy sequential K43 run #8 artifact for cube 0
-        if: ${{ inputs.resume_run_id != '' && matrix.cube_index == 0 }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.resume_run_id != '' && matrix.cube_index == 0 }}
         uses: actions/download-artifact@v4
         continue-on-error: true
         with:
@@ -97,7 +97,7 @@ jobs:
         env:
           CUBE_INDEX: ${{ matrix.cube_index }}
           CUBE_DEPTH: ${{ inputs.cube_depth }}
-          CONFLICT_BUDGET: ${{ inputs.conflict_budget_per_cube }}
+          CONFLICT_BUDGET: ${{ inputs.conflict_budget_per_cube || 100000000 }}
         run: |
           if [ "$CUBE_INDEX" -ge "$((1 << CUBE_DEPTH))" ]; then
             echo "Cube index outside requested partition; no-op."
@@ -144,6 +144,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Prepare artifact download directory
+        run: mkdir -p artifacts/per-cube
       - name: Download all available per-cube artifacts
         continue-on-error: true
         uses: actions/download-artifact@v4
