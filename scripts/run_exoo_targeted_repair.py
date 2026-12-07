@@ -357,6 +357,13 @@ def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
                             seed_out, cnf_path, conflict_limit, timeout_seconds, checker))
             for name in SOLVERS
         ]
+        # Bind every solver record to the exact seed and DIMACS bytes it consumed.
+        for result in results:
+            result["seed_graph_sha256"] = graph.digest()
+            result["cnf_sha256"] = cnf_hash
+        same_cnf_all_solvers = len({item["cnf_sha256"] for item in results}) == 1
+        if not same_cnf_all_solvers:
+            raise RuntimeError(f"{label}: solver records do not share one CNF hash")
         reports.append({
             "seed": label, "energy": len(violations),
             "seed_graph_sha256": graph.digest(),
@@ -368,7 +375,7 @@ def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
             "fixed_edge_count": len(fixed_literals),
             "cnf_path": cnf_path.name, "cnf_sha256": cnf_hash,
             "variables": formula.variable_count, "clauses": len(clauses),
-            "same_cnf_all_solvers": True, "results": results,
+            "same_cnf_all_solvers": same_cnf_all_solvers, "results": results,
             "interpretation": (
                 "This CNF frees every edge incident to a vertex in the union of "
                 "all seed monochromatic-K5 violations and fixes every other edge "
