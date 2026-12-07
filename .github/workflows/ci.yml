@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:
@@ -45,7 +48,7 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         run: python -m pip install pynauty==2.8.8.1
       - name: Compile Python sources
-        run: python -m compileall -q rre tests
+        run: python -m compileall -q rre tests scripts
       - name: Run tests
         env:
           RRE_REQUIRE_LABELG: ${{ runner.os == 'Linux' && '1' || '0' }}
@@ -63,3 +66,43 @@ jobs:
           retention-days: 90
       - name: Lint
         run: ruff check .
+
+  independent-mckay-proof-audit:
+    name: Independent rebuild + fresh DRAT-trim (328 cores)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download original 328-core proof artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: rre-mckay-42-to-43-run-47552055272
+          repository: ${{ github.repository }}
+          run-id: 47552055272
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: proof-bundle
+      - name: Build pinned DRAT-trim checker
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc git
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+          sha256sum third_party/drat-trim/drat-trim
+      - name: Independently rebuild all 328 CNFs and freshly verify all proofs
+        run: |
+          python scripts/independent_mckay_extension_audit.py             --catalog data/mckay_r55_42some.graph6             --artifact-dir proof-bundle             --checker third_party/drat-trim/drat-trim             --output-dir artifacts/independent-mckay-audit
+      - name: Upload independent audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-independent-mckay-audit-${{ github.run_id }}
+          path: artifacts/independent-mckay-audit/
+          if-no-files-found: warn
+          retention-days: 90
