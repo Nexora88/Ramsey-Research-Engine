@@ -215,3 +215,14 @@ def test_manifest_rejects_repeated_split_variable(tmp_path):
 
     with pytest.raises(ValueError, match="split variables are not unique"):
         merger.merge_cube_artifacts(tmp_path, tmp_path / "merged")
+
+
+def test_manifest_rejects_non_boolean_assignment_values(tmp_path):
+    _write_worker(tmp_path, 0, status="unknown", terminal=False)
+    manifest_path = tmp_path / "rre-ai-guided-k43-cube-0" / "cube_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["cubes"][0]["assignment"] = [0]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="disjoint, exhaustive"):
+        merger.merge_cube_artifacts(tmp_path, tmp_path / "merged")
