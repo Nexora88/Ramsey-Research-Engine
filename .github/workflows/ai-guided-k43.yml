@@ -1,12 +1,10 @@
 name: AI-guided exact K43 cube campaign
 
 on:
-  push:
-    branches: [main, research/ai-guided-exact-k43-cubes-20261206]
   workflow_dispatch:
     inputs:
       cube_depth:
-        description: Number of ranked split variables (2^depth exhaustive cubes)
+        description: Number of ranked split variables (2^depth exhaustive cubes; maximum 4)
         required: true
         type: number
         default: 4
@@ -15,23 +13,95 @@ on:
         required: true
         type: number
         default: 100000000
+      resume_run_id:
+        description: Optional prior Actions run ID whose per-cube artifacts should be restored
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ai-guided-exact-k43
   cancel-in-progress: false
 
 jobs:
-  k43:
+  k43-cube:
+    name: K43 cube ${{ matrix.cube_index }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        cube_index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Resolve and validate campaign inputs
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_CUBE_DEPTH: ${{ inputs.cube_depth }}
+          INPUT_CONFLICT_BUDGET: ${{ inputs.conflict_budget_per_cube }}
+        shell: bash
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_CUBE_DEPTH" ]; then
+            CUBE_DEPTH="$INPUT_CUBE_DEPTH"
+          else
+            CUBE_DEPTH=4
+          fi
+          if ! [[ "$CUBE_DEPTH" =~ ^[0-4]$ ]]; then
+            echo "cube_depth must be an integer from 0 through 4 (the workflow matrix contains at most 16 cubes)." >&2
+            exit 1
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_CONFLICT_BUDGET" ]; then
+            CONFLICT_BUDGET="$INPUT_CONFLICT_BUDGET"
+          else
+            CONFLICT_BUDGET=100000000
+          fi
+          if ! [[ "$CONFLICT_BUDGET" =~ ^[0-9]+$ ]]; then
+            echo "conflict_budget_per_cube must be a non-negative integer." >&2
+            exit 1
+          fi
+          echo "CUBE_DEPTH=$CUBE_DEPTH" >> "$GITHUB_ENV"
+          echo "CONFLICT_BUDGET=$CONFLICT_BUDGET" >> "$GITHUB_ENV"
+      - name: Restore this cube from a previous run
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.resume_run_id != '' }}
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: rre-ai-guided-k43-cube-${{ matrix.cube_index }}
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/restore
+      - name: Restore legacy sequential K43 run #8 artifact for cube 0
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.resume_run_id != '' && matrix.cube_index == 0 }}
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: rre-ai-guided-exact-k43-${{ inputs.resume_run_id }}
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/legacy-restore
+      - name: Place restored cube checkpoint
+        shell: bash
+        env:
+          CUBE_INDEX: ${{ matrix.cube_index }}
+        run: |
+          mkdir -p artifacts/ai-guided-k43
+          if [ -f artifacts/restore/checkpoint.json ]; then
+            cp artifacts/restore/checkpoint.json artifacts/ai-guided-k43/checkpoint.json
+          elif [ "$CUBE_INDEX" = "0" ] && [ -f artifacts/legacy-restore/checkpoint.json ]; then
+            cp artifacts/legacy-restore/checkpoint.json artifacts/ai-guided-k43/checkpoint.json
+          fi
+          cube_dir="cube-$(printf '%04d' "$CUBE_INDEX")"
+          if [ -d "artifacts/restore/$cube_dir" ]; then
+            cp -a "artifacts/restore/$cube_dir" artifacts/ai-guided-k43/
+          fi
       - name: Build pinned DRAT-trim checker
         run: |
           git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
@@ -41,18 +111,84 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,solvers,research]"
-      - name: Run exhaustive proof-preserving K43 cube campaign
+      - name: Run this exhaustive K43 cube
+        env:
+          CUBE_INDEX: ${{ matrix.cube_index }}
         run: |
+          if [ "$CUBE_INDEX" -ge "$((1 << CUBE_DEPTH))" ]; then
+            echo "Cube index outside requested partition; no-op."
+            exit 0
+          fi
           python scripts/run_ai_guided_k43.py \
             --output-dir artifacts/ai-guided-k43 \
-            --cube-depth "${{ inputs.cube_depth || 4 }}" \
-            --conflict-budget-per-cube "${{ inputs.conflict_budget_per_cube || 100000000 }}" \
+            --cube-depth "$CUBE_DEPTH" \
+            --cube-index "$CUBE_INDEX" \
+            --conflict-budget-per-cube "$CONFLICT_BUDGET" \
             --drat-trim-checker third_party/drat-trim/drat-trim
-      - name: Upload K43 cubes, witnesses, proofs and checkpoint
+      - name: Stage this cube's durable record
+        if: always()
+        env:
+          CUBE_INDEX: ${{ matrix.cube_index }}
+        shell: bash
+        run: |
+          mkdir -p artifacts/upload
+          for file in checkpoint.json cube_manifest.json campaign.result.json; do
+            if [ -f "artifacts/ai-guided-k43/$file" ]; then
+              cp "artifacts/ai-guided-k43/$file" artifacts/upload/
+            fi
+          done
+          cube_dir="artifacts/ai-guided-k43/cube-$(printf '%04d' "$CUBE_INDEX")"
+          if [ -d "$cube_dir" ]; then
+            cp -a "$cube_dir" artifacts/upload/
+          fi
+      - name: Upload durable per-cube checkpoint, witness, proof and manifest
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rre-ai-guided-exact-k43-${{ github.run_id }}
-          path: artifacts/ai-guided-k43/
+          name: rre-ai-guided-k43-cube-${{ matrix.cube_index }}
+          path: artifacts/upload/
+          if-no-files-found: warn
+          retention-days: 90
+
+  aggregate:
+    name: Merge K43 cube evidence
+    if: ${{ always() }}
+    needs: [k43-cube]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare artifact download directory
+        run: mkdir -p artifacts/per-cube
+      - name: Download all available per-cube artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: rre-ai-guided-k43-cube-*
+          path: artifacts/per-cube
+      - name: Build pinned DRAT-trim checker for restore-time verification
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Install pinned RRE research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers,research]"
+      - name: Merge and independently revalidate worker evidence
+        run: |
+          python scripts/merge_ai_guided_k43_checkpoints.py \
+            --artifact-root artifacts/per-cube \
+            --output-dir artifacts/merged \
+            --drat-trim-checker third_party/drat-trim/drat-trim \
+            --proof-timeout-seconds 3600
+      - name: Upload merged manifest and global status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-ai-guided-k43-merged-${{ github.run_id }}
+          path: artifacts/merged/
           if-no-files-found: warn
           retention-days: 90
