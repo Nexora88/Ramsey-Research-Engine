@@ -18,7 +18,7 @@
 | New representatives after canonicalization | 0 |
 | Duplicate candidates | 0 |
 
-The transformation toggled every edge crossing the singleton cut `{v}), for each vertex of each supplied 42-vertex source record. Candidate canonicalization used nauty/Traces `labelg` with colour-swap equivalence. The artifact records the canonicalizer binary SHA-256 as `1081c1a80591034a0525a2ef27ee9b8521282415f10551d2defa5c3eb0985b570` and the pinned source catalogue SHA-256 as `067902e853d87b49bcef0d1d4c0e3bbadd238ee18bc65341b079a3ca4780eccb`.
+The transformation toggled every edge crossing the singleton cut `{v}), for each vertex of each supplied 42-vertex source record. Candidate canonicalization used nauty/Traces `labelg` with colour-swap equivalence. The artifact records the canonicalizer binary SHA-256 as `1081c1a80591034a0525a2ef27ee9b852603c0fed37cb79f56392cdfa1a0942d` and the pinned source catalogue SHA-256 as `067902e853d87b49bcef0d1d4c0e3bbadd238ee18bc65341b079a3ca4780eccb`.
 
 ## Interpretation
 
