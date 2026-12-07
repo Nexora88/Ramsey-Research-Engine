@@ -109,6 +109,7 @@ def run_ai_guided_k43(
     conflict_budget_per_cube: int = 100_000_000,
     drat_trim_checker: str | Path | None = None,
     resume: bool = True,
+    cube_indices: list[int] | None = None,
 ) -> dict[str, Any]:
     """Run exhaustive disjoint cubes of the unrestricted K43 formula.
 
@@ -137,6 +138,14 @@ def run_ai_guided_k43(
     seed = cores[0]
     split_variables = rank_k43_split_variables(seed)[:cube_depth]
     cubes = enumerate_cubes(split_variables, cube_depth)
+    if cube_indices is not None:
+        if not cube_indices or len(set(cube_indices)) != len(cube_indices):
+            raise ValueError("cube_indices must be a non-empty list of unique indices")
+        if any(type(index) is not int or index < 0 or index >= len(cubes) for index in cube_indices):
+            raise ValueError("cube index is outside the exhaustive partition")
+        selected_cubes = set(cube_indices)
+    else:
+        selected_cubes = set(range(len(cubes)))
     formula = build_r55_cnf(43, symmetry_breaking=False)
     root = Path(output_dir)
     root.mkdir(parents=True, exist_ok=True)
@@ -146,6 +155,19 @@ def run_ai_guided_k43(
             write_dimacs(formula, stream)
     formula_sha256 = sha256_file(base_cnf_path)
     checkpoint_path = root / "checkpoint.json"
+    manifest = {
+        "schema": "rre.ai-guided-exact-k43-cube-manifest/v1",
+        "vertices": 43,
+        "cube_depth": cube_depth,
+        "cube_count": len(cubes),
+        "formula_sha256": formula_sha256,
+        "split_variables": [list(edge) for edge in split_variables],
+        "cubes": [
+            {"cube_id": f"cube-{i:04d}", "index": i, "assignment": list(assignment)}
+            for i, assignment in enumerate(cubes)
+        ],
+    }
+    _atomic_json(root / "cube_manifest.json", manifest)
     checkpoint: dict[str, Any] = {
         "schema": "rre.ai-guided-exact-k43/v1",
         "vertices": 43,
@@ -169,6 +191,8 @@ def run_ai_guided_k43(
     sat_witness: dict[str, Any] | None = None
 
     for cube_index, assignment in enumerate(cubes):
+        if cube_index not in selected_cubes:
+            continue
         cube_id = f"cube-{cube_index:04d}"
         previous = cube_results.get(cube_id)
         if isinstance(previous, dict) and previous.get("terminal"):
@@ -277,6 +301,7 @@ def run_ai_guided_k43(
         "cube_depth": cube_depth,
         "cube_count": len(cubes),
         "completed_cubes": len(cube_results),
+        "selected_cube_indices": sorted(selected_cubes),
         "sat_witness": sat_witness,
         "all_unsat_proofs_externally_verified": all_terminal_unsat,
         "elapsed_seconds": time.perf_counter() - started_all,
