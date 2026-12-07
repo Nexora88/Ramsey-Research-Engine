@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from rre.ai_guided_sat import _cube_literals, _write_cube_dimacs
-from rre.graph6 import decode_graph6
-from rre.sat import build_r55_cnf, write_dimacs
-from rre.proof import verify_drup_files
-from rre.verify import verify_graph
 from rre.external_proof import verify_with_drat_trim
+from rre.graph6 import decode_graph6
+from rre.proof import verify_drup_files
+from rre.sat import build_r55_cnf, write_dimacs
+from rre.verify import verify_graph
 
 
 _ARTIFACT = re.compile(r"rre-ai-guided-k43-cube-(\d+)$")
