@@ -187,6 +187,9 @@ def run_ai_guided_k43(
             raise ValueError("checkpoint does not match the current formula/branch policy")
         checkpoint = prior
     cube_results: dict[str, Any] = checkpoint["cubes"]
+    # Persist the campaign metadata before any long solver call. A worker killed
+    # during solving can then upload a manifest plus a durable "running" record.
+    _atomic_json(checkpoint_path, checkpoint)
     started_all = time.perf_counter()
     sat_witness: dict[str, Any] | None = None
 
@@ -210,6 +213,25 @@ def run_ai_guided_k43(
         proof_path.unlink(missing_ok=True)
         model_path.unlink(missing_ok=True)
 
+        previous_attempt = cube_results.get(cube_id, {})
+        attempt_number = int(previous_attempt.get("attempt", 0)) + 1
+        running_record = {
+            "cube_id": cube_id,
+            "cube_assignment": list(assignment),
+            "unit_literals": units,
+            "status": "running",
+            "terminal": False,
+            "attempt": attempt_number,
+            "conflict_budget": conflict_budget_per_cube,
+            "formula_variables": formula.variable_count,
+            "formula_clauses": formula.clause_count,
+            "formula_sha256": formula_sha256,
+            "proof_verified_internal": None,
+            "proof_verified_external": None,
+        }
+        cube_results[cube_id] = running_record
+        _atomic_json(checkpoint_path, checkpoint)
+
         started = time.perf_counter()
         with _PeakRSS() as memory, Glucose4(with_proof=True) as solver:
             parsed = CNF(from_file=str(base_cnf_path))
@@ -230,6 +252,7 @@ def run_ai_guided_k43(
             "unit_literals": units,
             "status": status,
             "terminal": False,
+            "attempt": attempt_number,
             "elapsed_seconds": elapsed,
             "peak_rss_bytes": memory.peak,
             "conflict_budget": conflict_budget_per_cube,
