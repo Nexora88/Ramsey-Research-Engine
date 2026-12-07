@@ -16,7 +16,6 @@ from rre.proof import verify_drup_files
 from rre.sat import build_r55_cnf, write_dimacs
 from rre.verify import verify_graph
 
-
 _ARTIFACT = re.compile(r"rre-ai-guided-k43-cube-(\d+)$")
 
 
