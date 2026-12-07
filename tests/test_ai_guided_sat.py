@@ -150,3 +150,37 @@ def test_k43_runner_keeps_global_status_unknown_when_external_proof_fails(tmp_pa
     assert result["status"] == "unknown"
     assert result["cube_count"] == 2
     assert result["all_unsat_proofs_externally_verified"] is False
+
+
+
+def test_k43_runner_can_execute_one_cube_and_writes_full_manifest(tmp_path, monkeypatch):
+    import json
+
+    _install_fake_k43_runner(monkeypatch, solver_answer=True)
+    result = run_ai_guided_k43(
+        tmp_path,
+        cube_depth=1,
+        conflict_budget_per_cube=10,
+        drat_trim_checker="fake-drat-trim",
+        cube_indices=[1],
+    )
+    checkpoint = json.loads((tmp_path / "checkpoint.json").read_text())
+    manifest = json.loads((tmp_path / "cube_manifest.json").read_text())
+
+    assert result["selected_cube_indices"] == [1]
+    assert list(checkpoint["cubes"]) == ["cube-0001"]
+    assert manifest["cube_count"] == 2
+    assert [cube["cube_id"] for cube in manifest["cubes"]] == ["cube-0000", "cube-0001"]
+    assert Path(tmp_path / "cube-0001" / "witness.graph6").exists()
+
+
+def test_k43_runner_rejects_cube_index_outside_partition(tmp_path, monkeypatch):
+    _install_fake_k43_runner(monkeypatch, solver_answer=True)
+    with pytest.raises(ValueError, match="outside"):
+        run_ai_guided_k43(
+            tmp_path,
+            cube_depth=1,
+            conflict_budget_per_cube=10,
+            drat_trim_checker="fake-drat-trim",
+            cube_indices=[2],
+        )
