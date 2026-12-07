@@ -44,7 +44,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Restore this cube from a previous run when requested
-        if: ${{ inputs.resume_run_id != '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.resume_run_id != '' }}
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
