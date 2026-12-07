@@ -188,6 +188,7 @@ def test_k43_runner_rejects_cube_index_outside_partition(tmp_path, monkeypatch):
 
 def test_k43_checkpoint_records_running_cube_before_solver_call(tmp_path, monkeypatch):
     import json
+
     import pysat.solvers
 
     _install_fake_k43_runner(monkeypatch, solver_answer=True)
