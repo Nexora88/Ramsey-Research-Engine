@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from rre.catalog_audit import encode_graph6
 from rre.graph import Graph
 from rre.sat import build_r55_cnf, write_dimacs
-from rre.catalog_audit import encode_graph6
 from scripts import merge_ai_guided_k43_checkpoints as merger
 
 
