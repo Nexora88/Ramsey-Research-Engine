@@ -42,6 +42,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Validate requested exhaustive partition
+        env:
+          CUBE_DEPTH: ${{ inputs.cube_depth }}
+        shell: bash
+        run: |
+          if ! [[ "$CUBE_DEPTH" =~ ^[0-4]$ ]]; then
+            echo "cube_depth must be an integer from 0 through 4 (the workflow matrix contains at most 16 cubes)." >&2
+            exit 1
+          fi
       - name: Restore this cube from a previous run
         if: ${{ inputs.resume_run_id != '' }}
         uses: actions/download-artifact@v4
@@ -87,8 +96,8 @@ jobs:
       - name: Run this exhaustive K43 cube
         env:
           CUBE_INDEX: ${{ matrix.cube_index }}
-          CUBE_DEPTH: ${{ inputs.cube_depth || 4 }}
-          CONFLICT_BUDGET: ${{ inputs.conflict_budget_per_cube || 100000000 }}
+          CUBE_DEPTH: ${{ inputs.cube_depth }}
+          CONFLICT_BUDGET: ${{ inputs.conflict_budget_per_cube }}
         run: |
           if [ "$CUBE_INDEX" -ge "$((1 << CUBE_DEPTH))" ]; then
             echo "Cube index outside requested partition; no-op."
