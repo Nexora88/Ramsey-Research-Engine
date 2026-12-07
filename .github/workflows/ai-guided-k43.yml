@@ -53,15 +53,29 @@ jobs:
           run-id: ${{ inputs.resume_run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: artifacts/restore
+      - name: Restore legacy sequential K43 run #8 artifact for cube 0
+        if: ${{ inputs.resume_run_id != '' && matrix.cube_index == 0 }}
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: rre-ai-guided-exact-k43-${{ inputs.resume_run_id }}
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/legacy-restore
       - name: Place restored cube checkpoint
         shell: bash
+        env:
+          CUBE_INDEX: ${{ matrix.cube_index }}
         run: |
           mkdir -p artifacts/ai-guided-k43
           if [ -f artifacts/restore/checkpoint.json ]; then
             cp artifacts/restore/checkpoint.json artifacts/ai-guided-k43/checkpoint.json
+          elif [ "$CUBE_INDEX" = "0" ] && [ -f artifacts/legacy-restore/checkpoint.json ]; then
+            cp artifacts/legacy-restore/checkpoint.json artifacts/ai-guided-k43/checkpoint.json
           fi
-          if [ -d "artifacts/restore/cube-$(printf '%04d' "${{ matrix.cube_index }}")" ]; then
-            cp -a artifacts/restore/cube-$(printf '%04d' "${{ matrix.cube_index }}") artifacts/ai-guided-k43/
+          cube_dir="cube-$(printf '%04d' "$CUBE_INDEX")"
+          if [ -d "artifacts/restore/$cube_dir" ]; then
+            cp -a "artifacts/restore/$cube_dir" artifacts/ai-guided-k43/
           fi
       - name: Build pinned DRAT-trim checker
         run: |
