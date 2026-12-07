@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import itertools
 import io
 import json
 from pathlib import Path
@@ -174,3 +175,43 @@ def test_cube_cnf_rebuild_rejects_formula_or_unit_drift(tmp_path):
     cnf.write_text(cnf.read_text(encoding="ascii") + "0\\n", encoding="ascii")
     with pytest.raises(ValueError, match="not the exact unrestricted base formula"):
         merger._validate_cube_cnf(cnf, manifest, record, [False], formula)
+
+
+def test_manifest_rejects_duplicate_cube_assignments(tmp_path):
+    _write_worker(tmp_path, 0, status="unknown", terminal=False)
+    manifest_path = tmp_path / "rre-ai-guided-k43-cube-0" / "cube_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["cubes"][1]["assignment"] = [False]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="disjoint, exhaustive"):
+        merger.merge_cube_artifacts(tmp_path, tmp_path / "merged")
+
+
+def test_manifest_rejects_missing_boolean_cube(tmp_path):
+    _write_worker(tmp_path, 0, status="unknown", terminal=False)
+    manifest_path = tmp_path / "rre-ai-guided-k43-cube-0" / "cube_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["cube_count"] = 1
+    manifest["cubes"] = manifest["cubes"][:1]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"2\*\*cube_depth"):
+        merger.merge_cube_artifacts(tmp_path, tmp_path / "merged")
+
+
+def test_manifest_rejects_repeated_split_variable(tmp_path):
+    _write_worker(tmp_path, 0, status="unknown", terminal=False)
+    manifest_path = tmp_path / "rre-ai-guided-k43-cube-0" / "cube_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["cube_depth"] = 2
+    manifest["cube_count"] = 4
+    manifest["split_variables"] = [[0, 1], [0, 1]]
+    manifest["cubes"] = [
+        {"cube_id": f"cube-{i:04d}", "index": i, "assignment": list(bits)}
+        for i, bits in enumerate(itertools.product((False, True), repeat=2))
+    ]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="split variables are not unique"):
+        merger.merge_cube_artifacts(tmp_path, tmp_path / "merged")
