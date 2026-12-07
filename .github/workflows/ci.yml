@@ -67,6 +67,7 @@ jobs:
       - name: Lint
         run: ruff check .
 
+  # This job independently rebuilds the pinned 328-core CNFs and rechecks each proof.
   independent-mckay-proof-audit:
     name: Independent rebuild + fresh DRAT-trim (328 cores)
     runs-on: ubuntu-latest
