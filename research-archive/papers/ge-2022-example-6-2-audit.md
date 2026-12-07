@@ -2,7 +2,7 @@
 
 - Paper: Lachlan Ge, Yasiru Jayasooriya, Alex Qiu, Michael Sun, Victor Yuan, *Study of Exoo's Lower Bound for Ramsey number R(5,5)*.
 - Source: [arXiv:2212.12630v3 PDF](https://arxiv.org/pdf/2212.12630), Example 6.2, printed page 21 (PDF page 20).
-- Claim in Example 6.2: after the Cyclic(43) colouring and the 16 red-to-blue changes listed for Exoo(42), without deleting vertex 0, and additionally recolouring edge (21,22) blue, the resulting K43 has one red K5 and eight blue K5s.
+- Claim in Example 6.2: the stated K43 colouring has one red K5 and eight blue K5s.
 - Independent exhaustive result: one red K5 and **eleven** blue K5s.
 
 ## Exact interpretation encoded
@@ -14,15 +14,15 @@ then additionally recolour `(21,22)` blue. Enumerate all `C(43,5)=962,598` verte
 
 ## Extra blue K5s found
 
-In addition to the nine blue K5s explicitly listed in Example 6.1 and retained under the stated red-to-blue change, exhaustive enumeration finds these two further blue K5s:
+The nine blue K5s listed in Example 6.1 remain present. The extra blue edge (21,22) creates these two additional blue K5s:
 
 - `(13,16,17,21,22)`
 - `(16,17,21,22,25)`
 
-Both contain the newly recoloured edge `(21,22)`. The enumeration finds one red K5, `(0,1,2,22,23)`, consistent with the red count stated in Example 6.2.
+The enumeration finds one red K5, `(0,1,2,22,23)`, consistent with the paper's red count.
 
-## Interpretation and limits
+## Independent checks and interpretation
 
-Under the literal colouring definition printed in Example 6.2, the count is 1 red plus 11 blue K5s, not 1 red plus 8 blue K5s. This is a reproducible finite counting discrepancy in that example. It is not a disproof of the paper's main theorem, not a disproof of Exoo's lower-bound construction, and not a solution of R(5,5). Before making an author-level claim, independently cross-check the transcription and colour convention against the source PDF and a second implementation.
+The repository regression test exhaustively enumerates all 962,598 five-vertex subsets and asserts the full count and the two additional witnesses. A separate bitset-based enumeration performed during this audit independently returned the same one red and eleven blue K5 tuples.
 
-A second, structurally different implementation also confirms the count: it builds the blue and red adjacency bitsets independently, then recursively enumerates 5-cliques by intersecting common-neighbour bitsets. It returns the same 11 blue tuples and the same single red tuple. The nine blue tuples explicitly listed in Example 6.1 remain blue after the extra red-to-blue recolouring in Example 6.2; the new edge cannot destroy an existing blue clique. The two additional tuples above both use the newly blue edge (21,22).\n\nThe executable regression test added alongside this record is the machine-checkable specification of the interpretation above.
+Under the literal colouring definition printed in Example 6.2, the count is 1 red plus 11 blue K5s, not 1 red plus 8 blue K5s. This is a reproducible finite counting discrepancy in that example. It is not a disproof of the paper's main theorem, not a disproof of Exoo's lower-bound construction, and not a solution of R(5,5). The construction transcription and colour convention are included above so that the finite claim can be independently reproduced.
