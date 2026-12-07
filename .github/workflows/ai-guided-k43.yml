@@ -88,15 +88,27 @@ jobs:
             --cube-index "$CUBE_INDEX" \
             --conflict-budget-per-cube "$CONFLICT_BUDGET" \
             --drat-trim-checker third_party/drat-trim/drat-trim
+      - name: Stage this cube's durable record
+        if: always()
+        env:
+          CUBE_INDEX: ${{ matrix.cube_index }}
+        shell: bash
+        run: |
+          mkdir -p artifacts/upload
+          for file in checkpoint.json cube_manifest.json campaign.result.json; do
+            if [ -f "artifacts/ai-guided-k43/$file" ]; then
+              cp "artifacts/ai-guided-k43/$file" artifacts/upload/
+            fi
+          done
+          cube_dir="artifacts/ai-guided-k43/cube-$(printf '%04d' "$CUBE_INDEX")"
+          if [ -d "$cube_dir" ]; then
+            cp -a "$cube_dir" artifacts/upload/
+          fi
       - name: Upload durable per-cube checkpoint, witness, proof and manifest
-        if: always() && matrix.cube_index < 16
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rre-ai-guided-k43-cube-${{ matrix.cube_index }}
-          path: |
-            artifacts/ai-guided-k43/checkpoint.json
-            artifacts/ai-guided-k43/cube_manifest.json
-            artifacts/ai-guided-k43/campaign.result.json
-            artifacts/ai-guided-k43/cube-$(printf '%04d' "${{ matrix.cube_index }}")/
+          path: artifacts/upload/
           if-no-files-found: warn
           retention-days: 90
