@@ -50,6 +50,8 @@ def test_example_62_full_exhaustive_certificate_matches_graph():
         / "EXOO_K43_EXAMPLE_6_2_CERTIFICATE.json"
     )
     certificate = json.loads(certificate_path.read_text(encoding="utf-8"))
+    assert certificate["source"]["example_6_2_reported"]["red_k5"] == 1
+    assert certificate["source"]["example_6_2_reported"]["blue_k5"] == 8
     red_sets, blue_sets = _monochromatic_k5_vertex_sets(graph)
     first_variation = dict(exoo_k43_seed_family())["exoo-same-flips-no-deletion"]
     first_red_sets, first_blue_sets = _monochromatic_k5_vertex_sets(first_variation)
