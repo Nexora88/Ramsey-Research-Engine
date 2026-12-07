@@ -2,7 +2,7 @@ name: AI-guided exact K43 cube campaign
 
 on:
   push:
-    branches: [main, research/ai-guided-exact-k43-cubes-20261206]
+    branches: [main, research/ai-guided-exact-k43-cubes-20261206, research/k43-per-cube-workers]
   workflow_dispatch:
     inputs:
       cube_depth:
@@ -15,23 +15,43 @@ on:
         required: true
         type: number
         default: 100000000
+      resume_run_id:
+        description: Optional prior Actions run ID whose per-cube artifacts should be restored
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
-
-concurrency:
-  group: ai-guided-exact-k43
-  cancel-in-progress: false
+  actions: read
 
 jobs:
-  k43:
+  k43-cube:
+    name: K43 cube ${{ matrix.cube_index }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        cube_index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    concurrency:
+      group: ai-guided-exact-k43-cube-${{ matrix.cube_index }}-${{ github.ref }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Restore this cube from a previous run when requested
+        if: ${{ inputs.resume_run_id != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: rre-ai-guided-exact-k43-cube-${{ matrix.cube_index }}
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ github.token }}
+          path: artifacts/ai-guided-k43/cube-${{ matrix.cube_index }}
       - name: Build pinned DRAT-trim checker
         run: |
           git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
@@ -41,18 +61,19 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,solvers,research]"
-      - name: Run exhaustive proof-preserving K43 cube campaign
+      - name: Run only this exhaustive cube (restore verified terminal state; retry UNKNOWN)
         run: |
           python scripts/run_ai_guided_k43.py \
-            --output-dir artifacts/ai-guided-k43 \
+            --output-dir artifacts/ai-guided-k43/cube-${{ matrix.cube_index }} \
             --cube-depth "${{ inputs.cube_depth || 4 }}" \
+            --cube-index "${{ matrix.cube_index }}" \
             --conflict-budget-per-cube "${{ inputs.conflict_budget_per_cube || 100000000 }}" \
             --drat-trim-checker third_party/drat-trim/drat-trim
-      - name: Upload K43 cubes, witnesses, proofs and checkpoint
+      - name: Upload durable per-cube checkpoint, CNF, witness or proof
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rre-ai-guided-exact-k43-${{ github.run_id }}
-          path: artifacts/ai-guided-k43/
+          name: rre-ai-guided-exact-k43-cube-${{ matrix.cube_index }}
+          path: artifacts/ai-guided-k43/cube-${{ matrix.cube_index }}/
           if-no-files-found: warn
           retention-days: 90
