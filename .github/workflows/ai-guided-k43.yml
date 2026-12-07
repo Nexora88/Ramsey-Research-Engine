@@ -52,7 +52,7 @@ jobs:
             exit 1
           fi
       - name: Restore this cube from a previous run
-        if: ${{ inputs.resume_run_id != '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.resume_run_id != '' }}
         uses: actions/download-artifact@v4
         continue-on-error: true
         with:
@@ -131,5 +131,35 @@ jobs:
         with:
           name: rre-ai-guided-k43-cube-${{ matrix.cube_index }}
           path: artifacts/upload/
+          if-no-files-found: warn
+          retention-days: 90
+
+  aggregate:
+    name: Merge K43 cube evidence
+    if: ${{ always() }}
+    needs: [k43-cube]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download all available per-cube artifacts
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: rre-ai-guided-k43-cube-*
+          path: artifacts/per-cube
+      - name: Merge and validate worker checkpoints
+        run: |
+          python scripts/merge_ai_guided_k43_checkpoints.py \
+            --artifact-root artifacts/per-cube \
+            --output-dir artifacts/merged
+      - name: Upload merged manifest and global status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-ai-guided-k43-merged-${{ github.run_id }}
+          path: artifacts/merged/
           if-no-files-found: warn
           retention-days: 90
