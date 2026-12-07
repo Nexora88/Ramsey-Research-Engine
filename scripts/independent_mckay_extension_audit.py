@@ -56,12 +56,34 @@ def graph_digest(rows: tuple[int, ...]) -> str:
 
 
 def assert_no_monochromatic_k5(rows: tuple[int, ...]) -> None:
-    for vertices in itertools.combinations(range(len(rows)), 5):
-        red = 0
-        for a, b in itertools.combinations(vertices, 2):
-            red += (rows[a] >> b) & 1
-        if red in (0, 10):
-            raise ValueError("catalog record contains a monochromatic K5")
+    """Check both colours using bitset common-neighbour intersections."""
+    n = len(rows)
+    full = (1 << n) - 1
+    greater = [full ^ ((1 << (i + 1)) - 1) for i in range(n)]
+
+    for color in (0, 1):
+        neighbours = tuple(
+            row if color else (full ^ (1 << i) ^ row)
+            for i, row in enumerate(rows)
+        )
+        for a in range(n):
+            for b in range(a + 1, n):
+                if not ((neighbours[a] >> b) & 1):
+                    continue
+                candidates_c = neighbours[a] & neighbours[b] & greater[b]
+                while candidates_c:
+                    bit_c = candidates_c & -candidates_c
+                    candidates_c ^= bit_c
+                    c = bit_c.bit_length() - 1
+                    candidates_d = (neighbours[a] & neighbours[b] &
+                                    neighbours[c] & greater[c])
+                    while candidates_d:
+                        bit_d = candidates_d & -candidates_d
+                        candidates_d ^= bit_d
+                        d = bit_d.bit_length() - 1
+                        if (neighbours[a] & neighbours[b] & neighbours[c] &
+                                neighbours[d] & greater[d]):
+                            raise ValueError("catalog record contains a monochromatic K5")
 
 
 def build_dimacs_independently(rows: tuple[int, ...]) -> bytes:
