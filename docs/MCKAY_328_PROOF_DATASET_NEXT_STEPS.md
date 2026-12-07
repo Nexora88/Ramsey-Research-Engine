@@ -11,6 +11,7 @@ The project has a completed GitHub Actions experiment:
 - Artifact size: 3,336,852 bytes
 - Downloaded raw ZIP SHA-256 (independently computed during this audit): `099e3e27ac2c09d1ca10a02df0863e74b26f9811fa2231f8d4eb8d01c14c7816`
 - Downloaded ZIP structure audit: 986 entries; 328 per-core manifests; 328 unique core hashes; 328 unique CNF hashes; 328 UNSAT records; 328 terminal records; 328 external DRAT-trim `verified: true` records
+- Independent payload-integrity pass over the downloaded ZIP: all 328 CNF file hashes matched both their manifest and DRAT-trim record; all 328 DRUP hashes matched their manifest and DRAT-trim record; all 328 directory core hashes matched the per-core manifest; all 328 checker outputs contained literal `s VERIFIED`; zero integrity mismatches
 - GitHub artifact expiry: 2027-01-04T18:11:50Z
 - Workflow conclusion: success
 - Reported experiment result: 328/328 supplied fixed-core extension instances UNSAT; 328/328 DRAT-trim accepted proofs; zero SAT extensions and zero UNKNOWN instances.
