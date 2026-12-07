@@ -109,6 +109,7 @@ def run_ai_guided_k43(
     conflict_budget_per_cube: int = 100_000_000,
     drat_trim_checker: str | Path | None = None,
     resume: bool = True,
+    cube_index: int | None = None,
 ) -> dict[str, Any]:
     """Run exhaustive disjoint cubes of the unrestricted K43 formula.
 
@@ -121,6 +122,8 @@ def run_ai_guided_k43(
         raise ValueError("cube_depth must be in [0, 10]")
     if type(conflict_budget_per_cube) is not int or conflict_budget_per_cube < 0:
         raise ValueError("conflict budget must be non-negative")
+    if cube_index is not None and (type(cube_index) is not int or not 0 <= cube_index < 2 ** cube_depth):
+        raise ValueError("cube_index must identify one cube in the exhaustive partition")
     if drat_trim_checker is None:
         raise ValueError("a DRAT-trim checker is required for any global UNSAT claim")
 
@@ -151,6 +154,7 @@ def run_ai_guided_k43(
         "vertices": 43,
         "formula": "unrestricted; no structural constraints; no symmetry breaking",
         "cube_depth": cube_depth,
+        "cube_index": cube_index,
         "split_variables": [list(edge) for edge in split_variables],
         "source_core_sha256": seed.digest(),
         "formula_sha256": formula_sha256,
@@ -159,6 +163,8 @@ def run_ai_guided_k43(
     if resume and checkpoint_path.exists():
         prior = json.loads(checkpoint_path.read_text(encoding="utf-8"))
         if (prior.get("schema") != checkpoint["schema"]
+                or prior.get("cube_depth") != cube_depth
+                or prior.get("cube_index") != cube_index
                 or prior.get("split_variables") != checkpoint["split_variables"]
                 or prior.get("source_core_sha256") != seed.digest()
                 or prior.get("formula_sha256") != formula_sha256):
@@ -168,8 +174,10 @@ def run_ai_guided_k43(
     started_all = time.perf_counter()
     sat_witness: dict[str, Any] | None = None
 
-    for cube_index, assignment in enumerate(cubes):
-        cube_id = f"cube-{cube_index:04d}"
+    for current_cube_index, assignment in enumerate(cubes):
+        if cube_index is not None and current_cube_index != cube_index:
+            continue
+        cube_id = f"cube-{current_cube_index:04d}"
         previous = cube_results.get(cube_id)
         if isinstance(previous, dict) and previous.get("terminal"):
             if previous.get("status") == "sat":
@@ -275,6 +283,7 @@ def run_ai_guided_k43(
         "clauses": formula.clause_count,
         "formula_sha256": formula_sha256,
         "cube_depth": cube_depth,
+        "selected_cube_index": cube_index,
         "cube_count": len(cubes),
         "completed_cubes": len(cube_results),
         "sat_witness": sat_witness,
