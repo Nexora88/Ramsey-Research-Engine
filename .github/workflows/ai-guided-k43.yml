@@ -42,15 +42,33 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate requested exhaustive partition
+      - name: Resolve and validate campaign inputs
         env:
-          CUBE_DEPTH: ${{ inputs.cube_depth || 4 }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_CUBE_DEPTH: ${{ inputs.cube_depth }}
+          INPUT_CONFLICT_BUDGET: ${{ inputs.conflict_budget_per_cube }}
         shell: bash
         run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_CUBE_DEPTH" ]; then
+            CUBE_DEPTH="$INPUT_CUBE_DEPTH"
+          else
+            CUBE_DEPTH=4
+          fi
           if ! [[ "$CUBE_DEPTH" =~ ^[0-4]$ ]]; then
             echo "cube_depth must be an integer from 0 through 4 (the workflow matrix contains at most 16 cubes)." >&2
             exit 1
           fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_CONFLICT_BUDGET" ]; then
+            CONFLICT_BUDGET="$INPUT_CONFLICT_BUDGET"
+          else
+            CONFLICT_BUDGET=100000000
+          fi
+          if ! [[ "$CONFLICT_BUDGET" =~ ^[0-9]+$ ]]; then
+            echo "conflict_budget_per_cube must be a non-negative integer." >&2
+            exit 1
+          fi
+          echo "CUBE_DEPTH=$CUBE_DEPTH" >> "$GITHUB_ENV"
+          echo "CONFLICT_BUDGET=$CONFLICT_BUDGET" >> "$GITHUB_ENV"
       - name: Restore this cube from a previous run
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.resume_run_id != '' }}
         uses: actions/download-artifact@v4
@@ -96,8 +114,6 @@ jobs:
       - name: Run this exhaustive K43 cube
         env:
           CUBE_INDEX: ${{ matrix.cube_index }}
-          CUBE_DEPTH: ${{ inputs.cube_depth || 4 }}
-          CONFLICT_BUDGET: ${{ inputs.conflict_budget_per_cube || 100000000 }}
         run: |
           if [ "$CUBE_INDEX" -ge "$((1 << CUBE_DEPTH))" ]; then
             echo "Cube index outside requested partition; no-op."
