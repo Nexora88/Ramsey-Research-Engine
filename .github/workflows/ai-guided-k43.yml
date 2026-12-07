@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       cube_depth:
-        description: Number of ranked split variables (2^depth exhaustive cubes)
+        description: Number of ranked split variables (2^depth exhaustive cubes; maximum 4)
         required: true
         type: number
         default: 4
@@ -15,23 +15,54 @@ on:
         required: true
         type: number
         default: 100000000
+      resume_run_id:
+        description: Optional prior Actions run ID whose per-cube artifacts should be restored
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ai-guided-exact-k43
   cancel-in-progress: false
 
 jobs:
-  k43:
+  k43-cube:
+    name: K43 cube ${{ matrix.cube_index }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        cube_index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Restore this cube from a previous run
+        if: ${{ inputs.resume_run_id != '' }}
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: rre-ai-guided-k43-cube-${{ matrix.cube_index }}
+          run-id: ${{ inputs.resume_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: artifacts/restore
+      - name: Place restored cube checkpoint
+        shell: bash
+        run: |
+          mkdir -p artifacts/ai-guided-k43
+          if [ -f artifacts/restore/checkpoint.json ]; then
+            cp artifacts/restore/checkpoint.json artifacts/ai-guided-k43/checkpoint.json
+          fi
+          if [ -d "artifacts/restore/cube-$(printf '%04d' "${{ matrix.cube_index }}")" ]; then
+            cp -a artifacts/restore/cube-$(printf '%04d' "${{ matrix.cube_index }}") artifacts/ai-guided-k43/
+          fi
       - name: Build pinned DRAT-trim checker
         run: |
           git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
@@ -41,18 +72,31 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,solvers,research]"
-      - name: Run exhaustive proof-preserving K43 cube campaign
+      - name: Run this exhaustive K43 cube
+        env:
+          CUBE_INDEX: ${{ matrix.cube_index }}
+          CUBE_DEPTH: ${{ inputs.cube_depth || 4 }}
+          CONFLICT_BUDGET: ${{ inputs.conflict_budget_per_cube || 100000000 }}
         run: |
+          if [ "$CUBE_INDEX" -ge "$((1 << CUBE_DEPTH))" ]; then
+            echo "Cube index outside requested partition; no-op."
+            exit 0
+          fi
           python scripts/run_ai_guided_k43.py \
             --output-dir artifacts/ai-guided-k43 \
-            --cube-depth "${{ inputs.cube_depth || 4 }}" \
-            --conflict-budget-per-cube "${{ inputs.conflict_budget_per_cube || 100000000 }}" \
+            --cube-depth "$CUBE_DEPTH" \
+            --cube-index "$CUBE_INDEX" \
+            --conflict-budget-per-cube "$CONFLICT_BUDGET" \
             --drat-trim-checker third_party/drat-trim/drat-trim
-      - name: Upload K43 cubes, witnesses, proofs and checkpoint
-        if: always()
+      - name: Upload durable per-cube checkpoint, witness, proof and manifest
+        if: always() && matrix.cube_index < 16
         uses: actions/upload-artifact@v4
         with:
-          name: rre-ai-guided-exact-k43-${{ github.run_id }}
-          path: artifacts/ai-guided-k43/
+          name: rre-ai-guided-k43-cube-${{ matrix.cube_index }}
+          path: |
+            artifacts/ai-guided-k43/checkpoint.json
+            artifacts/ai-guided-k43/cube_manifest.json
+            artifacts/ai-guided-k43/campaign.result.json
+            artifacts/ai-guided-k43/cube-$(printf '%04d' "${{ matrix.cube_index }}")/
           if-no-files-found: warn
           retention-days: 90
