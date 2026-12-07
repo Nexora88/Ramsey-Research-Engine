@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import itertools
 import io
 import json
 import re
@@ -17,6 +18,40 @@ from rre.sat import build_r55_cnf, write_dimacs
 from rre.verify import verify_graph
 
 _ARTIFACT = re.compile(r"rre-ai-guided-k43-cube-(\d+)$")
+
+
+def _validate_exhaustive_manifest(manifest: dict[str, Any]) -> None:
+    """Fail closed unless the manifest is the exact full Boolean cube partition."""
+    depth = manifest.get("cube_depth")
+    cube_count = manifest.get("cube_count")
+    split_variables = manifest.get("split_variables")
+    cubes = manifest.get("cubes")
+    if type(depth) is not int or not 0 <= depth <= 10:
+        raise ValueError("invalid cube depth in exhaustive manifest")
+    if type(cube_count) is not int or cube_count != 1 << depth:
+        raise ValueError("cube count is not exactly 2**cube_depth")
+    if not isinstance(split_variables, list) or len(split_variables) != depth:
+        raise ValueError("split-variable count differs from cube depth")
+    normalized: list[tuple[int, int]] = []
+    for edge in split_variables:
+        if (not isinstance(edge, list) or len(edge) != 2
+                or any(type(vertex) is not int for vertex in edge)):
+            raise ValueError("malformed split-variable edge")
+        u, v = edge
+        if not 0 <= u < v < 43:
+            raise ValueError("split-variable edge is outside the 43-vertex formula")
+        normalized.append((u, v))
+    if len(set(normalized)) != depth:
+        raise ValueError("split variables are not unique")
+    if not isinstance(cubes, list) or len(cubes) != cube_count:
+        raise ValueError("manifest does not contain every exhaustive cube")
+    expected_assignments = [list(bits) for bits in itertools.product((False, True), repeat=depth)]
+    for index, (record, assignment) in enumerate(zip(cubes, expected_assignments, strict=True)):
+        if (not isinstance(record, dict)
+                or record.get("index") != index
+                or record.get("cube_id") != f"cube-{index:04d}"
+                or record.get("assignment") != assignment):
+            raise ValueError("cube manifest is not a disjoint, exhaustive ordered Boolean partition")
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -108,10 +143,9 @@ def merge_cube_artifacts(
         elif current_manifest != manifest:
             raise ValueError("cube manifests differ across worker artifacts")
 
-        cube_count = manifest.get("cube_count")
-        cubes = manifest.get("cubes")
-        if type(cube_count) is not int or not isinstance(cubes, list) or len(cubes) != cube_count:
-            raise ValueError("invalid exhaustive cube manifest")
+        _validate_exhaustive_manifest(manifest)
+        cube_count = manifest["cube_count"]
+        cubes = manifest["cubes"]
         if not 0 <= index < cube_count:
             raise ValueError(f"artifact index {index} is outside the manifest")
         expected = cubes[index]
