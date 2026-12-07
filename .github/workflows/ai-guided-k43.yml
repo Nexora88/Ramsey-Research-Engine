@@ -2,7 +2,7 @@ name: AI-guided exact K43 cube campaign
 
 on:
   push:
-    branches: [main, research/ai-guided-exact-k43-cubes-20261206, research/k43-per-cube-workers]
+    branches: [main, research/ai-guided-exact-k43-cubes-20261206]
   workflow_dispatch:
     inputs:
       cube_depth:
