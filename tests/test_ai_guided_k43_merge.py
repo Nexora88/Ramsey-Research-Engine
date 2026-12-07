@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import hashlib
-import itertools
 import io
+import itertools
 import json
 from pathlib import Path
 
