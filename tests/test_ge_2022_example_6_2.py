@@ -15,22 +15,23 @@ EXOO_42_RED_TO_BLUE = frozenset(
 EXAMPLE_6_2_EXTRA_BLUE = (21, 22)
 
 
-def _is_blue(u: int, v: int) -> bool:
+def _is_blue(u: int, v: int, *, example_6_2: bool) -> bool:
     edge = (min(u, v), max(u, v))
     distance = abs(u - v)
     distance = min(distance, 43 - distance)
     return (
         distance in BLUE_CYCLIC_DISTANCES
         or edge in EXOO_42_RED_TO_BLUE
-        or edge == EXAMPLE_6_2_EXTRA_BLUE
+        or (example_6_2 and edge == EXAMPLE_6_2_EXTRA_BLUE)
     )
 
 
-def _monochromatic_k5s() -> dict[str, list[tuple[int, ...]]]:
+def _monochromatic_k5s(*, example_6_2: bool) -> dict[str, list[tuple[int, ...]]]:
     result: dict[str, list[tuple[int, ...]]] = {"red": [], "blue": []}
     for vertices in itertools.combinations(range(43), 5):
         blue_edges = sum(
-            _is_blue(u, v) for u, v in itertools.combinations(vertices, 2)
+            _is_blue(u, v, example_6_2=example_6_2)
+            for u, v in itertools.combinations(vertices, 2)
         )
         if blue_edges == 10:
             result["blue"].append(vertices)
@@ -39,15 +40,22 @@ def _monochromatic_k5s() -> dict[str, list[tuple[int, ...]]]:
     return result
 
 
+def test_ge_2022_example_6_1_exhaustive_count_matches_paper():
+    # Example 6.1: all C(43, 5) = 962,598 five-vertex subsets.
+    cliques = _monochromatic_k5s(example_6_2=False)
+    assert len(cliques["red"]) == 4
+    assert len(cliques["blue"]) == 9
+
+
 def test_ge_2022_example_6_2_exhaustive_count_and_extra_witnesses():
-    # Enumerates every one of C(43, 5) = 962,598 five-vertex subsets.
-    cliques = _monochromatic_k5s()
+    # Example 6.2 adds the blue edge (21,22) to the Example 6.1 colouring.
+    cliques = _monochromatic_k5s(example_6_2=True)
 
     assert sum(map(len, cliques.values())) == 12
     assert cliques["red"] == [(0, 1, 2, 22, 23)]
     assert len(cliques["blue"]) == 11
 
-    # The paper's Example 6.1 lists nine blue K5s. Example 6.2 adds
-    # edge (21,22), which creates two further blue K5s not in that list.
+    # The paper lists nine blue K5s in Example 6.1. The extra edge creates
+    # two further blue K5s not in that list.
     assert (13, 16, 17, 21, 22) in cliques["blue"]
     assert (16, 17, 21, 22, 25) in cliques["blue"]
