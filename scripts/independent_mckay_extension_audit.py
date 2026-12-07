@@ -14,7 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
-EXPECTED_CATALOG_SHA256 = "067902e853d87b49bcef0d1c4e3bbadd238ee18bc65341b079a3ca4780eccb"
+EXPECTED_CATALOG_SHA256 = "067902e853d87b49bcef0d1d4c0e3bbadd238ee18bc65341b079a3ca4780eccb"
 EXPECTED_RECORDS = 328
 EXPECTED_VERTICES = 42
 
