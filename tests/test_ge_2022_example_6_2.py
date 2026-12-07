@@ -13,6 +13,7 @@ EXOO_42_RED_TO_BLUE = frozenset(
     }
 )
 EXAMPLE_6_2_EXTRA_BLUE = (21, 22)
+PAPER_REPORTED_EXAMPLE_6_2_BLUE_K5S = 8
 
 
 def _is_blue(u: int, v: int, *, example_6_2: bool) -> bool:
@@ -50,12 +51,18 @@ def test_ge_2022_example_6_1_exhaustive_count_matches_paper():
 def test_ge_2022_example_6_2_exhaustive_count_and_extra_witnesses():
     # Example 6.2 adds the blue edge (21,22) to the Example 6.1 colouring.
     cliques = _monochromatic_k5s(example_6_2=True)
+    example_6_1 = _monochromatic_k5s(example_6_2=False)
 
     assert sum(map(len, cliques.values())) == 12
     assert cliques["red"] == [(0, 1, 2, 22, 23)]
     assert len(cliques["blue"]) == 11
+    assert len(example_6_1["blue"]) == 9
+    assert set(example_6_1["blue"]).issubset(set(cliques["blue"]))
+    assert len(cliques["blue"]) != PAPER_REPORTED_EXAMPLE_6_2_BLUE_K5S
 
-    # The paper lists nine blue K5s in Example 6.1. The extra edge creates
+    # The paper reports eight blue K5s in Example 6.2, but all nine blue
+    # K5s listed in Example 6.1 survive the additional recolouring. The
+    # extra edge creates
     # two further blue K5s not in that list.
     assert (13, 16, 17, 21, 22) in cliques["blue"]
     assert (16, 17, 21, 22, 25) in cliques["blue"]
