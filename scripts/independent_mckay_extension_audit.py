@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Independent graph6 -> fixed-core extension CNF rebuild and fresh DRAT-trim audit.
 
 This file intentionally imports no RRE modules. It uses a separate graph6 decoder,
@@ -26,8 +25,7 @@ def sha256(data: bytes) -> str:
 
 def decode_graph6_record(line: bytes) -> tuple[int, ...]:
     line = line.rstrip(b"\r\n")
-    if line.startswith(b">>graph6<<"):
-        line = line[len(b">>graph6<<"):]
+    line = line.removeprefix(b">>graph6<<")
     if not line or line[0] == 126 or any(c < 63 or c > 126 for c in line):
         raise ValueError("unsupported or malformed graph6 record")
     n = line[0] - 63
