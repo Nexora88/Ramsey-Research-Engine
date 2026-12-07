@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 from pathlib import Path
 
 import pytest
 
 from rre.graph import Graph
+from rre.sat import build_r55_cnf, write_dimacs
 from rre.catalog_audit import encode_graph6
 from scripts import merge_ai_guided_k43_checkpoints as merger
 
@@ -152,3 +154,23 @@ def test_merge_rejects_corrupt_drup_even_if_saved_flags_claim_success(tmp_path, 
         merger.merge_cube_artifacts(
             tmp_path, tmp_path / "merged", drat_trim_checker="pinned-drat-trim"
         )
+
+
+def test_cube_cnf_rebuild_rejects_formula_or_unit_drift(tmp_path):
+    formula = build_r55_cnf(5, symmetry_breaking=False)
+    base = io.StringIO()
+    write_dimacs(formula, base)
+    manifest = {
+        "formula_sha256": hashlib.sha256(base.getvalue().encode("ascii")).hexdigest(),
+        "split_variables": [[0, 1]],
+    }
+    units = merger._cube_literals(formula.variables, [(0, 1)], (False,))
+    record = {"unit_literals": units}
+    cnf = tmp_path / "cube.cnf"
+    merger._write_cube_dimacs(formula, units, cnf)
+
+    merger._validate_cube_cnf(cnf, manifest, record, [False], formula)
+
+    cnf.write_text(cnf.read_text(encoding="ascii") + "0\\n", encoding="ascii")
+    with pytest.raises(ValueError, match="not the exact unrestricted base formula"):
+        merger._validate_cube_cnf(cnf, manifest, record, [False], formula)
