@@ -4,7 +4,11 @@ import hashlib
 import json
 from pathlib import Path
 
-from scripts.merge_ai_guided_k43_checkpoints import merge_cube_artifacts
+import pytest
+
+from rre.graph import Graph
+from rre.catalog_audit import encode_graph6
+from scripts import merge_ai_guided_k43_checkpoints as merger
 
 
 def _digest(path: Path) -> str:
@@ -17,6 +21,7 @@ def _write_worker(
     *,
     status: str = "unknown",
     terminal: bool = False,
+    proof_bytes: bytes = b"0\n",
 ) -> None:
     artifact = root / f"rre-ai-guided-k43-cube-{index}"
     cube_id = f"cube-{index:04d}"
@@ -47,25 +52,35 @@ def _write_worker(
     record = {
         "cube_id": cube_id,
         "cube_assignment": manifest["cubes"][index]["assignment"],
+        "unit_literals": [-1 if index == 0 else 1],
         "status": status,
         "terminal": terminal,
         "formula_sha256": "formula-hash",
     }
     if terminal and status == "sat":
+        graph = Graph.from_edges(43, [])
         witness = cube_dir / "witness.graph6"
-        witness.write_bytes(b"verified-graph6")
+        witness.write_bytes(encode_graph6(graph) + b"\n")
         record.update({
+            "graph_sha256": graph.digest(),
             "graph6_sha256": _digest(witness),
+            # The merger must not trust this stored flag; it re-runs verify_graph.
             "verification": {"valid": True},
         })
     elif terminal and status == "unsat":
         proof = cube_dir / "cube.drup"
         cnf = cube_dir / "cube.cnf"
-        proof.write_text("0\n", encoding="ascii")
-        cnf.write_text("p cnf 1 1\n1 0\n", encoding="ascii")
+        proof.write_bytes(proof_bytes)
+        # Contradictory unit clauses make the empty clause a valid DRUP step.
+        cnf.write_text(
+            "p cnf 1 3\n1 0\n-1 0\n"
+            + ("-1" if index == 0 else "1")
+            + " 0\n",
+            encoding="ascii",
+        )
         record.update({
-            "proof_verified_internal": True,
-            "proof_verified_external": True,
+            "proof_verified_internal": False,
+            "proof_verified_external": False,
             "proof_sha256": _digest(proof),
             "cube_cnf_sha256": _digest(cnf),
         })
@@ -75,9 +90,18 @@ def _write_worker(
     (artifact / "checkpoint.json").write_text(json.dumps(checkpoint), encoding="utf-8")
 
 
+def _stub_external_checker(monkeypatch):
+    monkeypatch.setattr(
+        merger,
+        "verify_with_drat_trim",
+        lambda *args, **kwargs: {"verified": True, "status": "verified"},
+    )
+    monkeypatch.setattr(merger, "_validate_cube_cnf", lambda *args, **kwargs: None)
+
+
 def test_merge_keeps_global_unknown_when_any_cube_is_missing(tmp_path):
     _write_worker(tmp_path, 0, status="unknown", terminal=False)
-    result = merge_cube_artifacts(tmp_path, tmp_path / "merged")
+    result = merger.merge_cube_artifacts(tmp_path, tmp_path / "merged")
 
     assert result["status"] == "unknown"
     assert result["completed_cubes"] == 1
@@ -87,35 +111,44 @@ def test_merge_keeps_global_unknown_when_any_cube_is_missing(tmp_path):
     }
 
 
-def test_merge_accepts_unsat_only_with_both_proof_checks_and_matching_files(tmp_path):
+def test_merge_rechecks_all_unsat_proofs_instead_of_trusting_saved_flags(tmp_path, monkeypatch):
+    _stub_external_checker(monkeypatch)
     _write_worker(tmp_path, 0, status="unsat", terminal=True)
     _write_worker(tmp_path, 1, status="unsat", terminal=True)
-    result = merge_cube_artifacts(tmp_path, tmp_path / "merged")
+    result = merger.merge_cube_artifacts(
+        tmp_path, tmp_path / "merged", drat_trim_checker="pinned-drat-trim"
+    )
 
     assert result["status"] == "unsat"
     assert result["all_unsat_proofs_externally_verified"] is True
     merged = json.loads((tmp_path / "merged" / "checkpoint.json").read_text())
     assert set(merged["cubes"]) == {"cube-0000", "cube-0001"}
+    assert all(
+        item["restore_validation"]["drup_internal_rechecked"]
+        and item["restore_validation"]["drat_trim_external_rechecked"]
+        for item in merged["cubes"].values()
+    )
 
 
-def test_merge_accepts_sat_only_with_verified_witness_and_matching_hash(tmp_path):
+def test_merge_redecodes_and_rechecks_sat_witness(tmp_path, monkeypatch):
     _write_worker(tmp_path, 0, status="sat", terminal=True)
-    _write_worker(tmp_path, 1, status="unknown", terminal=False)
-    result = merge_cube_artifacts(tmp_path, tmp_path / "merged")
+    monkeypatch.setattr(
+        merger, "verify_graph", lambda graph: {"valid": True, "method": "test-double"}
+    )
+    result = merger.merge_cube_artifacts(tmp_path, tmp_path / "merged")
 
     assert result["status"] == "sat"
-    assert result["sat_witness"]["verification"]["valid"] is True
+    assert result["sat_witness"]["restore_validation"]["sat_witness_rechecked"] is True
 
 
-def test_merge_rejects_terminal_unsat_without_external_verification(tmp_path):
-    _write_worker(tmp_path, 0, status="unsat", terminal=True)
-    _write_worker(tmp_path, 1, status="unsat", terminal=True)
-    checkpoint_path = tmp_path / "rre-ai-guided-k43-cube-1" / "checkpoint.json"
-    checkpoint = json.loads(checkpoint_path.read_text())
-    checkpoint["cubes"]["cube-0001"]["proof_verified_external"] = False
-    checkpoint_path.write_text(json.dumps(checkpoint), encoding="utf-8")
+def test_merge_rejects_corrupt_drup_even_if_saved_flags_claim_success(tmp_path, monkeypatch):
+    _stub_external_checker(monkeypatch)
+    _write_worker(
+        tmp_path, 0, status="unsat", terminal=True, proof_bytes=b"not-a-proof\n"
+    )
+    _write_worker(tmp_path, 1, status="unknown", terminal=False)
 
-    import pytest
-
-    with pytest.raises(ValueError, match="terminal UNSAT lacks both proof checks"):
-        merge_cube_artifacts(tmp_path, tmp_path / "merged")
+    with pytest.raises(ValueError, match="failed internal recheck"):
+        merger.merge_cube_artifacts(
+            tmp_path, tmp_path / "merged", drat_trim_checker="pinned-drat-trim"
+        )
