@@ -24,3 +24,7 @@ Across these ten cases, the generated CNFs contain 2,304–2,313 clauses; the re
 This run is a successful ten-record reproducibility/pipeline pilot, not a new unrestricted K43 result. The separate earlier 328-record run is the source for the broader 328/328 fixed-core extension claim. Do not combine this ten-record pilot with that run as if they were 338 distinct source cores.
 
 The complete proof payload is still in the Actions artifact; this report records its identity and digest but is not a permanent archive of all ten CNF/proof pairs.
+
+## Independent rerun on the hardened PR head
+
+The same ten-core extension pilot completed successfully again on commit `76d958a9de414fe745cf45f353a1740be42f327b`: [run 47846551880](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/47846551880), run number 204. Its artifact `mckay-42-to-43-10-47846551880` (ID `16071327965`) has SHA-256 `9d450289dbb8435cea7d8506e72b26b322c4749206ba5d336f671787385296ef`, retained until 2027-01-06T14:52:46Z. The repeated run again records 10/10 UNSAT and 10/10 external DRAT-trim accepted proofs.
