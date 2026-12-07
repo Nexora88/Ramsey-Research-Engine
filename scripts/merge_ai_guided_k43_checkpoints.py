@@ -7,8 +7,13 @@ import re
 from pathlib import Path
 from typing import Any
 
+from rre.graph6 import decode_graph6
+from rre.proof import verify_drup_files
+from rre.verify import verify_graph
+from rre.external_proof import verify_with_drat_trim
 
-_ARTIFACT = re.compile(r"rre-ai-guided-k43-cube-(\d+)$")
+
+_ARTIFACT = re.compile(r"rre-ai-guided-k43-cube-(\\d+)$")
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -17,7 +22,7 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 def _write_json(path: Path, value: dict[str, Any]) -> None:
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
     temporary.replace(path)
 
 
@@ -29,17 +34,26 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def merge_cube_artifacts(artifact_root: str | Path, output_dir: str | Path) -> dict[str, Any]:
-    """Merge independent worker artifacts without trusting a bare solver status.
+def merge_cube_artifacts(
+    artifact_root: str | Path,
+    output_dir: str | Path,
+    *,
+    drat_trim_checker: str | Path | None = None,
+    proof_timeout_seconds: float = 3600.0,
+) -> dict[str, Any]:
+    """Merge workers and independently re-run every terminal evidence check.
 
-    Each artifact contributes only the checkpoint record for the cube named by
-    its artifact directory. Missing worker artifacts leave the global result
-    UNKNOWN. SAT and UNSAT records are accepted only with their required
-    verification metadata and matching payload hashes.
+    A saved verification flag is provenance only: SAT graph6 witnesses are
+    decoded and checked again; UNSAT DRUP proofs are checked again internally
+    and by the pinned external DRAT-trim executable. Missing cubes remain
+    UNKNOWN, never inferred UNSAT.
     """
     root = Path(artifact_root)
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
+    if not root.is_dir():
+        raise ValueError(f"artifact root does not exist: {root}")
+
     manifest: dict[str, Any] | None = None
     metadata: dict[str, Any] | None = None
     merged: dict[str, Any] = {}
@@ -106,21 +120,54 @@ def merge_cube_artifacts(artifact_root: str | Path, output_dir: str | Path) -> d
 
         status = record.get("status")
         terminal = record.get("terminal") is True
+        cube_dir = artifact_dir / cube_id
         if terminal and status == "sat":
-            witness = artifact_dir / cube_id / "witness.graph6"
-            if record.get("verification", {}).get("valid") is not True:
-                raise ValueError(f"{artifact_dir}: SAT witness lacks successful graph verification")
+            witness = cube_dir / "witness.graph6"
             if not witness.is_file() or _sha256(witness) != record.get("graph6_sha256"):
                 raise ValueError(f"{artifact_dir}: SAT witness is missing or has a hash mismatch")
+            graph = decode_graph6(witness.read_bytes())
+            if graph.n != 43 or graph.digest() != record.get("graph_sha256"):
+                raise ValueError(f"{artifact_dir}: SAT witness graph identity/hash mismatch")
+            split_variables = manifest.get("split_variables", [])
+            if len(split_variables) != manifest.get("cube_depth"):
+                raise ValueError(f"{artifact_dir}: split-variable list has the wrong depth")
+            for edge, value in zip(split_variables, expected.get("assignment", []), strict=True):
+                u, v = edge
+                is_red = bool(graph.adjacency[u] & (1 << v))
+                if is_red is not value:
+                    raise ValueError(f"{artifact_dir}: SAT witness violates its cube assignment")
+            graph_check = verify_graph(graph)
+            if graph_check.get("valid") is not True:
+                raise ValueError(f"{artifact_dir}: SAT witness contains a monochromatic K5")
+            record["restore_validation"] = {
+                "sat_witness_rechecked": True,
+                "graph_sha256": graph.digest(),
+                "verification": graph_check,
+            }
         elif terminal and status == "unsat":
-            proof = artifact_dir / cube_id / "cube.drup"
-            cnf = artifact_dir / cube_id / "cube.cnf"
-            if record.get("proof_verified_internal") is not True or record.get("proof_verified_external") is not True:
-                raise ValueError(f"{artifact_dir}: terminal UNSAT lacks both proof checks")
+            proof = cube_dir / "cube.drup"
+            cnf = cube_dir / "cube.cnf"
             if not proof.is_file() or _sha256(proof) != record.get("proof_sha256"):
                 raise ValueError(f"{artifact_dir}: DRUP proof is missing or has a hash mismatch")
             if not cnf.is_file() or _sha256(cnf) != record.get("cube_cnf_sha256"):
                 raise ValueError(f"{artifact_dir}: cube CNF is missing or has a hash mismatch")
+            if drat_trim_checker is None:
+                raise ValueError("DRAT-trim checker is required to revalidate terminal UNSAT evidence")
+            internal_ok, internal_message = verify_drup_files(cnf, proof)
+            if not internal_ok:
+                raise ValueError(f"{artifact_dir}: restored DRUP proof failed internal recheck: {internal_message}")
+            external = verify_with_drat_trim(
+                cnf, proof, drat_trim_checker, timeout_seconds=proof_timeout_seconds
+            )
+            if external.get("verified") is not True:
+                raise ValueError(f"{artifact_dir}: restored DRAT proof failed external recheck")
+            record["restore_validation"] = {
+                "drup_internal_rechecked": True,
+                "drat_trim_external_rechecked": True,
+                "external_checker": external,
+            }
+            record["proof_verified_internal"] = True
+            record["proof_verified_external"] = True
         elif terminal:
             raise ValueError(f"{artifact_dir}: unsupported terminal cube status {status!r}")
         merged[cube_id] = record
@@ -130,7 +177,9 @@ def merge_cube_artifacts(artifact_root: str | Path, output_dir: str | Path) -> d
 
     cube_count = manifest["cube_count"]
     sat_witness = next(
-        (record for record in merged.values() if record.get("terminal") is True and record.get("status") == "sat"),
+        (record for record in merged.values()
+         if record.get("terminal") is True and record.get("status") == "sat"
+         and record.get("restore_validation", {}).get("sat_witness_rechecked") is True),
         None,
     )
     all_unsat = (
@@ -138,7 +187,9 @@ def merge_cube_artifacts(artifact_root: str | Path, output_dir: str | Path) -> d
         and all(
             merged.get(f"cube-{index:04d}", {}).get("status") == "unsat"
             and merged.get(f"cube-{index:04d}", {}).get("terminal") is True
-            and merged.get(f"cube-{index:04d}", {}).get("proof_verified_external") is True
+            and merged.get(f"cube-{index:04d}", {}).get("restore_validation", {}).get(
+                "drat_trim_external_rechecked"
+            ) is True
             for index in range(cube_count)
         )
     )
@@ -164,10 +215,10 @@ def merge_cube_artifacts(artifact_root: str | Path, output_dir: str | Path) -> d
         "sat_witness": sat_witness,
         "all_unsat_proofs_externally_verified": all_unsat,
         "interpretation": (
-            "Global SAT requires an independently verified full K43 witness. "
-            "Global UNSAT requires all exhaustive cubes to have internally and "
-            "externally verified DRUP/DRAT proofs. Missing or UNKNOWN cubes keep "
-            "the global status UNKNOWN."
+            "Global SAT requires a re-decoded and independently re-verified full K43 witness. "
+            "Global UNSAT requires all exhaustive cubes to pass fresh internal DRUP and "
+            "external DRAT-trim verification. Missing or UNKNOWN cubes keep the global "
+            "status UNKNOWN."
         ),
     }
     _write_json(output / "cube_manifest.json", manifest)
@@ -177,12 +228,19 @@ def merge_cube_artifacts(artifact_root: str | Path, output_dir: str | Path) -> d
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Merge independently archived K43 cube worker artifacts")
+    parser = argparse.ArgumentParser(description="Merge and independently revalidate K43 cube artifacts")
     parser.add_argument("--artifact-root", required=True)
     parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--drat-trim-checker")
+    parser.add_argument("--proof-timeout-seconds", type=float, default=3600.0)
     args = parser.parse_args()
     print(json.dumps(
-        merge_cube_artifacts(args.artifact_root, args.output_dir),
+        merge_cube_artifacts(
+            args.artifact_root,
+            args.output_dir,
+            drat_trim_checker=args.drat_trim_checker,
+            proof_timeout_seconds=args.proof_timeout_seconds,
+        ),
         indent=2,
         sort_keys=True,
     ))
