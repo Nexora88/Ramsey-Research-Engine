@@ -96,7 +96,7 @@ jobs:
       - name: Run this exhaustive K43 cube
         env:
           CUBE_INDEX: ${{ matrix.cube_index }}
-          CUBE_DEPTH: ${{ inputs.cube_depth }}
+          CUBE_DEPTH: ${{ inputs.cube_depth || 4 }}
           CONFLICT_BUDGET: ${{ inputs.conflict_budget_per_cube || 100000000 }}
         run: |
           if [ "$CUBE_INDEX" -ge "$((1 << CUBE_DEPTH))" ]; then
