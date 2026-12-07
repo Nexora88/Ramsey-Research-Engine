@@ -17,7 +17,7 @@ from rre.verify import verify_graph
 from rre.external_proof import verify_with_drat_trim
 
 
-_ARTIFACT = re.compile(r"rre-ai-guided-k43-cube-(\\d+)$")
+_ARTIFACT = re.compile(r"rre-ai-guided-k43-cube-(\d+)$")
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -26,7 +26,7 @@ def _read_json(path: Path) -> dict[str, Any]:
 
 def _write_json(path: Path, value: dict[str, Any]) -> None:
     temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     temporary.replace(path)
 
 
