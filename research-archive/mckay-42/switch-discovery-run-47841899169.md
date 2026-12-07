@@ -25,3 +25,7 @@ The transformation toggled every edge crossing the singleton cut `{v}), for each
 This is a reproducible negative result for this specific 13,776-member single-vertex-cut switch family: no candidate survived exact monochromatic-K5 verification. It does not establish completeness of the supplied catalogue, rule out other transformations, or prove that no new 42-vertex cores exist.
 
 The raw Actions artifact is retained by GitHub only until the expiry above. This report preserves its run identity and digest; it is not a substitute for a permanent binary deposit.
+
+## Independent rerun on the hardened PR head
+
+The same discovery workflow completed successfully again on commit `76d958a9de414fe745cf45f353a1740be42f327b`: [run 47846551839](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/47846551839), run number 56. Its artifact `rre-mckay-42-switch-discovery-47846551839` (ID `16071378754`) has SHA-256 `5accd382dbec069b0255bb8bf795484e8cbd500b378fc44c3308366d2d30eaf0`, retained until 2027-03-07T14:49:47Z. The repeated result again records 13,776 attempts, zero valid candidates, and zero new representatives.
