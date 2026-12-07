@@ -101,10 +101,16 @@ def merge_cube_artifacts(
                 "source_core_sha256", "formula_sha256",
             )
         }
+        if current_metadata["schema"] != "rre.ai-guided-exact-k43/v1":
+            raise ValueError(f"{artifact_dir}: unsupported checkpoint schema")
         if current_metadata["formula_sha256"] != manifest.get("formula_sha256"):
             raise ValueError(f"{artifact_dir}: checkpoint formula hash differs from manifest")
         if current_metadata["cube_depth"] != manifest.get("cube_depth"):
             raise ValueError(f"{artifact_dir}: checkpoint depth differs from manifest")
+        if current_metadata["vertices"] != manifest.get("vertices"):
+            raise ValueError(f"{artifact_dir}: checkpoint order differs from manifest")
+        if current_metadata["split_variables"] != manifest.get("split_variables"):
+            raise ValueError(f"{artifact_dir}: split-variable policy differs from manifest")
         if metadata is None:
             metadata = current_metadata
         elif current_metadata != metadata:
