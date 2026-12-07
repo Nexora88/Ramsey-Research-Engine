@@ -72,6 +72,8 @@ def _install_fake_k43_runner(monkeypatch, *, solver_answer: bool, external_verif
             return False
 
         def append_formula(self, clauses):
+            if clauses and len(clauses) == 1 and len(clauses[0]) == 1:
+                self.last_unit = clauses[0][0]
             return None
 
         def conf_budget(self, budget):
@@ -84,8 +86,7 @@ def _install_fake_k43_runner(monkeypatch, *, solver_answer: bool, external_verif
             return solver_answer
 
         def get_model(self):
-            # The first cube fixes the sole edge variable to False.
-            return [-1]
+            return [getattr(self, "last_unit", -1)]
 
         def get_proof(self):
             return ["0"]
@@ -150,3 +151,21 @@ def test_k43_runner_keeps_global_status_unknown_when_external_proof_fails(tmp_pa
     assert result["status"] == "unknown"
     assert result["cube_count"] == 2
     assert result["all_unsat_proofs_externally_verified"] is False
+
+
+def test_k43_runner_can_execute_one_isolated_cube(tmp_path, monkeypatch):
+    _install_fake_k43_runner(monkeypatch, solver_answer=True)
+    result = run_ai_guided_k43(
+        tmp_path,
+        cube_depth=1,
+        conflict_budget_per_cube=10,
+        drat_trim_checker="fake-drat-trim",
+        cube_index=1,
+    )
+    assert result["status"] == "sat"
+    assert result["selected_cube_index"] == 1
+    assert result["cube_count"] == 2
+    assert result["completed_cubes"] == 1
+    assert result["sat_witness"]["cube_assignment"] == [True]
+    checkpoint = __import__("json").loads((tmp_path / "checkpoint.json").read_text())
+    assert set(checkpoint["cubes"]) == {"cube-0001"}
