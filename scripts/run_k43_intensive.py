@@ -44,7 +44,7 @@ def load_parent_checkpoint(directory: Path) -> str:
     completed = checkpoint.get("completed", {})
     record = completed.get("43")
     if not isinstance(record, dict):
-        raise TypeError("parent checkpoint has no completed order-43 record")
+        raise TypeError("parent checkpoint order-43 record must be an object")
     statuses = record.get("engine_statuses", {})
     checks = record.get("proof_checks", {})
     has_verified_proof = any(
