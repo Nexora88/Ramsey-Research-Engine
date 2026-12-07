@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 
-_ARTIFACT = re.compile(r"rre-ai-guided-k43-cube-(\\d+)$")
+_ARTIFACT = re.compile(r"rre-ai-guided-k43-cube-(\d+)$")
 
 
 def _read_json(path: Path) -> dict[str, Any]:
