@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from pysat.solvers import Solver
-from rre.sat import build_r55_cnf, verify_boolean_model, write_dimacs
 
+from rre.sat import build_r55_cnf, verify_boolean_model, write_dimacs
 
 SOLVERS = ("glucose4", "cadical195", "kissat404")
 
