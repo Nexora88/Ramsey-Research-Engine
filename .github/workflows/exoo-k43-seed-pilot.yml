@@ -1,0 +1,43 @@
+name: Exoo K43 seed pilot
+
+on:
+  pull_request:
+    paths:
+      - "rre/exoo.py"
+      - "scripts/run_exoo_k43_seed_search.py"
+      - ".github/workflows/exoo-k43-seed-pilot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exoo-k43-seed-pilot-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  exoo-seed-search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install RRE research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,research]"
+      - name: Run exact Exoo seed verification and one-million-flip pilot
+        run: |
+          python -m pytest tests/test_exoo.py
+          python scripts/run_exoo_k43_seed_search.py --iterations 1000000 --output-dir exoo-k43-seed-run
+      - name: Upload Exoo seed pilot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-exoo-k43-seed-pilot-${{ github.run_id }}
+          path: exoo-k43-seed-run/
+          if-no-files-found: warn
+          retention-days: 30
