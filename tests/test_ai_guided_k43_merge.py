@@ -107,8 +107,14 @@ def test_merge_keeps_global_unknown_when_any_cube_is_missing(tmp_path):
     result = merger.merge_cube_artifacts(tmp_path, tmp_path / "merged")
 
     assert result["status"] == "unknown"
-    assert result["completed_cubes"] == 1
+    assert result["observed_cubes"] == 1
+    assert result["completed_cubes"] == 0
+    assert result["incomplete_cubes"] == 2
     assert result["per_cube_status"] == {
+        "cube-0000": "incomplete",
+        "cube-0001": "missing",
+    }
+    assert result["per_cube_checkpoint_status"] == {
         "cube-0000": "unknown",
         "cube-0001": "missing",
     }
