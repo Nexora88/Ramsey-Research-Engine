@@ -8,6 +8,7 @@ from rre.graph import Graph
 from rre.inside_out import (
     FrontierStore,
     expand_frontier_layer,
+    run_inside_out_layers,
     induced_subgraph,
     sample_induced_seeds,
 )
@@ -139,3 +140,34 @@ def test_witness_archive_rejects_non_k43_graphs(tmp_path):
             assert "verified K43" in str(exc)
         else:
             raise AssertionError("a non-K43 graph must not be archived as a witness")
+
+
+
+def test_beam_mode_advances_with_a_bounded_partial_layer(tmp_path, monkeypatch):
+    import rre.inside_out as inside_out
+
+    def fake_canonicalize(graphs, *, executable="labelg", colour_policy="fixed"):
+        return [_canonical_record(graph) for graph in graphs]
+
+    monkeypatch.setattr(inside_out, "canonicalize_graphs", fake_canonicalize)
+    seed = Graph.from_edges(5, [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0)])
+
+    with FrontierStore(tmp_path / "frontier.sqlite3") as store:
+        store.add_canonical_batch(
+            [seed], [_canonical_record(seed)], layer=5
+        )
+        report = run_inside_out_layers(
+            store,
+            seed_order=5,
+            target_order=6,
+            red_degree_bounds=None,
+            max_total_masks_per_layer=1,
+            max_masks_per_source=1,
+            canonical_batch_size=1,
+            beam_width=1,
+        )
+
+        assert report["status"] == "heuristic_beam_search_completed"
+        assert report["coverage_complete"] is False
+        assert report["completed_layers"][0]["status"] == "budget_exhausted"
+        assert store.state_count(6) == 1
