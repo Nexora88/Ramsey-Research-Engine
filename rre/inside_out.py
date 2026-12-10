@@ -626,16 +626,22 @@ def run_inside_out_layers(
                 "coverage_complete": False,
             }
         if report["status"] != "layer_exhaustive_for_supplied_sources":
-            return {
-                "status": "budget_exhausted",
-                "seed_order": seed_order,
-                "target_order": target_order,
-                "completed_layers": reports,
-                "stopped_at_order": source_order,
-                "coverage_complete": False,
-            }
+            # In beam mode, a bounded partial frontier is useful for discovery:
+            # advance with the unique children found so far, but keep the
+            # incomplete-coverage status explicit. Without beam mode, stop so
+            # the caller can resume the exact same layer without pruning.
+            if beam_width is None or store.state_count(source_order + 1) == 0:
+                return {
+                    "status": "budget_exhausted",
+                    "seed_order": seed_order,
+                    "target_order": target_order,
+                    "completed_layers": reports,
+                    "stopped_at_order": source_order,
+                    "coverage_complete": False,
+                }
+            any_beam_pruned = True
     return {
-        "status": "heuristic_beam_search_completed" if any_beam_pruned
+        "status": "heuristic_beam_search_completed" if (any_beam_pruned or beam_width is not None)
         else "layered_search_completed_for_stored_frontiers",
         "seed_order": seed_order,
         "target_order": target_order,
