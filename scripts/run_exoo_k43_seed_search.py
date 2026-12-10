@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import time
 from pathlib import Path
 from typing import Any
 
+from rre.correlations import analyze_neighborhood_correlations
 from rre.exoo import exoo_k43_seed_family
 from rre.graph import Graph
 from rre.native import (
@@ -14,6 +16,9 @@ from rre.native import (
     native_available,
     simulated_annealing_k5_native,
 )
+from rre.pair_structure import analyze_pair_common_neighborhoods
+from rre.pointed import summarize_pointed_classes
+from rre.structural import analyze_graph_degrees
 from rre.verify import verify_graph
 
 
@@ -38,6 +43,14 @@ def run_pilot(iterations: int, output_dir: Path, seed: int) -> dict[str, Any]:
         verification = verify_graph(best)
         if int(search["best_energy"]) == 0 and not verification["valid"]:
             raise RuntimeError("zero-energy seed search result failed exact RRE verification")
+        correlations = analyze_neighborhood_correlations(best)
+        pair_variables = correlations.pop("pair_variables")
+        correlations["pair_variable_inventory_sha256"] = hashlib.sha256(
+            json.dumps(pair_variables, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        pointed = summarize_pointed_classes(best)
+        pointed.pop("records")
+        pair_audit = analyze_pair_common_neighborhoods(best)
         record = {
             "seed_family": name,
             "seed": seed + index,
@@ -49,6 +62,17 @@ def run_pilot(iterations: int, output_dir: Path, seed: int) -> dict[str, Any]:
             "graph_sha256": best.digest(),
             "witness_verified": bool(verification["valid"]) if search["best_energy"] == 0 else False,
             "verification": verification,
+            "structural_necessities": analyze_graph_degrees(best),
+            "neighborhood_correlations": correlations,
+            "pair_common_neighborhood_audit": {
+                "pairs_checked": pair_audit["pairs_checked"],
+                "maximum_same_color_common_neighbors":
+                    pair_audit["maximum_same_color_common_neighbors"],
+                "all_pair_constraints_satisfied":
+                    pair_audit["all_pair_constraints_satisfied"],
+                "violations": pair_audit["violations"],
+            },
+            "pointed_neighborhood_classes": pointed,
             "red_edges": best.edges(),
         }
         if exact_initial_energy != search["initial_energy"]:
@@ -59,7 +83,7 @@ def run_pilot(iterations: int, output_dir: Path, seed: int) -> dict[str, Any]:
         )
     report = {
         "schema": "rre.exoo-k43-seed-pilot",
-        "schema_version": 1,
+        "schema_version": 2,
         "vertices": 43,
         "iterations_per_seed": iterations,
         "base_seed": seed,
@@ -68,8 +92,9 @@ def run_pilot(iterations: int, output_dir: Path, seed: int) -> dict[str, Any]:
         "verified_k43_witness_found": any(item["witness_verified"] for item in records),
         "interpretation": (
             "Only an independently verified zero-energy graph is a K43 witness. "
-            "A positive best energy is an inconclusive heuristic-search result; "
-            "it does not exclude other colourings or change Ramsey bounds."
+            "A positive best energy is inconclusive. Pair correlations and "
+            "pointed-neighbourhood classes are recorded as diagnostics; "
+            "structural necessities are not applied as filters to invalid seeds."
         ),
     }
     (output_dir / "summary.json").write_text(
