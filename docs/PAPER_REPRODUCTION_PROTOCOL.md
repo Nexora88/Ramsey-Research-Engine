@@ -63,3 +63,9 @@ A failed or incomplete audit is not evidence against the publication. A
 successful graph6 count audit is a component check, not a reproduction of the
 R(5,5) <= 46 theorem. Preserve raw files, SHA-256 manifests, software versions,
 commands, stdout/stderr, and independent verification outputs.
+
+RRE also implements and tests the direct degree interval
+`max(0,n-25) <= d_R(v) <= min(n-1,24)` implied by R(4,5)=25:
+K43 gives [18,24], and K46 gives [21,24]. This arithmetic check is a
+necessary-condition reproduction, not by itself a reproduction of the paper's
+LP or gluing computations.
