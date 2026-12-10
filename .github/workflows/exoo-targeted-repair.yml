@@ -2,9 +2,10 @@ name: Exoo energy-12/13 targeted SAT repair
 
 on:
   pull_request:
-    branches: [main, research/exoo-k43-seed-family-20261206]
+    branches: [main, research/exoo-k43-seed-family-20261206, fix/kissat-unknown-exit-rebased-20261210]
     paths:
       - "scripts/run_exoo_targeted_repair.py"
+      - "rre/repair_cnf.py"
       - "tests/test_exoo_targeted_repair.py"
       - "tests/fixtures/exoo-energy-*-seed.json"
       - ".github/workflows/exoo-targeted-repair.yml"
@@ -13,7 +14,7 @@ on:
       conflict_limit:
         description: "Conflict budget per solver and seed"
         required: true
-        default: "100000"
+        default: "1000000"
       timeout_seconds:
         description: "Wall-clock budget per solver and seed"
         required: true
@@ -142,7 +143,7 @@ jobs:
           python -m pytest tests/test_exoo_targeted_repair.py
       - name: Run identical-CNF targeted solver campaign
         env:
-          CONFLICT_LIMIT: ${{ github.event.inputs.conflict_limit || '100000' }}
+          CONFLICT_LIMIT: ${{ github.event.inputs.conflict_limit || '1000000' }}
           TIMEOUT_SECONDS: ${{ github.event.inputs.timeout_seconds || '900' }}
         run: |
           python scripts/run_exoo_targeted_repair.py             --artifact-dir inputs/exoo-pilot             --output-dir runs/exoo-energy-targeted-repair             --conflict-limit "$CONFLICT_LIMIT"             --timeout-seconds "$TIMEOUT_SECONDS"             --drat-trim third_party/drat-trim/drat-trim \
