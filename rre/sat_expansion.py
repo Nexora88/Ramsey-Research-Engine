@@ -12,9 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from .canonical import canonicalize_graphs
-from .catalog_audit import encode_graph6
 from .graph import Graph
-from .graph6 import decode_graph6_extended
+from .graph6 import decode_graph6_extended, encode_graph6_extended
 from .verify import find_monochromatic_k5
 
 
@@ -177,7 +176,7 @@ def enumerate_extension_models(
             "labelg": labelg,
             "raw_models": raw_models,
             "blocking_clauses": [list(clause) for clause in blocking],
-            "models_graph6": [encode_graph6(graph).decode("ascii") for graph in unique.values()],
+            "models_graph6": [encode_graph6_extended(graph).decode("ascii") for graph in unique.values()],
         }
         temporary = checkpoint.with_suffix(checkpoint.suffix + ".tmp")
         temporary.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
