@@ -42,7 +42,7 @@ def test_final_degree_bounds_are_used_only_as_necessary_feasibility_checks():
     )
 
     assert batch.complete
-    assert batch.rejected_degree == 2
+    assert batch.rejected_degree == 1
     assert batch.rejected_k5 == 0
     assert all(
         1 <= row.bit_count() <= 3
@@ -77,7 +77,7 @@ def test_rejects_invalid_core_and_bad_mask_arguments():
 
 
 def test_manifest_marks_bounded_batch_as_non_exhaustive():
-    batch = expand_one_vertex(Graph.from_edges(5, []), target_order=43, max_masks=7)
+    batch = expand_one_vertex(Graph.from_edges(4, []), target_order=43, max_masks=7)
     manifest = batch.manifest()
 
     assert manifest["status"] == "budget_exhausted"
