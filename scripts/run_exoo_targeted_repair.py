@@ -495,7 +495,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--artifact-dir", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=Path("exoo-targeted-repair-run"))
-    parser.add_argument("--conflict-limit", type=int, default=100_000)
+    parser.add_argument("--conflict-limit", type=int, default=1_000_000)
     parser.add_argument("--timeout-seconds", type=int, default=900)
     parser.add_argument("--drat-trim", default=shutil.which("drat-trim"))
     parser.add_argument("--kissat", required=True)
