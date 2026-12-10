@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import hashlib
-from itertools import combinations
 
 from rre.canonical import CanonicalRecord
 from rre.catalog_audit import encode_graph6
