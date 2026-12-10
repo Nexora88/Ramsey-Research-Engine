@@ -10,12 +10,15 @@ def _triangle_in_mask(rows: tuple[int, ...], mask: int) -> tuple[int, int, int] 
         bit = remaining & -remaining
         remaining ^= bit
         u = bit.bit_length() - 1
-        candidates = rows[u] & mask & ~(1 << u)
+        u_neighbors = rows[u] & mask & ~(1 << u)
+        candidates = u_neighbors
         while candidates:
             other_bit = candidates & -candidates
             candidates ^= other_bit
             v = other_bit.bit_length() - 1
-            third = rows[v] & mask & ~(1 << u) & ~(1 << v)
+            # Intersect with u_neighbors as well as N(v): all three
+            # triangle edges (u,v), (u,w), and (v,w) must be present.
+            third = rows[v] & u_neighbors & ~(1 << v)
             if third:
                 w = (third & -third).bit_length() - 1
                 return (u, v, w)
