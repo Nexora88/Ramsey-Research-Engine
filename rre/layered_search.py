@@ -1,7 +1,7 @@
 """Orchestrated canonical SAT frontier expansion with persistent experiment records."""
 from __future__ import annotations
 
-from collections.abc import Iterable
+import hashlib
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
@@ -70,7 +70,7 @@ def run_one_layer(
             "unique_models": len(restored),
         }
 
-    solver_key = __import__("hashlib").sha256(solver_name.encode("utf-8")).hexdigest()[:12]
+    solver_key = hashlib.sha256(f"{solver_name}:{_solver_version()}".encode("utf-8")).hexdigest()[:12]
     checkpoint = (
         Path(ledger_path).parent
         / "checkpoints"
@@ -102,7 +102,8 @@ def run_one_layer(
         "status": status,
         "source_graph_sha256": core.digest(),
         "canonical_graph_sha256": canonical.record.canonical_sha256,
-        "canonical_order": core.n,
+        "canonical_order": core.n + 1,
+        "source_order": core.n,
         "canonical_movable_edges": [list(edge) for edge in canonical.canonical_movable_edges],
         "formula_sha256": formula.sha256,
         "enumeration_dimacs_sha256": result.get("enumeration_dimacs_sha256"),
@@ -113,6 +114,7 @@ def run_one_layer(
         "unique_models": result.get("unique_models", 0),
         "blocking_clauses": result.get("blocking_clauses", 0),
         "proof_audit": proof_audit,
+        "models_graph6": [encode_graph6(graph).decode("ascii") for graph in result.get("models", [])],
     })
     return {**result, "status": status, "experiment_id": identity, "proof_audit": proof_audit}
 
@@ -173,6 +175,10 @@ def run_circulant_frontier(
             "next_frontier_count": len(next_frontier),
             "experiments": reports,
             "frontier_truncated": len(next_frontier) >= max_frontier,
+            "all_source_enumerations_proof_verified": all(
+                item["status"] in {"MODEL_ENUMERATION_EXHAUSTIVE_PROOF_VERIFIED", "SKIPPED_EXACT_COMPLETED"}
+                for item in reports
+            ),
         })
         frontier = next_frontier
     return {
@@ -181,5 +187,9 @@ def run_circulant_frontier(
         "seed_count": len(seeds),
         "final_frontier_count": len(frontier),
         "layers": layer_reports,
-        "scope": "structured-circulant-seed-subfamily_only",
+        "all_layers_proof_verified": all(
+            layer["all_source_enumerations_proof_verified"] and not layer["frontier_truncated"]
+            for layer in layer_reports
+        ),
+        "scope": "structured-circulant-seed-subfamily_only_not_a_complete_K_m_census",
     }
