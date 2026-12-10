@@ -136,6 +136,8 @@ def enumerate_extension_models(
             or saved.get("formula_sha256") != formula.sha256
             or saved.get("solver") != solver_name
             or saved.get("canonicalize") is not canonicalize
+            or saved.get("produce_proof") is not produce_proof
+            or saved.get("labelg") != labelg
         ):
             raise ValueError("checkpoint identity does not match this exact SAT task")
         blocking = [tuple(clause) for clause in saved.get("blocking_clauses", [])]
@@ -165,6 +167,8 @@ def enumerate_extension_models(
             "formula_sha256": formula.sha256,
             "solver": solver_name,
             "canonicalize": canonicalize,
+            "produce_proof": produce_proof,
+            "labelg": labelg,
             "raw_models": raw_models,
             "blocking_clauses": [list(clause) for clause in blocking],
             "models_graph6": [encode_graph6(graph).decode("ascii") for graph in unique.values()],
