@@ -11,9 +11,14 @@ from dataclasses import asdict, dataclass
 from .graph import Graph
 from .verify import verify_graph
 
-# Angeltveit–McKay (2026): E(4,5,n), maximum red edges in an
-# (4,5)-good graph of the indicated order.
-R45_MAX_NEIGHBORHOOD_EDGES = {21: 107, 22: 114, 23: 122, 24: 132}
+# Angeltveit–McKay (2026), Table 1: minimum and maximum edge counts
+# in R(4,5,n). The maxima are used for local neighbourhood constraints.
+R45_MIN_NEIGHBORHOOD_EDGES = {
+    18: 50, 19: 57, 20: 68, 21: 77, 22: 88, 23: 101, 24: 116,
+}
+R45_MAX_NEIGHBORHOOD_EDGES = {
+    18: 85, 19: 92, 20: 100, 21: 107, 22: 114, 23: 122, 24: 132,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,8 +138,8 @@ def analyze_graph_degrees(graph: Graph) -> dict[str, object]:
         "scope": (
             "Degree/edge ranges are necessary consequences of R(4,5)=25. "
             "Local neighborhood edge maxima apply only after the whole graph "
-            "passes exact monochromatic-K5 verification. Missing maxima for "
-            "orders 18-20 are intentionally left unknown. None of these "
-            "conditions is sufficient to prove a Ramsey colouring; satisfying them does not imply a Ramsey colouring."
+            "passes exact monochromatic-K5 verification. None of these "
+            "conditions is sufficient to prove a Ramsey colouring; satisfying "
+            "them does not imply a Ramsey colouring."
         ),
     }
