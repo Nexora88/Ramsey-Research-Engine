@@ -10,12 +10,12 @@ from rre.correlations import analyze_neighborhood_correlations
 from rre.graph import Graph
 from rre.pair_structure import analyze_pair_common_neighborhoods
 from rre.pointed import summarize_pointed_classes
+from rre.structural import analyze_graph_degrees
 from rre.structured import (
     random_regular_graph,
     sample_bicirculant_22_22,
     sample_circulant_graphs,
 )
-from rre.structural import analyze_graph_degrees
 from rre.verify import verify_graph
 
 
