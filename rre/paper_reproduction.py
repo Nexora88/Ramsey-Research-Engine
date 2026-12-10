@@ -92,9 +92,13 @@ def audit_r45_census(
     flush()
 
     expected = PAPER_CENSUS_COUNTS[order]
+    threshold = min(expected)
     relevant_observed = {
-        edges: observed.get(edges, 0) for edges in sorted(expected, reverse=True)
+        edges: count for edges, count in sorted(observed.items(), reverse=True)
+        if edges >= threshold
     }
+    for edges in expected:
+        relevant_observed.setdefault(edges, 0)
     return {
         "paper_doi": PAPER_DOI,
         "order": order,
