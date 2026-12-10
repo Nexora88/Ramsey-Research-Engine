@@ -109,5 +109,5 @@ class ExperimentLedger:
         ):
             raise ValueError("record requires string experiment_id and status")
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8", newline="\\n") as stream:
-            stream.write(json.dumps(record, sort_keys=True, separators=(",", ":")) + "\\n")
+        with self.path.open("a", encoding="utf-8", newline="\n") as stream:
+            stream.write(json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n")
