@@ -3,6 +3,7 @@ from itertools import combinations
 import pytest
 
 from rre.gluing import (
+    audit_pointed_overlap,
     enumerate_edge_gluings,
     excess_identity,
     excess_lower_bound_from_exception_caps,
