@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import subprocess
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
@@ -87,13 +88,33 @@ def run_one_layer(
         checkpoint_path=checkpoint,
     )
     proof_audit: dict[str, Any] | None = None
+    proof_file: str | None = None
+    dimacs_file: str | None = None
     status = result["status"]
-    if status == "ENUMERATION_EXHAUSTIVE_UNVERIFIED":
-        if result.get("proof") and drat_trim:
-            proof_audit = verify_drat_proof(
-                result["dimacs"], result["proof"], checker=drat_trim
-            )
-            if proof_audit["verified"]:
+    if status == "ENUMERATION_EXHAUSTIVE_UNVERIFIED" and result.get("proof"):
+        proof_dir = Path(ledger_path).parent / "proofs"
+        proof_dir.mkdir(parents=True, exist_ok=True)
+        dimacs_hash = hashlib.sha256(result["dimacs"]).hexdigest()
+        proof_hash = hashlib.sha256(result["proof"]).hexdigest()
+        dimacs_path = proof_dir / f"{dimacs_hash}.cnf"
+        proof_path = proof_dir / f"{proof_hash}.drat"
+        if not dimacs_path.exists():
+            dimacs_path.write_bytes(result["dimacs"])
+        if not proof_path.exists():
+            proof_path.write_bytes(result["proof"])
+        if hashlib.sha256(dimacs_path.read_bytes()).hexdigest() != dimacs_hash:
+            raise RuntimeError("archived enumeration DIMACS hash mismatch")
+        if hashlib.sha256(proof_path.read_bytes()).hexdigest() != proof_hash:
+            raise RuntimeError("archived DRAT proof hash mismatch")
+        dimacs_file, proof_file = str(dimacs_path), str(proof_path)
+        if drat_trim:
+            try:
+                proof_audit = verify_drat_proof(
+                    result["dimacs"], result["proof"], checker=drat_trim
+                )
+            except (RuntimeError, subprocess.TimeoutExpired) as exc:
+                proof_audit = {"verified": False, "error": str(exc)}
+            if proof_audit.get("verified"):
                 status = "MODEL_ENUMERATION_EXHAUSTIVE_PROOF_VERIFIED"
 
     ledger.append({
@@ -114,6 +135,8 @@ def run_one_layer(
         "unique_models": result.get("unique_models", 0),
         "blocking_clauses": result.get("blocking_clauses", 0),
         "proof_audit": proof_audit,
+        "proof_file": proof_file,
+        "dimacs_file": dimacs_file,
         "models_graph6": [encode_graph6(graph).decode("ascii") for graph in result.get("models", [])],
     })
     return {**result, "status": status, "experiment_id": identity, "proof_audit": proof_audit}
