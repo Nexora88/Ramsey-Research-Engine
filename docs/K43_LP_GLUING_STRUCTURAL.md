@@ -45,7 +45,7 @@ The exact per-vertex doubled excess intervals are:
 | 23 | 19 | [79,114] | [101,122] | [-17,95] |
 | 24 | 18 | [68,103] | [116,132] | [-8,94] |
 
-This interval relaxation currently does not eliminate all degree sequences; it is an auditable baseline for adding stronger joint constraints later.
+All seven individual degree-class intervals straddle zero. Therefore this first box-LP relaxation is non-pruning for every handshake-feasible degree sequence in 18..24. That negative finding is explicit in the API and test suite; the next LP iteration must add joint constraints between neighbourhoods rather than overstate this baseline.
 
 ## Structural transfer
 
