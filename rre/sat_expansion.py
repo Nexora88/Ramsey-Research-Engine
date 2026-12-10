@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import shutil
 import subprocess
 import tempfile
@@ -11,7 +12,9 @@ from pathlib import Path
 from typing import Any
 
 from .canonical import canonicalize_graphs
+from .catalog_audit import encode_graph6
 from .graph import Graph
+from .graph6 import decode_graph6
 from .verify import find_monochromatic_k5
 
 
@@ -95,6 +98,7 @@ def enumerate_extension_models(
     canonicalize: bool = True,
     labelg: str = "labelg",
     produce_proof: bool = True,
+    checkpoint_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Enumerate distinct one-vertex extensions using a blocking clause per model.
 
@@ -120,11 +124,76 @@ def enumerate_extension_models(
     unique: dict[str, Graph] = {}
     blocking: list[tuple[int, ...]] = []
     raw_models = 0
+    checkpoint = Path(checkpoint_path) if checkpoint_path is not None else None
+    if checkpoint is not None and checkpoint.exists():
+        try:
+            saved = json.loads(checkpoint.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ValueError("invalid or unreadable SAT enumeration checkpoint") from exc
+        if (
+            saved.get("schema_version") != 1
+            or saved.get("source_graph_sha256") != core.digest()
+            or saved.get("formula_sha256") != formula.sha256
+            or saved.get("solver") != solver_name
+            or saved.get("canonicalize") is not canonicalize
+        ):
+            raise ValueError("checkpoint identity does not match this exact SAT task")
+        blocking = [tuple(clause) for clause in saved.get("blocking_clauses", [])]
+        if any(len(clause) != core.n or any(lit == 0 for lit in clause) for clause in blocking):
+            raise ValueError("checkpoint contains malformed blocking clauses")
+        raw_models = int(saved.get("raw_models", 0))
+        for encoded in saved.get("models_graph6", []):
+            child = decode_graph6(encoded.encode("ascii"))
+            if child.n != core.n + 1 or find_monochromatic_k5(child) is not None:
+                raise ValueError("checkpoint contains an invalid extension graph")
+            if canonicalize:
+                canonical = canonicalize_graphs(
+                    [child], executable=labelg, colour_policy="swap"
+                )[0]
+                key = canonical.canonical_sha256
+            else:
+                key = child.digest()
+            unique.setdefault(key, child)
+
+    def save_checkpoint() -> None:
+        if checkpoint is None:
+            return
+        checkpoint.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "schema_version": 1,
+            "source_graph_sha256": core.digest(),
+            "formula_sha256": formula.sha256,
+            "solver": solver_name,
+            "canonicalize": canonicalize,
+            "raw_models": raw_models,
+            "blocking_clauses": [list(clause) for clause in blocking],
+            "models_graph6": [encode_graph6(graph).decode("ascii") for graph in unique.values()],
+        }
+        temporary = checkpoint.with_suffix(checkpoint.suffix + ".tmp")
+        temporary.write_text(json.dumps(payload, sort_keys=True), encoding="utf-8")
+        temporary.replace(checkpoint)
+
+    if max_unique_models is not None and len(unique) >= max_unique_models:
+        return {
+            "status": "MODEL_LIMIT",
+            "source_graph_sha256": core.digest(),
+            "formula_sha256": formula.sha256,
+            "raw_models": raw_models,
+            "unique_models": len(unique),
+            "models": list(unique.values()),
+            "blocking_clauses": len(blocking),
+            "proof": None,
+            "dimacs": None,
+            "proof_status": "checkpoint_reached_model_limit",
+        }
+
     with Solver(
         name=solver_name,
         bootstrap_with=formula.clauses,
         with_proof=produce_proof,
     ) as solver:
+        for clause in blocking:
+            solver.add_clause(list(clause))
         while True:
             if conflict_budget is None:
                 result = solver.solve()
@@ -196,6 +265,7 @@ def enumerate_extension_models(
             )
             blocking.append(clause)
             solver.add_clause(list(clause))
+            save_checkpoint()
 
             if max_unique_models is not None and len(unique) >= max_unique_models:
                 return {
