@@ -5,13 +5,13 @@ import hashlib
 from rre.canonical import CanonicalRecord
 from rre.catalog_audit import encode_graph6
 from rre.graph import Graph
-from rre.verify import find_monochromatic_k5
 from rre.inside_out import (
     FrontierStore,
     expand_frontier_layer,
     induced_subgraph,
     sample_induced_seeds,
 )
+from rre.verify import find_monochromatic_k5
 
 
 def _canonical_record(graph: Graph, canonical_graph: Graph | None = None) -> CanonicalRecord:
@@ -127,3 +127,15 @@ def test_inside_out_expansion_resumes_without_repeating_masks(tmp_path, monkeypa
         assert second["completed_source_count"] == 1
         assert store.next_mask(core.digest(), 5) == 16
         assert store.state_count(5) == 15
+
+
+
+def test_witness_archive_rejects_non_k43_graphs(tmp_path):
+    graph = Graph.from_edges(5, [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0)])
+    with FrontierStore(tmp_path / "frontier.sqlite3") as store:
+        try:
+            store.record_witness(graph, "a" * 64, {"valid": True})
+        except ValueError as exc:
+            assert "verified K43" in str(exc)
+        else:
+            raise AssertionError("a non-K43 graph must not be archived as a witness")
