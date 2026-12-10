@@ -28,19 +28,21 @@ def test_kissat_exit_code_zero_is_unknown_not_backend_error():
     assert classify_kissat_fallback_exit(1, "unexpected failure") == "backend_error"
 
 
-
 def test_compact_repair_cnf_matches_full_formula_under_fixed_edges():
-    # The only initial red K5 is on vertices 0..4. Moving vertex 0 hits it;
-    # edge (5, 6) remains fixed red, while all other non-incident edges are
-    # fixed blue. The compact formula must exactly equal the full formula
-    # after substituting those fixed edge colours.
+    # Moving vertex 0 hits the red K5 on 0..4, but its fixed red K4 on
+    # vertices 1..4 remains. The disjoint red edge (5, 6) is fixed too.
+    # All other non-incident edges are fixed blue.
     graph = Graph.from_edges(7, [*combinations(range(5), 2), (5, 6)])
-    compact = build_compact_repair_formula(graph, [0], priority_groups=[(0, 1, 2, 3, 4)])
+    compact = build_compact_repair_formula(
+        graph, [0], priority_groups=[(0, 1, 2, 3, 4)]
+    )
     full = build_r55_cnf(7, symmetry_breaking=False)
 
     assert compact.variable_count == 6
     assert compact.variable_count < full.variable_count
-    assert compact.fixed_red_edges == ((5, 6),)
+    assert compact.fixed_red_edges == (
+        (1, 2), (1, 3), (1, 4), (2, 3), (2, 4), (3, 4), (5, 6)
+    )
     assert compact.fixed_edge_count == 15
     assert compact.clause_count == len(set(compact.clauses))
 
