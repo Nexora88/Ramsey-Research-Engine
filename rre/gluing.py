@@ -7,8 +7,6 @@ LP case split, or complete R(5,5)<=46 proof.
 from __future__ import annotations
 
 from collections.abc import Iterator
-import hashlib
-import json
 
 from .graph import Graph
 from .verify import verify_graph
