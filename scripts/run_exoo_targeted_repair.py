@@ -306,8 +306,9 @@ def run_kissat(kissat: str, clauses: list[tuple[int, ...]], formula: Any,
                 record["status"] = "unsat_uncertified"
                 record["proof_status"] = "missing proof or checker"
             return record
-        record["status"] = "unknown"
-        record["error"] = f"Kissat exited with code {process.returncode}"
+        record["status"] = classify_kissat_fallback_exit(process.returncode, stdout)
+        if record["status"] == "backend_error":
+            record["error"] = f"Kissat exited with code {process.returncode}"
         return record
     except (OSError, subprocess.TimeoutExpired, ImportError, ValueError) as exc:
         record["status"] = "backend_error"
@@ -318,6 +319,13 @@ def run_kissat(kissat: str, clauses: list[tuple[int, ...]], formula: Any,
         if process is not None and process.poll() is None:
             process.kill()
             process.wait()
+
+
+def classify_kissat_fallback_exit(returncode: int, stdout: str) -> str:
+    """Classify non-SAT/UNSAT Kissat exits without mislabeling code 0 as an error."""
+    if returncode == 0 or "s UNKNOWN" in stdout:
+        return "unknown"
+    return "backend_error"
 
 
 def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
