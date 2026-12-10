@@ -71,3 +71,23 @@ circulant seed subfamily; it is not an unrestricted K43 result.
 See [PAPER_REPRODUCTION_PROTOCOL.md](PAPER_REPRODUCTION_PROTOCOL.md) for the
 separate Angeltveit--McKay (2026) graph-census audit. Do not conflate a
 circulant seed experiment with reproduction of their full LP/gluing proof.
+
+
+### Automorphism-safe movable-edge labels
+
+A plain canonical labelling of an unmarked core is not enough to label a
+selected repair neighborhood: an automorphism can move the selected vertices
+while leaving the unmarked canonical graph unchanged. RRE therefore
+canonicalizes a marked auxiliary graph. Each original vertex receives three
+private leaves (identifying the original-vertex part); each movable vertex
+receives an additional pendant path of length two. Nauty/Traces then
+canonicalizes the core together with the selected movable-vertex class.
+RRE independently verifies the source-to-canonical bijection and extracts
+the core in that marked canonical order.
+
+The current API intentionally accepts only two exact variable families:
+all edges incident to the selected core vertices, or the incidence star from
+those vertices to one distinguished appended vertex. Arbitrary edge subsets
+are rejected rather than assigned potentially non-invariant labels. The
+canonical record hash identifies the marked core, and the ledger also hashes
+the explicit canonical movable-edge list.
