@@ -45,8 +45,10 @@ def test_final_degree_bounds_are_used_only_as_necessary_feasibility_checks():
     assert batch.rejected_degree == 1
     # The all-blue incidence mask would complete an all-blue K5.
     assert batch.rejected_k5 == 1
+    # One future vertex remains, so current degree zero is still feasible
+    # for the lower bound L=1; only the current upper bound U=3 is binding.
     assert all(
-        1 <= row.bit_count() <= 3
+        row.bit_count() <= 3
         for graph in batch.accepted_graphs
         for row in graph.adjacency
     )
