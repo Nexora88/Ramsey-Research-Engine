@@ -76,6 +76,80 @@ def excess_lower_bound_from_exception_caps(
     )
 
 
+
+def audit_pointed_overlap(
+    left: Graph, right: Graph, overlap_size: int
+) -> dict[str, object]:
+    """Compare both pointed colours at every root of a labelled overlap.
+
+    Only vertices in the declared overlap participate in each rooted record.
+    Exclusive vertices are deliberately ignored: this audit checks that the
+    two inputs describe the same coloured pointed data on their shared labels,
+    not that their full neighbourhoods are equal.
+    """
+    if type(overlap_size) is not int or not 0 <= overlap_size <= min(left.n, right.n):
+        raise ValueError("overlap_size must be within both graph orders")
+
+    def records(graph: Graph) -> list[dict[str, object]]:
+        result: list[dict[str, object]] = []
+        for root in range(overlap_size):
+            for color in ("red", "blue"):
+                blue = color == "blue"
+                neighbors = tuple(
+                    vertex
+                    for vertex in range(overlap_size)
+                    if vertex != root
+                    and bool(graph.adjacency[root] & (1 << vertex)) != blue
+                )
+                rows = []
+                for vertex in neighbors:
+                    row = 0
+                    for index, other in enumerate(neighbors):
+                        if vertex == other:
+                            continue
+                        edge_is_red = bool(graph.adjacency[vertex] & (1 << other))
+                        if edge_is_red != blue:
+                            row |= 1 << index
+                    rows.append(row)
+                result.append({
+                    "root": root,
+                    "color": color,
+                    "neighbor_labels": neighbors,
+                    "induced_rows": tuple(rows),
+                })
+        return result
+
+    left_records = records(left)
+    right_records = records(right)
+    mismatches = [
+        {
+            "root": left_record["root"],
+            "color": left_record["color"],
+            "left": left_record,
+            "right": right_record,
+        }
+        for left_record, right_record in zip(left_records, right_records)
+        if left_record != right_record
+    ]
+    expected = 2 * overlap_size
+    counts_complete = (
+        len(left_records) == expected and len(right_records) == expected
+    )
+    all_match = counts_complete and not mismatches
+    return {
+        "expected_pointed_records": expected,
+        "left_pointed_records": len(left_records),
+        "right_pointed_records": len(right_records),
+        "all_labelled_pointed_records_match": all_match,
+        "coverage_complete_on_labelled_overlap": all_match,
+        "mismatches": mismatches,
+        "scope": (
+            "Exact labelled red/blue rooted induced-neighbourhood records "
+            "restricted to the declared common overlap; exclusive vertices "
+            "are intentionally excluded."
+        ),
+    }
+
 def enumerate_edge_gluings(
     left: Graph, right: Graph, overlap_size: int, *, max_free_edges: int = 16
 ) -> Iterator[Graph]:
