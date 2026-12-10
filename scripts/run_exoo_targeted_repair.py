@@ -73,19 +73,19 @@ def write_cnf(
     clauses: list[tuple[int, ...]],
     critical: list[int],
 ) -> None:
-    with path.open("w", encoding="ascii", newline="\\n") as stream:
-        stream.write("c RRE compact K43 repair CNF; true=red; false=blue\\n")
-        stream.write("c only edges incident to critical vertices are variables\\n")
-        stream.write("c all other edge colours are substituted from the source graph\\n")
-        stream.write("c source_graph_sha256 " + formula.source_graph_sha256 + "\\n")
-        stream.write("c critical_vertices " + " ".join(map(str, critical)) + "\\n")
-        stream.write(f"c fixed_red_edges {len(formula.fixed_red_edges)}\\n")
-        stream.write(f"c fixed_blue_edges {len(formula.fixed_blue_edges)}\\n")
+    with path.open("w", encoding="ascii", newline="\n") as stream:
+        stream.write("c RRE compact K43 repair CNF; true=red; false=blue\n")
+        stream.write("c only edges incident to critical vertices are variables\n")
+        stream.write("c all other edge colours are substituted from the source graph\n")
+        stream.write("c source_graph_sha256 " + formula.source_graph_sha256 + "\n")
+        stream.write("c critical_vertices " + " ".join(map(str, critical)) + "\n")
+        stream.write(f"c fixed_red_edges {len(formula.fixed_red_edges)}\n")
+        stream.write(f"c fixed_blue_edges {len(formula.fixed_blue_edges)}\n")
         for index, (u, v) in enumerate(formula.variables, start=1):
-            stream.write(f"c var {index} edge {u} {v}\\n")
-        stream.write(f"p cnf {formula.variable_count} {len(clauses)}\\n")
+            stream.write(f"c var {index} edge {u} {v}\n")
+        stream.write(f"p cnf {formula.variable_count} {len(clauses)}\n")
         for clause in clauses:
-            stream.write(" ".join(map(str, clause)) + " 0\\n")
+            stream.write(" ".join(map(str, clause)) + " 0\n")
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -183,7 +183,7 @@ def run_one_solver(
                 "red_edges": red_edges,
                 "graph_sha256": candidate.digest(),
                 "verification": verification,
-            }, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+            }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
             record["model_path"] = model_path.name
             record["model_sha256"] = sha256(model_path)
             if not verification["valid"]:
@@ -195,7 +195,7 @@ def run_one_solver(
                 proof = None
             if proof:
                 proof_path = output / f"{name}.drup"
-                proof_path.write_text("\\n".join(proof) + "\\n", encoding="ascii")
+                proof_path.write_text("\n".join(proof) + "\n", encoding="ascii")
                 record["proof_path"] = proof_path.name
                 record["proof_sha256"] = sha256(proof_path)
                 if checker:
@@ -326,7 +326,7 @@ def run_kissat(
                 "red_edges": red_edges,
                 "graph_sha256": candidate.digest(),
                 "verification": verification,
-            }, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+            }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
             record["model_path"] = model_path.name
             record["model_sha256"] = sha256(model_path)
             return record
@@ -412,7 +412,7 @@ def run_campaign(
             "fixed_edge_count": formula.fixed_edge_count,
             "compact_variable_count": formula.variable_count,
             "compact_clause_count": len(clauses),
-        }, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         cnf_path = seed_out / "targeted-k43-compact.cnf"
         write_cnf(cnf_path, formula, clauses, critical)
         cnf_hash = sha256(cnf_path)
@@ -474,7 +474,7 @@ def run_campaign(
     }
     report_path = output / "campaign-report.json"
     report_path.write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+        json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     manifest = {
         str(path.relative_to(output)): sha256(path)
@@ -482,7 +482,7 @@ def run_campaign(
         if path.is_file() and path.name != "sha256-manifest.json"
     }
     (output / "sha256-manifest.json").write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\\n",
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     print(json.dumps(report, indent=2))
