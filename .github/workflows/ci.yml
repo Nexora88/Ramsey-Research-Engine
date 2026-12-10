@@ -1,13 +1,20 @@
 name: CI
 
 on:
+  # Feature/research branches are validated by pull_request. Running the same
+  # full matrix and 328-core proof audit again on every branch push duplicated
+  # expensive work without adding independent evidence.
   push:
-    branches: [main, "feature/**", "research/**"]
+    branches: [main]
   pull_request:
     branches: [main]
 
 permissions:
   contents: read
+
+concurrency:
+  group: rre-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -98,7 +105,7 @@ jobs:
           sha256sum third_party/drat-trim/drat-trim
       - name: Independently rebuild all 328 CNFs and freshly verify all proofs
         run: |
-          python scripts/independent_mckay_extension_audit.py             --catalog data/mckay_r55_42some.graph6             --artifact-dir proof-bundle             --checker third_party/drat-trim/drat-trim             --output-dir artifacts/independent-mckay-audit
+          python scripts/independent_mckay_extension_audit.py --catalog data/mckay_r55_42some.graph6 --artifact-dir proof-bundle --checker third_party/drat-trim/drat-trim --output-dir artifacts/independent-mckay-audit
       - name: Upload independent audit report
         if: always()
         uses: actions/upload-artifact@v4
