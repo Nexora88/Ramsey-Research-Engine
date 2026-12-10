@@ -13,7 +13,7 @@ from .canonical import CanonicalRecord, canonicalize_graphs
 from .core_expansion import expand_one_vertex
 from .graph import Graph
 from .graph6 import decode_graph6
-from .verify import find_monochromatic_k5
+from .verify import find_monochromatic_k5, verify_graph
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +157,14 @@ class FrontierStore:
                 extension_mask TEXT NOT NULL,
                 layer INTEGER NOT NULL,
                 PRIMARY KEY(candidate_sha256, source_graph_sha256, extension_mask, layer)
+            );
+            CREATE TABLE IF NOT EXISTS witnesses (
+                graph_sha256 TEXT PRIMARY KEY,
+                graph_order INTEGER NOT NULL,
+                red_edges_json TEXT NOT NULL,
+                source_graph_sha256 TEXT NOT NULL,
+                extension_mask TEXT,
+                verification_json TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS progress (
                 source_graph_sha256 TEXT NOT NULL,
@@ -363,6 +371,41 @@ class FrontierStore:
                 (source_graph_sha256, target_order, next_mask, masks_total),
             )
 
+    def record_witness(
+        self,
+        graph: Graph,
+        source_graph_sha256: str,
+        verification: dict[str, Any],
+    ) -> dict[str, Any]:
+        if graph.n != 43 or not verification.get("valid"):
+            raise ValueError("only independently verified K43 graphs are witnesses")
+        mask = self._extension_mask(graph)
+        record = {
+            "graph_sha256": graph.digest(),
+            "red_edges": [list(edge) for edge in graph.edges()],
+            "source_graph_sha256": source_graph_sha256,
+            "extension_mask": mask,
+            "verification": verification,
+        }
+        with self._db:
+            self._db.execute(
+                """
+                INSERT OR IGNORE INTO witnesses (
+                    graph_sha256, graph_order, red_edges_json,
+                    source_graph_sha256, extension_mask, verification_json
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    graph.digest(),
+                    graph.n,
+                    __import__("json").dumps(record["red_edges"], sort_keys=True),
+                    source_graph_sha256,
+                    None if mask is None else str(mask),
+                    __import__("json").dumps(verification, sort_keys=True),
+                ),
+            )
+        return record
+
     def source_complete(self, source_graph_sha256: str, target_order: int) -> bool:
         row = self._db.execute(
             """
@@ -419,6 +462,7 @@ def expand_frontier_layer(
     remaining = max_total_masks
     masks_examined = rejected_degree = rejected_k5 = accepted = 0
     new_unique = duplicates = 0
+    witness_record: dict[str, Any] | None = None
     while remaining is None or remaining > 0:
         made_progress = False
         for source in sources:
@@ -438,6 +482,14 @@ def expand_frontier_layer(
                 start_mask=start_mask,
                 max_masks=limit,
             )
+            if target_order == 43:
+                for candidate in batch.accepted_graphs:
+                    verification = verify_graph(candidate)
+                    if verification["valid"]:
+                        witness_record = store.record_witness(
+                            candidate, source.digest(), verification
+                        )
+                        break
             for start in range(0, len(batch.accepted_graphs), canonical_batch_size):
                 candidates = batch.accepted_graphs[start:start + canonical_batch_size]
                 counts = store.canonicalize_and_add(
@@ -464,7 +516,9 @@ def expand_frontier_layer(
                 remaining -= batch.masks_examined
                 if remaining <= 0:
                     break
-        if not made_progress:
+            if witness_record is not None:
+                break
+        if witness_record is not None or not made_progress:
             break
 
     completed = sum(
@@ -473,8 +527,10 @@ def expand_frontier_layer(
     incomplete = len(sources) - completed
     return {
         "status": (
-            "layer_exhaustive_for_supplied_sources"
-            if incomplete == 0 else "budget_exhausted"
+            "witness_found" if witness_record is not None else (
+                "layer_exhaustive_for_supplied_sources"
+                if incomplete == 0 else "budget_exhausted"
+            )
         ),
         "target_order": target_order,
         "source_count": len(sources),
@@ -487,6 +543,7 @@ def expand_frontier_layer(
         "new_unique_states": new_unique,
         "duplicate_states": duplicates,
         "stored_frontier_size": store.state_count(target_order),
+        "witness": witness_record,
         "scope": (
             "Exact one-vertex extensions of the supplied labelled source graphs "
             "over the recorded mask intervals. Exhaustive layer status is only "
@@ -558,6 +615,15 @@ def run_inside_out_layers(
             and report["status"] == "layer_exhaustive_for_supplied_sources"
         )
         reports.append(report)
+        if report["status"] == "witness_found":
+            return {
+                "status": "verified_k43_witness_found",
+                "seed_order": seed_order,
+                "target_order": target_order,
+                "completed_layers": reports,
+                "witness": report["witness"],
+                "coverage_complete": False,
+            }
         if report["status"] != "layer_exhaustive_for_supplied_sources":
             return {
                 "status": "budget_exhausted",
