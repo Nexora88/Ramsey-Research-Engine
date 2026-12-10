@@ -1,0 +1,43 @@
+name: Solver diversity benchmark
+
+on:
+  pull_request:
+    paths:
+      - "scripts/benchmark_solver_diversity.py"
+      - "rre/sat.py"
+      - ".github/workflows/solver-diversity-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: solver-diversity-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  identical-cnf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install RRE and pinned PySAT with CaDiCaL and Kissat
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install "python-sat==1.9.dev24"
+      - name: Run identical-CNF solver comparison
+        run: |
+          python scripts/benchmark_solver_diversity.py --vertices 26 --output-dir solver-diversity-run
+      - name: Upload raw benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-solver-diversity-${{ github.run_id }}
+          path: solver-diversity-run/
+          if-no-files-found: warn
+          retention-days: 30
