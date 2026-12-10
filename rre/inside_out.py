@@ -4,8 +4,8 @@ from __future__ import annotations
 import hashlib
 import random
 import sqlite3
-from dataclasses import dataclass
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -154,7 +154,7 @@ class FrontierStore:
                 candidate_sha256 TEXT NOT NULL,
                 canonical_graph6 TEXT NOT NULL,
                 source_graph_sha256 TEXT NOT NULL,
-                extension_mask TEXT,
+                extension_mask TEXT NOT NULL,
                 layer INTEGER NOT NULL,
                 PRIMARY KEY(candidate_sha256, source_graph_sha256, extension_mask, layer)
             );
@@ -255,7 +255,7 @@ class FrontierStore:
                             graph.digest(),
                             record.canonical_graph6,
                             source_sha,
-                            None if mask is None else str(mask),
+                            "" if mask is None else str(mask),
                             layer,
                         ),
                     )
