@@ -165,7 +165,7 @@ def enumerate_edge_gluings(
         raise ValueError("max_free_edges must be non-negative")
     overlap_audit = audit_pointed_overlap(left, right, overlap_size)
     if not overlap_audit["coverage_complete_on_labelled_overlap"]:
-        raise ValueError("pointed overlap coverage or colours do not match")
+        raise ValueError("labelled overlap colours must be identical and pointed coverage complete")
 
     shared_left = {
         (u, v) for u in range(overlap_size) for v in range(u + 1, overlap_size)
