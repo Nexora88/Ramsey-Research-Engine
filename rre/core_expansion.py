@@ -130,7 +130,7 @@ def expand_one_vertex(
                 degree <= upper and degree + remaining_after_extension >= lower
                 for vertex, row in enumerate(core.adjacency)
                 for degree in (
-                    row.bit_count() + bool(mask & (1 << vertex)),
+                    row.bit_count() + int(bool(mask & (1 << vertex))),
                 )
             )
             new_degree = mask.bit_count()
