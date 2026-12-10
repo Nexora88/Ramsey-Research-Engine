@@ -5,8 +5,9 @@ import hashlib
 import random
 import sqlite3
 from dataclasses import dataclass
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 from .canonical import CanonicalRecord, canonicalize_graphs
 from .core_expansion import expand_one_vertex
