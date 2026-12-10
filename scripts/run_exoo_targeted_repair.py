@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from rre.graph import Graph
-from rre.sat import build_r55_cnf, verify_boolean_model
+from rre.repair_cnf import build_compact_repair_formula
+from rre.sat import verify_boolean_model
 from rre.verify import verify_graph
 
 SOLVERS = ("glucose4", "cadical195", "kissat404")
@@ -55,31 +56,36 @@ def enumerate_violations(graph: Graph) -> tuple[list[dict[str, Any]], list[int]]
     return violations, sorted(critical)
 
 
-def make_instance(graph: Graph) -> tuple[Any, list[tuple[int, ...]], list[tuple[int, int]], list[int]]:
-    _violations, critical = enumerate_violations(graph)
-    critical_set = set(critical)
-    formula = build_r55_cnf(43, symmetry_breaking=False)
-    free_edges = [edge for edge in formula.variables if edge[0] in critical_set or edge[1] in critical_set]
-    free_set = set(free_edges)
-    fixed_literals = [
-        (index if graph.adjacency[u] & (1 << v) else -index)
-        for index, (u, v) in enumerate(formula.variables, start=1)
-        if (u, v) not in free_set
-    ]
-    clauses: list[tuple[int, ...]] = list(formula.clauses)
-    clauses.extend((literal,) for literal in fixed_literals)
-    return formula, clauses, free_edges, fixed_literals
+def make_instance(graph: Graph) -> tuple[Any, list[tuple[int, ...]], list[tuple[int, int]], list[tuple[int, int]]]:
+    violations, critical = enumerate_violations(graph)
+    formula = build_compact_repair_formula(
+        graph,
+        critical,
+        priority_groups=[item["vertices"] for item in violations],
+    )
+    clauses = list(formula.clauses)
+    return formula, clauses, list(formula.variables), list(formula.fixed_red_edges)
 
 
-def write_cnf(path: Path, formula: Any, clauses: list[tuple[int, ...]], critical: list[int]) -> None:
-    with path.open("w", encoding="ascii", newline="\n") as stream:
-        stream.write("c RRE energy-targeted K43 repair; true=red; false=blue\n")
-        stream.write("c fixed edges outside the critical-vertex incident set retain seed colours\n")
-        stream.write("c critical_vertices " + " ".join(map(str, critical)) + "\n")
-        stream.write(f"p cnf {formula.variable_count} {len(clauses)}\n")
+def write_cnf(
+    path: Path,
+    formula: Any,
+    clauses: list[tuple[int, ...]],
+    critical: list[int],
+) -> None:
+    with path.open("w", encoding="ascii", newline="\\n") as stream:
+        stream.write("c RRE compact K43 repair CNF; true=red; false=blue\\n")
+        stream.write("c only edges incident to critical vertices are variables\\n")
+        stream.write("c all other edge colours are substituted from the source graph\\n")
+        stream.write("c source_graph_sha256 " + formula.source_graph_sha256 + "\\n")
+        stream.write("c critical_vertices " + " ".join(map(str, critical)) + "\\n")
+        stream.write(f"c fixed_red_edges {len(formula.fixed_red_edges)}\\n")
+        stream.write(f"c fixed_blue_edges {len(formula.fixed_blue_edges)}\\n")
+        for index, (u, v) in enumerate(formula.variables, start=1):
+            stream.write(f"c var {index} edge {u} {v}\\n")
+        stream.write(f"p cnf {formula.variable_count} {len(clauses)}\\n")
         for clause in clauses:
-            stream.write(" ".join(map(str, clause)) + " 0\n")
-
+            stream.write(" ".join(map(str, clause)) + " 0\\n")
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -89,9 +95,17 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
-                   fixed_literals: list[int], output: Path, cnf_path: Path,
-                   conflict_limit: int, timeout_seconds: int, checker: str | None) -> dict[str, Any]:
+def run_one_solver(
+    name: str,
+    clauses: list[tuple[int, ...]],
+    formula: Any,
+    fixed_red_edges: list[tuple[int, int]],
+    output: Path,
+    cnf_path: Path,
+    conflict_limit: int,
+    timeout_seconds: int,
+    checker: str | None,
+) -> dict[str, Any]:
     import psutil
     from pysat.solvers import Solver
 
@@ -99,9 +113,12 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
     rss_before = process.memory_info().rss
     started = time.perf_counter()
     record: dict[str, Any] = {
-        "solver": name, "backend_version": SOLVER_VERSIONS[name],
+        "solver": name,
+        "backend_version": SOLVER_VERSIONS[name],
         "python_sat_version": importlib.metadata.version("python-sat"),
         "status": "not_started",
+        "variables": formula.variable_count,
+        "clauses": len(clauses),
     }
     solver = None
     try:
@@ -113,7 +130,9 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
             record["proof_requested"] = False
         solver.conf_budget(conflict_limit)
         timed_out = threading.Event()
-        timer = threading.Timer(timeout_seconds, lambda: (timed_out.set(), solver.interrupt()))
+        timer = threading.Timer(
+            timeout_seconds, lambda: (timed_out.set(), solver.interrupt())
+        )
         timer.start()
         try:
             answer = solver.solve_limited(expect_interrupt=True)
@@ -145,24 +164,26 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
             }
             complete = len(assignment) == formula.variable_count
             model_ok = complete and verify_boolean_model(formula, assignment)
-            fixed_ok = all(assignment[abs(lit)] == (lit > 0) for lit in fixed_literals)
-            if not model_ok or not fixed_ok:
-                raise RuntimeError("SAT model failed CNF or fixed-edge verification")
-            red_edges = [
+            if not model_ok:
+                raise RuntimeError("SAT model failed compact CNF verification")
+            red_edges = list(fixed_red_edges) + [
                 edge for index, edge in enumerate(formula.variables, start=1)
                 if assignment[index]
             ]
-            candidate = Graph.from_edges(43, red_edges)
+            candidate = Graph.from_edges(formula.vertices, red_edges)
             verification = verify_graph(candidate)
             record["full_graph_verification"] = verification
             record["model_verified"] = bool(verification["valid"])
             model_path = output / f"{name}.model.json"
             model_path.write_text(json.dumps({
-                "schema": "rre.targeted-repair-model", "assignment": {
-                    str(k): v for k, v in sorted(assignment.items())
-                }, "red_edges": red_edges, "graph_sha256": candidate.digest(),
+                "schema": "rre.compact-targeted-repair-model",
+                "assignment": {str(k): v for k, v in sorted(assignment.items())},
+                "variable_edges": [list(edge) for edge in formula.variables],
+                "fixed_red_edges": [list(edge) for edge in fixed_red_edges],
+                "red_edges": red_edges,
+                "graph_sha256": candidate.digest(),
                 "verification": verification,
-            }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            }, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
             record["model_path"] = model_path.name
             record["model_sha256"] = sha256(model_path)
             if not verification["valid"]:
@@ -174,13 +195,14 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
                 proof = None
             if proof:
                 proof_path = output / f"{name}.drup"
-                proof_path.write_text("\n".join(proof) + "\n", encoding="ascii")
+                proof_path.write_text("\\n".join(proof) + "\\n", encoding="ascii")
                 record["proof_path"] = proof_path.name
                 record["proof_sha256"] = sha256(proof_path)
                 if checker:
                     checked = subprocess.run(
                         [checker, str(cnf_path), str(proof_path)],
-                        capture_output=True, text=True, timeout=timeout_seconds, check=False,
+                        capture_output=True, text=True,
+                        timeout=timeout_seconds, check=False,
                     )
                     output_text = checked.stdout + checked.stderr
                     record["drat_trim_returncode"] = checked.returncode
@@ -198,8 +220,10 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
             else:
                 record["proof_status"] = "not_emitted_or_unsupported"
         return record
-    except (ImportError, RuntimeError, ValueError, TypeError, OSError,
-            NotImplementedError, AttributeError, subprocess.TimeoutExpired) as exc:
+    except (
+        ImportError, RuntimeError, ValueError, TypeError, OSError,
+        NotImplementedError, AttributeError, subprocess.TimeoutExpired,
+    ) as exc:
         record["status"] = "backend_error"
         record["error"] = f"{type(exc).__name__}: {exc}"
         record["elapsed_seconds"] = time.perf_counter() - started
@@ -210,28 +234,43 @@ def run_one_solver(name: str, clauses: list[tuple[int, ...]], formula: Any,
 
 
 
-def run_kissat(kissat: str, clauses: list[tuple[int, ...]], formula: Any,
-               fixed_literals: list[int], output: Path, cnf_path: Path,
-               conflict_limit: int, timeout_seconds: int,
-               checker: str | None) -> dict[str, Any]:
-    """Run native Kissat CLI; python-sat does not expose a kissat404 backend."""
+
+def run_kissat(
+    kissat: str,
+    clauses: list[tuple[int, ...]],
+    formula: Any,
+    fixed_red_edges: list[tuple[int, int]],
+    output: Path,
+    cnf_path: Path,
+    conflict_limit: int,
+    timeout_seconds: int,
+    checker: str | None,
+) -> dict[str, Any]:
+    """Run native Kissat CLI and independently verify any model or DRAT proof."""
     import psutil
 
     proof_path = output / "kissat404.drat"
-    command = [kissat, "--no-binary", f"--conflicts={conflict_limit}",
-               str(cnf_path), str(proof_path)]
+    command = [
+        kissat, "--no-binary", f"--conflicts={conflict_limit}",
+        str(cnf_path), str(proof_path),
+    ]
     started = time.perf_counter()
     record: dict[str, Any] = {
-        "solver": "kissat404", "backend_version": "Kissat 4.0.4",
+        "solver": "kissat404",
+        "backend_version": "Kissat 4.0.4",
         "python_sat_version": importlib.metadata.version("python-sat"),
-        "command": command, "status": "not_started",
+        "command": command,
+        "status": "not_started",
         "proof_requested": True,
+        "variables": formula.variable_count,
+        "clauses": len(clauses),
     }
     process = None
     peak_rss = 0
     try:
-        process = subprocess.Popen(command, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, text=True)
+        process = subprocess.Popen(
+            command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+        )
         child = psutil.Process(process.pid)
         timed_out = False
         while process.poll() is None:
@@ -258,40 +297,46 @@ def run_kissat(kissat: str, clauses: list[tuple[int, ...]], formula: Any,
             for line in stdout.splitlines():
                 stripped = line.strip()
                 if stripped.startswith("v "):
-                    model_literals.extend(int(x) for x in stripped[2:].split()
-                                          if x not in {"0"})
-            assignment = {abs(lit): lit > 0 for lit in model_literals}
+                    model_literals.extend(
+                        int(value) for value in stripped[2:].split()
+                        if value != "0"
+                    )
+            assignment = {abs(literal): literal > 0 for literal in model_literals}
             complete = len(assignment) == formula.variable_count
             model_ok = complete and verify_boolean_model(formula, assignment)
-            fixed_ok = model_ok and all(
-                assignment[abs(lit)] == (lit > 0) for lit in fixed_literals
-            )
-            if not model_ok or not fixed_ok:
+            if not model_ok:
                 record["status"] = "sat_model_rejected"
-                record["error"] = "Kissat model incomplete or failed CNF/fixed-edge verification"
+                record["error"] = "Kissat model incomplete or failed compact CNF verification"
                 return record
-            red_edges = [edge for index, edge in enumerate(formula.variables, 1)
-                         if assignment[index]]
-            candidate = Graph.from_edges(43, red_edges)
+            red_edges = list(fixed_red_edges) + [
+                edge for index, edge in enumerate(formula.variables, start=1)
+                if assignment[index]
+            ]
+            candidate = Graph.from_edges(formula.vertices, red_edges)
             verification = verify_graph(candidate)
             record["full_graph_verification"] = verification
             record["model_verified"] = bool(verification["valid"])
             record["status"] = "sat" if verification["valid"] else "sat_model_rejected"
             model_path = output / "kissat404.model.json"
             model_path.write_text(json.dumps({
-                "schema": "rre.targeted-repair-model",
+                "schema": "rre.compact-targeted-repair-model",
                 "assignment": {str(k): v for k, v in sorted(assignment.items())},
-                "red_edges": red_edges, "graph_sha256": candidate.digest(),
+                "variable_edges": [list(edge) for edge in formula.variables],
+                "fixed_red_edges": [list(edge) for edge in fixed_red_edges],
+                "red_edges": red_edges,
+                "graph_sha256": candidate.digest(),
                 "verification": verification,
-            }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+            }, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
             record["model_path"] = model_path.name
             record["model_sha256"] = sha256(model_path)
             return record
         if process.returncode == 20 or "s UNSATISFIABLE" in stdout:
             if proof_path.exists() and proof_path.stat().st_size and checker:
-                checked = subprocess.run([checker, str(cnf_path), str(proof_path)],
-                                         capture_output=True, text=True,
-                                         timeout=timeout_seconds, check=False)
+                checked = subprocess.run(
+                    [checker, str(cnf_path), str(proof_path)],
+                    capture_output=True, text=True,
+                    timeout=timeout_seconds, check=False,
+                )
                 checked_text = checked.stdout + checked.stderr
                 record["proof_path"] = proof_path.name
                 record["proof_sha256"] = sha256(proof_path)
@@ -300,8 +345,10 @@ def run_kissat(kissat: str, clauses: list[tuple[int, ...]], formula: Any,
                     checked.returncode == 0 and "s VERIFIED" in checked_text
                 )
                 record["drat_trim_output"] = checked_text[-4000:]
-                record["status"] = ("unsat_certified" if record["drat_trim_verified"]
-                                    else "unsat_proof_unverified")
+                record["status"] = (
+                    "unsat_certified" if record["drat_trim_verified"]
+                    else "unsat_proof_unverified"
+                )
             else:
                 record["status"] = "unsat_uncertified"
                 record["proof_status"] = "missing proof or checker"
@@ -321,6 +368,8 @@ def run_kissat(kissat: str, clauses: list[tuple[int, ...]], formula: Any,
             process.wait()
 
 
+
+
 def classify_kissat_fallback_exit(returncode: int, stdout: str) -> str:
     """Classify non-SAT/UNSAT Kissat exits without mislabeling code 0 as an error."""
     if returncode == 0 or "s UNKNOWN" in stdout:
@@ -328,14 +377,20 @@ def classify_kissat_fallback_exit(returncode: int, stdout: str) -> str:
     return "backend_error"
 
 
-def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
-                 timeout_seconds: int, checker: str | None, kissat: str) -> dict[str, Any]:
+def run_campaign(
+    artifact_dir: Path,
+    output: Path,
+    conflict_limit: int,
+    timeout_seconds: int,
+    checker: str | None,
+    kissat: str,
+) -> dict[str, Any]:
     output.mkdir(parents=True, exist_ok=True)
     reports = []
     for label, filename in SEED_FILES.items():
         seed_data, graph = load_seed(artifact_dir / filename)
         violations, critical = enumerate_violations(graph)
-        formula, clauses, free_edges, fixed_literals = make_instance(graph)
+        formula, clauses, free_edges, fixed_red_edges = make_instance(graph)
         expected_energy = seed_data.get("energy", seed_data.get("best_energy"))
         if len(violations) != expected_energy:
             raise ValueError(
@@ -352,20 +407,29 @@ def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
             "critical_vertex_count": len(critical),
             "free_edges": [list(edge) for edge in free_edges],
             "free_edge_count": len(free_edges),
-            "fixed_edge_count": len(fixed_literals),
-        }, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-        cnf_path = seed_out / "targeted-k43.cnf"
+            "fixed_red_edges": [list(edge) for edge in formula.fixed_red_edges],
+            "fixed_blue_edges": [list(edge) for edge in formula.fixed_blue_edges],
+            "fixed_edge_count": formula.fixed_edge_count,
+            "compact_variable_count": formula.variable_count,
+            "compact_clause_count": len(clauses),
+        }, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        cnf_path = seed_out / "targeted-k43-compact.cnf"
         write_cnf(cnf_path, formula, clauses, critical)
         cnf_hash = sha256(cnf_path)
         results = [
-            (run_kissat(kissat, clauses, formula, fixed_literals, seed_out,
-                        cnf_path, conflict_limit, timeout_seconds, checker)
-             if name == "kissat404" else
-             run_one_solver(name, clauses, formula, fixed_literals,
-                            seed_out, cnf_path, conflict_limit, timeout_seconds, checker))
+            (
+                run_kissat(
+                    kissat, clauses, formula, fixed_red_edges, seed_out,
+                    cnf_path, conflict_limit, timeout_seconds, checker,
+                )
+                if name == "kissat404"
+                else run_one_solver(
+                    name, clauses, formula, fixed_red_edges, seed_out,
+                    cnf_path, conflict_limit, timeout_seconds, checker,
+                )
+            )
             for name in SOLVERS
         ]
-        # Bind every solver record to the exact seed and DIMACS bytes it consumed.
         for result in results:
             result["seed_graph_sha256"] = graph.digest()
             result["cnf_sha256"] = cnf_hash
@@ -373,44 +437,58 @@ def run_campaign(artifact_dir: Path, output: Path, conflict_limit: int,
         if not same_cnf_all_solvers:
             raise RuntimeError(f"{label}: solver records do not share one CNF hash")
         reports.append({
-            "seed": label, "energy": len(violations),
+            "seed": label,
+            "energy": len(violations),
             "seed_graph_sha256": graph.digest(),
             "violations_path": violation_path.name,
             "violations_sha256": sha256(violation_path),
             "critical_vertices": critical,
             "critical_vertex_count": len(critical),
             "free_edge_count": len(free_edges),
-            "fixed_edge_count": len(fixed_literals),
-            "cnf_path": cnf_path.name, "cnf_sha256": cnf_hash,
-            "variables": formula.variable_count, "clauses": len(clauses),
-            "same_cnf_all_solvers": same_cnf_all_solvers, "results": results,
+            "fixed_edge_count": formula.fixed_edge_count,
+            "fixed_red_edge_count": len(formula.fixed_red_edges),
+            "fixed_blue_edge_count": len(formula.fixed_blue_edges),
+            "variables": formula.variable_count,
+            "clauses": len(clauses),
+            "same_cnf_all_solvers": same_cnf_all_solvers,
+            "results": results,
             "interpretation": (
-                "This CNF frees every edge incident to a vertex in the union of "
-                "all seed monochromatic-K5 violations and fixes every other edge "
-                "to its seed colour. UNSAT excludes only this constrained repair "
-                "neighbourhood; it is not an unrestricted K43 UNSAT proof."
+                "The compact CNF substitutes every fixed edge colour and uses "
+                "variables only for edges incident to the union of seed "
+                "monochromatic-K5 violation vertices. It is exactly equivalent "
+                "to the full K43 formula under those fixed edge assignments. "
+                "UNSAT excludes only this constrained repair neighbourhood; it "
+                "is not an unrestricted K43 UNSAT proof."
             ),
         })
     report = {
-        "schema": "rre.exoo-energy-targeted-repair", "schema_version": 1,
+        "schema": "rre.exoo-energy-compact-targeted-repair",
+        "schema_version": 1,
         "pysat_version": importlib.metadata.version("python-sat"),
-        "python_version": platform.python_version(), "platform": platform.platform(),
+        "python_version": platform.python_version(),
+        "platform": platform.platform(),
         "conflict_limit_per_solver": conflict_limit,
         "timeout_seconds_per_solver": timeout_seconds,
-        "solver_order": list(SOLVERS), "seeds": reports,
+        "solver_order": list(SOLVERS),
+        "seeds": reports,
     }
     report_path = output / "campaign-report.json"
-    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n",
-                           encoding="utf-8")
+    report_path.write_text(
+        json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8"
+    )
     manifest = {
         str(path.relative_to(output)): sha256(path)
-        for path in sorted(output.rglob("*")) if path.is_file() and path.name != "sha256-manifest.json"
+        for path in sorted(output.rglob("*"))
+        if path.is_file() and path.name != "sha256-manifest.json"
     }
     (output / "sha256-manifest.json").write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(manifest, indent=2, sort_keys=True) + "\\n",
+        encoding="utf-8",
     )
     print(json.dumps(report, indent=2))
     return report
+
+
 
 
 def main() -> None:
