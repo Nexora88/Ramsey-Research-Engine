@@ -56,7 +56,8 @@ def test_movable_edges_are_rewritten_to_canonical_coordinates(tmp_path):
         pytest.skip("RRE pins networkx 3.4.2 for canonical mapping verification")
     core = Graph.from_edges(4, [(0, 1), (1, 2)])
     result = canonicalize_edge_set(
-        core, [(0, 4), (1, 4)], executable=_echo_labelg(tmp_path),
+        core, [(0, 4), (1, 4)], movable_vertices=[0, 1],
+        executable=_echo_labelg(tmp_path),
         colour_policy="swap", allow_appended_vertex=True,
     )
     assert len(result.canonical_movable_edges) == 2
@@ -78,11 +79,13 @@ def test_real_nauty_canonicalizes_relabelled_graphs_when_available():
     movable_first = [(0, 6), (1, 6)]
     movable_relabelled = [(5, 6), (3, 6)]
     mapped_first = canonicalize_edge_set(
-        first, movable_first, colour_policy="swap", allow_appended_vertex=True
+        first, movable_first, movable_vertices=[0, 1],
+        colour_policy="swap", allow_appended_vertex=True
     )
     mapped_relabelled = canonicalize_edge_set(
-        relabelled, movable_relabelled,
+        relabelled, movable_relabelled, movable_vertices=[5, 3],
         colour_policy="swap", allow_appended_vertex=True,
     )
     assert mapped_first.record.canonical_sha256 == mapped_relabelled.record.canonical_sha256
     assert mapped_first.canonical_movable_edges == mapped_relabelled.canonical_movable_edges
+    assert mapped_first.canonical_graph.digest() == mapped_relabelled.canonical_graph.digest()
