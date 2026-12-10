@@ -43,12 +43,14 @@ def test_final_degree_bounds_are_used_only_as_necessary_feasibility_checks():
 
     assert batch.complete
     assert batch.rejected_degree == 1
-    assert batch.rejected_k5 == 0
+    # The all-blue incidence mask would complete an all-blue K5.
+    assert batch.rejected_k5 == 1
     assert all(
         1 <= row.bit_count() <= 3
         for graph in batch.accepted_graphs
         for row in graph.adjacency
     )
+    assert all(verify_graph(graph)["valid"] for graph in batch.accepted_graphs)
 
 
 def test_rejects_invalid_core_and_bad_mask_arguments():
@@ -83,7 +85,6 @@ def test_manifest_marks_bounded_batch_as_non_exhaustive():
     assert manifest["status"] == "budget_exhausted"
     assert manifest["complete_for_fixed_labelled_source"] is False
     assert manifest["masks_examined"] == 7
-
 
 
 def test_degree_feasibility_includes_the_new_edge_at_each_old_vertex():
