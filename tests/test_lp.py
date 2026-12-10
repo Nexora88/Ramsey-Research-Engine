@@ -44,13 +44,19 @@ def test_k43_vertex_excess_interval_against_independent_integer_arithmetic(
     assert interval.doubled_excess_max == expected_max == excess_max
 
 
+def test_every_k43_degree_class_interval_straddles_zero():
+    for degree in range(18, 25):
+        interval = k43_vertex_excess_interval(degree)
+        assert interval.doubled_excess_min < 0 < interval.doubled_excess_max
+
+
 def test_k43_lp_relaxation_enforces_handshake_lemma():
     result = check_k43_excess_relaxation([21] * 43)
     assert result["handshake_feasible"] is False
     assert result["lp_relaxation_feasible"] is False
 
 
-def test_k43_lp_relaxation_reports_exact_edge_sum_and_scope():
+def test_k43_lp_relaxation_reports_exact_edge_sum_and_its_weakness():
     result = check_k43_excess_relaxation([22] * 43)
     assert result["handshake_feasible"] is True
     assert result["degree_sum"] == 946
@@ -58,7 +64,8 @@ def test_k43_lp_relaxation_reports_exact_edge_sum_and_scope():
     assert result["doubled_excess_lower_bound"] == 43 * -26
     assert result["doubled_excess_upper_bound"] == 43 * 90
     assert result["lp_relaxation_feasible"] is True
-    assert "not sufficient" in result["scope"]
+    assert result["relaxation_is_non_pruning_for_admissible_degree_classes"] is True
+    assert "does not prune any" in result["scope"]
 
 
 def test_k43_lp_rejects_wrong_order_and_out_of_range_degrees():
