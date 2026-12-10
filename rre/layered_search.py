@@ -36,8 +36,8 @@ def run_one_layer(
     """Run, deduplicate, and record every distinct extension of one canonical core."""
     movable = [(vertex, core.n) for vertex in range(core.n)]
     canonical = canonicalize_edge_set(
-        core, movable, executable=labelg, colour_policy="swap",
-        allow_appended_vertex=True,
+        core, movable, movable_vertices=range(core.n),
+        executable=labelg, colour_policy="swap", allow_appended_vertex=True,
     )
     canonical_core = canonical.canonical_graph
     formula = build_extension_cnf(canonical_core)
