@@ -42,3 +42,32 @@ This PR provides the exact one-layer SAT primitive and append-only experiment
 ledger. It does not yet implement a multi-layer K20-K24 frontier scheduler,
 automorphism-orbit model enumeration, proof production for every backend, or
 a complete census of all possible cores.
+
+## Complete model enumeration and checkpoints
+
+`enumerate_extension_models` adds one blocking clause for every raw SAT
+assignment, including assignments whose expanded graphs are isomorphic to an
+earlier representative. Retained child graphs are deduplicated with nauty/
+Traces under vertex relabelling and global colour swap. The model cap limits
+unique retained children; reaching it returns `MODEL_LIMIT`, never exhaustive.
+
+A checkpoint is atomically replaced after each model. It binds the exact
+source graph and base CNF hashes, solver, proof mode, canonicalizer, blocking
+clauses, and retained graph6 children. A larger-budget retry resumes from the
+same formula checkpoint; a mismatched or corrupt checkpoint is rejected.
+
+When the residual formula becomes UNSAT, the solver proof is returned with a
+DIMACS file that includes all accumulated blocking clauses. DRAT-trim must
+verify that exact DIMACS/proof pair. Only then can the ledger record
+`MODEL_ENUMERATION_EXHAUSTIVE_PROOF_VERIFIED`.
+
+## Canonical repair neighborhoods
+
+`canonicalize_edge_set` returns the nauty canonical graph and an independently
+verified input-to-canonical vertex bijection. It rewrites every movable edge
+into canonical coordinates. For a one-vertex extension, the new vertex remains
+the distinguished index m while the m core vertices are relabelled. The
+experiment identity hashes the canonical graph, canonical order, exact
+formula, canonical movable edges, solver/version, budget, task, and
+canonicalization policy. Raw labelled source hashes remain provenance only,
+so isomorphic labelled cores do not become separate experiment identities.
