@@ -137,6 +137,7 @@ def run_one_layer(
         "blocking_clauses": result.get("blocking_clauses", 0),
         "proof_audit": proof_audit,
         "proof_file": proof_file,
+        "checkpoint_file": str(checkpoint),
         "dimacs_file": dimacs_file,
         "models_graph6": [encode_graph6_extended(graph).decode("ascii") for graph in result.get("models", [])],
     })
@@ -155,6 +156,7 @@ def run_circulant_frontier(
     drat_trim: str | None = "drat-trim",
     labelg: str = "labelg",
     seed_graphs: Sequence[Graph] | None = None,
+    seed_catalogue_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Generate or load structured seeds and expand with canonical dedup."""
     if not (5 <= start_order <= target_order):
@@ -229,6 +231,7 @@ def run_circulant_frontier(
         "start_order": start_order,
         "target_order": target_order,
         "seed_count": len(seeds),
+        "seed_catalogue_sha256": seed_catalogue_sha256,
         "final_frontier_count": len(frontier),
         "layers": layer_reports,
         "all_layers_proof_verified": bool(seeds) and bool(layer_reports) and all(
