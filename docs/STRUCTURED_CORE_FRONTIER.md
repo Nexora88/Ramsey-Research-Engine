@@ -91,3 +91,8 @@ those vertices to one distinguished appended vertex. Arbitrary edge subsets
 are rejected rather than assigned potentially non-invariant labels. The
 canonical record hash identifies the marked core, and the ledger also hashes
 the explicit canonical movable-edge list.
+
+The marked auxiliary graph uses standard extended graph6 order headers when
+its order exceeds 62 vertices. The RRE small-graph decoder remains strict;
+the dedicated extended codec is tested on the 252-vertex marker construction
+used for K42 movable-neighborhood identities.
