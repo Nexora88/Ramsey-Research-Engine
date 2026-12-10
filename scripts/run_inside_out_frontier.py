@@ -33,7 +33,7 @@ def main() -> None:
     parser.add_argument("--max-total-masks-per-layer", type=int, default=100_000)
     parser.add_argument("--max-masks-per-source", type=int, default=10_000)
     parser.add_argument("--canonical-batch-size", type=int, default=128)
-    parser.add_argument("--beam-width", type=int)
+    parser.add_argument("--beam-width", type=int, default=64)
     parser.add_argument("--labelg", default="labelg")
     parser.add_argument("--colour-policy", choices=("fixed", "swap"), default="swap")
     args = parser.parse_args()
@@ -51,7 +51,7 @@ def main() -> None:
     seed_manifest = args.report.with_name(args.report.stem + "-seeds.jsonl")
     with seed_manifest.open("w", encoding="utf-8") as stream:
         for seed in seeds:
-            stream.write(json.dumps(seed.manifest(), sort_keys=True) + "\\n")
+            stream.write(json.dumps(seed.manifest(), sort_keys=True) + "\n")
 
     with FrontierStore(args.database, colour_policy=args.colour_policy) as store:
         seed_registration = store.add_seed_records(
@@ -102,7 +102,7 @@ def main() -> None:
         ),
     }
     args.report.write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\\n",
+        json.dumps(report, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
     print(json.dumps(report, indent=2, sort_keys=True))
