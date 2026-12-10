@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import subprocess
+from collections.abc import Sequence
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from .experiment_ledger import ExperimentLedger, experiment_id
 from .graph import Graph
 from .graph6 import decode_graph6_extended, encode_graph6_extended
 from .sat_expansion import build_extension_cnf, enumerate_extension_models, verify_drat_proof
+from .verify import find_monochromatic_k5
 
 
 def _solver_version() -> str:
@@ -152,16 +154,34 @@ def run_circulant_frontier(
     conflict_budget: int | None = None,
     drat_trim: str | None = "drat-trim",
     labelg: str = "labelg",
+    seed_graphs: Sequence[Graph] | None = None,
 ) -> dict[str, Any]:
-    """Generate structured seeds and expand layer-by-layer with canonical dedup."""
+    """Generate or load structured seeds and expand with canonical dedup."""
     if not (5 <= start_order <= target_order):
         raise ValueError("require 5 <= start_order <= target_order")
     if max_seed_cores < 1 or max_unique_models_per_core < 1 or max_frontier < 1:
         raise ValueError("frontier limits must all be positive")
-    seeds = list(generate_circulant_cores(
-        start_order, max_cores=max_seed_cores,
-        canonical_deduplicate=True, labelg=labelg,
-    ))
+    if seed_graphs is None:
+        seeds = list(generate_circulant_cores(
+            start_order, max_cores=max_seed_cores,
+            canonical_deduplicate=True, labelg=labelg,
+        ))
+    else:
+        seeds = []
+        seen_seeds: set[str] = set()
+        for seed in seed_graphs:
+            if seed.n != start_order:
+                raise ValueError("loaded seed graph order does not match start_order")
+            if find_monochromatic_k5(seed) is not None:
+                raise ValueError("loaded seed catalogue contains a monochromatic K5")
+            record = canonicalize_graphs(
+                [seed], executable=labelg, colour_policy="swap"
+            )[0]
+            if record.canonical_sha256 in seen_seeds:
+                continue
+            seen_seeds.add(record.canonical_sha256)
+            seeds.append(decode_graph6_extended(record.canonical_graph6.encode("ascii")))
+        seeds = seeds[:max_seed_cores]
     frontier = seeds
     layer_reports: list[dict[str, Any]] = []
     while frontier and frontier[0].n < target_order:
