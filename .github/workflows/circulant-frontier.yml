@@ -1,0 +1,104 @@
+name: Structured circulant SAT frontier
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_order:
+        description: "Starting core order (20-24)"
+        type: choice
+        options: ["20", "21", "22", "23", "24"]
+        default: "20"
+        required: true
+      target_order:
+        description: "Target frontier order (must be >= start_order)"
+        type: choice
+        options: ["21", "22", "23", "24", "25", "26", "27", "28"]
+        default: "24"
+        required: true
+      max_seed_cores:
+        description: "Maximum canonical circulant seeds"
+        type: number
+        default: 100
+        required: true
+      max_models_per_core:
+        description: "Maximum unique extensions per source core"
+        type: number
+        default: 100
+        required: true
+      max_frontier:
+        description: "Maximum retained canonical graphs per layer"
+        type: number
+        default: 1000
+        required: true
+      conflict_budget:
+        description: "Conflict budget for each SAT enumeration solve (0 = unlimited)"
+        type: number
+        default: 1000000
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rre-circulant-frontier-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  frontier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install nauty/Traces
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nauty gcc git
+          command -v labelg
+      - name: Build pinned DRAT-trim
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+          sha256sum third_party/drat-trim/drat-trim
+      - name: Install RRE research dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,solvers,research]"
+      - name: Generate K20-K24 circulant seed catalogues
+        run: |
+          python scripts/generate_circulant_cores.py \
+            --orders 20 21 22 23 24 \
+            --max-cores "${{ inputs.max_seed_cores }}" \
+            --output-dir artifacts/circulant-seeds
+      - name: Run resumable canonical SAT frontier
+        env:
+          START_ORDER: ${{ inputs.start_order }}
+          TARGET_ORDER: ${{ inputs.target_order }}
+          MAX_SEEDS: ${{ inputs.max_seed_cores }}
+          MAX_MODELS: ${{ inputs.max_models_per_core }}
+          MAX_FRONTIER: ${{ inputs.max_frontier }}
+          CONFLICT_BUDGET: ${{ inputs.conflict_budget }}
+        run: |
+          BUDGET="$CONFLICT_BUDGET"
+          if [ "$BUDGET" = "0" ]; then BUDGET=""; fi
+          ARGS=()
+          if [ -n "$BUDGET" ]; then ARGS+=(--conflict-budget "$BUDGET"); fi
+          python scripts/run_circulant_frontier.py \
+            --start-order "$START_ORDER" \
+            --target-order "$TARGET_ORDER" \
+            --ledger artifacts/frontier/experiments.jsonl \
+            --max-seed-cores "$MAX_SEEDS" \
+            --max-models-per-core "$MAX_MODELS" \
+            --max-frontier "$MAX_FRONTIER" \
+            --drat-trim third_party/drat-trim/drat-trim \
+            --labelg labelg \
+            --output artifacts/frontier/summary.json "${ARGS[@]}"
+      - name: Upload seeds, ledger, checkpoints, DIMACS and DRAT proofs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-circulant-frontier-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 90
