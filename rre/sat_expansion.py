@@ -1,11 +1,16 @@
-"""SAT-based exact one-vertex extensions of a fixed K5-free two-colouring."""
+"""SAT-based exact one-vertex extensions, model enumeration and DRAT checking."""
 from __future__ import annotations
 
 import hashlib
+import shutil
+import subprocess
+import tempfile
 from dataclasses import dataclass
 from itertools import combinations
+from pathlib import Path
 from typing import Any
 
+from .canonical import canonicalize_graphs
 from .graph import Graph
 from .verify import find_monochromatic_k5
 
@@ -25,7 +30,8 @@ class ExtensionCNF:
     def clause_count(self) -> int:
         return len(self.clauses)
 
-    def dimacs(self) -> bytes:
+    def dimacs(self, extra_clauses: tuple[tuple[int, ...], ...] = ()) -> bytes:
+        clauses = self.clauses + extra_clauses
         lines = [
             "c RRE one-vertex extension; true=red; false=blue",
             f"c source_order {self.source_order}",
@@ -35,9 +41,9 @@ class ExtensionCNF:
             f"c var {i} edge {u} {v}"
             for i, (u, v) in enumerate(self.variables, 1)
         )
-        lines.append(f"p cnf {self.variable_count} {self.clause_count}")
-        lines.extend(" ".join(map(str, clause)) + " 0" for clause in self.clauses)
-        return ("\n".join(lines) + "\n").encode("ascii")
+        lines.append(f"p cnf {self.variable_count} {len(clauses)}")
+        lines.extend(" ".join(map(str, clause)) + " 0" for clause in clauses)
+        return ("\\n".join(lines) + "\\n").encode("ascii")
 
     @property
     def sha256(self) -> str:
@@ -63,8 +69,9 @@ def build_extension_cnf(core: Graph) -> ExtensionCNF:
     return ExtensionCNF(core.n, core.digest(), variables, tuple(clauses))
 
 
-def reconstruct_extension(core: Graph, formula: ExtensionCNF,
-                           assignment: dict[int, bool]) -> Graph:
+def reconstruct_extension(
+    core: Graph, formula: ExtensionCNF, assignment: dict[int, bool]
+) -> Graph:
     """Reconstruct and independently validate a complete SAT extension model."""
     if formula.source_order != core.n or formula.source_graph_sha256 != core.digest():
         raise ValueError("formula does not belong to this exact source core")
@@ -79,15 +86,182 @@ def reconstruct_extension(core: Graph, formula: ExtensionCNF,
     return child
 
 
-def solve_extension(core: Graph, *, solver_name: str = "glucose4",
-                    conflict_budget: int | None = None) -> dict[str, Any]:
-    """Run python-sat; solver UNSAT is explicitly not proof-verified."""
+def enumerate_extension_models(
+    core: Graph,
+    *,
+    solver_name: str = "glucose4",
+    conflict_budget: int | None = None,
+    max_unique_models: int | None = 100,
+    canonicalize: bool = True,
+    labelg: str = "labelg",
+    produce_proof: bool = True,
+) -> dict[str, Any]:
+    """Enumerate distinct one-vertex extensions using a blocking clause per model.
+
+    If the residual formula is UNSAT, the returned proof and DIMACS bytes refer
+    to the exact formula including every blocking clause. The caller must run
+    verify_drat_proof before recording exhaustive completion.
+    """
+    if max_unique_models is not None and (
+        type(max_unique_models) is not int or max_unique_models < 1
+    ):
+        raise ValueError("max_unique_models must be a positive integer or None")
+    if conflict_budget is not None and (
+        type(conflict_budget) is not int or conflict_budget < 1
+    ):
+        raise ValueError("conflict_budget must be a positive integer or None")
+
     formula = build_extension_cnf(core)
     try:
         from pysat.solvers import Solver
     except ImportError as exc:
         raise RuntimeError("install the solvers extra to run SAT extensions") from exc
-    if conflict_budget is not None and (type(conflict_budget) is not int or conflict_budget < 1):
+
+    unique: dict[str, Graph] = {}
+    blocking: list[tuple[int, ...]] = []
+    raw_models = 0
+    with Solver(
+        name=solver_name,
+        bootstrap_with=formula.clauses,
+        with_proof=produce_proof,
+    ) as solver:
+        while True:
+            if conflict_budget is None:
+                result = solver.solve()
+            else:
+                solver.conf_budget(conflict_budget)
+                result = solver.solve_limited(expect_interrupt=True)
+
+            if result is False:
+                proof_lines = solver.get_proof() if produce_proof else None
+                proof_bytes = (
+                    ("\\n".join(proof_lines) + "\\n").encode("ascii")
+                    if proof_lines is not None else None
+                )
+                final_dimacs = formula.dimacs(tuple(blocking))
+                return {
+                    "status": "ENUMERATION_EXHAUSTIVE_UNVERIFIED",
+                    "source_graph_sha256": core.digest(),
+                    "formula_sha256": formula.sha256,
+                    "enumeration_dimacs_sha256": hashlib.sha256(final_dimacs).hexdigest(),
+                    "variables": formula.variable_count,
+                    "base_clauses": formula.clause_count,
+                    "blocking_clauses": len(blocking),
+                    "raw_models": raw_models,
+                    "unique_models": len(unique),
+                    "models": list(unique.values()),
+                    "proof": proof_bytes,
+                    "dimacs": final_dimacs,
+                    "proof_status": "requires_external_DRAT_check" if proof_bytes else "not_produced",
+                }
+            if result is None:
+                return {
+                    "status": "UNKNOWN",
+                    "source_graph_sha256": core.digest(),
+                    "formula_sha256": formula.sha256,
+                    "raw_models": raw_models,
+                    "unique_models": len(unique),
+                    "models": list(unique.values()),
+                    "blocking_clauses": len(blocking),
+                    "proof": None,
+                    "dimacs": None,
+                    "proof_status": "inconclusive",
+                }
+
+            model = solver.get_model()
+            if model is None:
+                raise RuntimeError("SAT solver returned SAT without a model")
+            assignment = {
+                abs(literal): literal > 0
+                for literal in model
+                if abs(literal) <= core.n
+            }
+            child = reconstruct_extension(core, formula, assignment)
+            raw_models += 1
+
+            if canonicalize:
+                canonical = canonicalize_graphs(
+                    [child], executable=labelg, colour_policy="swap"
+                )[0]
+                key = canonical.canonical_sha256
+            else:
+                key = child.digest()
+            unique.setdefault(key, child)
+
+            # Block this exact Boolean assignment, including models that were
+            # isomorphic to an earlier representative.
+            clause = tuple(
+                -(index) if assignment[index] else index
+                for index in range(1, core.n + 1)
+            )
+            blocking.append(clause)
+            solver.add_clause(list(clause))
+
+            if max_unique_models is not None and len(unique) >= max_unique_models:
+                return {
+                    "status": "MODEL_LIMIT",
+                    "source_graph_sha256": core.digest(),
+                    "formula_sha256": formula.sha256,
+                    "raw_models": raw_models,
+                    "unique_models": len(unique),
+                    "models": list(unique.values()),
+                    "blocking_clauses": len(blocking),
+                    "proof": None,
+                    "dimacs": None,
+                    "proof_status": "enumeration_not_complete",
+                }
+
+
+def verify_drat_proof(
+    dimacs: bytes,
+    proof: bytes,
+    *,
+    checker: str = "drat-trim",
+    timeout_seconds: int = 600,
+) -> dict[str, Any]:
+    """Verify a proof against the exact supplied DIMACS bytes using DRAT-trim."""
+    resolved = shutil.which(checker)
+    candidate = Path(checker)
+    if resolved is None and candidate.is_file():
+        resolved = str(candidate.resolve())
+    if resolved is None:
+        raise RuntimeError(f"DRAT-trim executable not found: {checker!r}")
+    with tempfile.TemporaryDirectory(prefix="rre-drat-") as directory:
+        cnf_path = Path(directory) / "formula.cnf"
+        proof_path = Path(directory) / "proof.drat"
+        cnf_path.write_bytes(dimacs)
+        proof_path.write_bytes(proof)
+        completed = subprocess.run(
+            [resolved, str(cnf_path), str(proof_path)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout_seconds,
+        )
+    output = completed.stdout + completed.stderr
+    verified = completed.returncode == 0 and "VERIFIED" in output.upper()
+    return {
+        "verified": verified,
+        "checker": resolved,
+        "returncode": completed.returncode,
+        "output_tail": output[-4000:],
+        "dimacs_sha256": hashlib.sha256(dimacs).hexdigest(),
+        "proof_sha256": hashlib.sha256(proof).hexdigest(),
+    }
+
+
+def solve_extension(
+    core: Graph, *, solver_name: str = "glucose4", conflict_budget: int | None = None
+) -> dict[str, Any]:
+    """Run one SAT query; solver UNSAT is explicitly not proof-verified."""
+    formula = build_extension_cnf(core)
+    try:
+        from pysat.solvers import Solver
+    except ImportError as exc:
+        raise RuntimeError("install the solvers extra to run SAT extensions") from exc
+    if conflict_budget is not None and (
+        type(conflict_budget) is not int or conflict_budget < 1
+    ):
         raise ValueError("conflict_budget must be a positive integer")
     with Solver(name=solver_name, bootstrap_with=formula.clauses) as solver:
         if conflict_budget is None:
@@ -106,10 +280,14 @@ def solve_extension(core: Graph, *, solver_name: str = "glucose4",
             model = solver.get_model()
             assignment = {abs(lit): lit > 0 for lit in model if abs(lit) <= core.n}
             child = reconstruct_extension(core, formula, assignment)
-            return {**common, "status": "SAT", "graph": child,
-                    "graph_sha256": child.digest(), "independent_validation": "PASS",
-                    "proof_status": "not_applicable"}
+            return {
+                **common, "status": "SAT", "graph": child,
+                "graph_sha256": child.digest(), "independent_validation": "PASS",
+                "proof_status": "not_applicable",
+            }
         if result is False:
-            return {**common, "status": "UNSAT_UNVERIFIED",
-                    "proof_status": "external_DRAT_check_required"}
+            return {
+                **common, "status": "UNSAT_UNVERIFIED",
+                "proof_status": "external_DRAT_check_required",
+            }
         return {**common, "status": "UNKNOWN", "proof_status": "none"}
