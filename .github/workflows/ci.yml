@@ -61,10 +61,10 @@ jobs:
           RRE_REQUIRE_LABELG: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: python -m pytest
       - name: Generate full 656-row McKay audit inventory
-        if: always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        if: github.event_name == 'pull_request' && always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: python scripts/audit_mckay_catalog.py --output-dir artifacts/mckay-656
       - name: Upload full McKay audit inventory
-        if: always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        if: github.event_name == 'pull_request' && always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4
         with:
           name: rre-mckay-656-inventory-${{ github.run_id }}
@@ -76,6 +76,7 @@ jobs:
 
   # This job independently rebuilds the pinned 328-core CNFs and rechecks each proof.
   independent-mckay-proof-audit:
+    if: github.event_name == 'pull_request'
     name: Independent rebuild + fresh DRAT-trim (328 cores)
     runs-on: ubuntu-latest
     timeout-minutes: 30
