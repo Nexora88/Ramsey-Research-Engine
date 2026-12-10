@@ -80,3 +80,16 @@ def test_manifest_marks_bounded_batch_as_non_exhaustive():
     assert manifest["status"] == "budget_exhausted"
     assert manifest["complete_for_fixed_labelled_source"] is False
     assert manifest["masks_examined"] == 7
+
+
+
+def test_degree_feasibility_includes_the_new_edge_at_each_old_vertex():
+    core = Graph.from_edges(4, [(0, 1), (0, 2), (0, 3)])
+    batch = expand_one_vertex(
+        core, target_order=5, red_degree_bounds=(0, 3), max_masks=None
+    )
+
+    # Any mask adding a red edge to the degree-three centre would exceed U=3.
+    assert batch.complete
+    assert batch.rejected_degree == 8
+    assert all(graph.adjacency[0].bit_count() == 3 for graph in batch.accepted_graphs)
