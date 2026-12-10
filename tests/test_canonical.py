@@ -74,3 +74,15 @@ def test_real_nauty_canonicalizes_relabelled_graphs_when_available():
     relabelled = Graph.from_edges(6, [(5, 3), (3, 1), (1, 4), (4, 2)])
     records = canonicalize_graphs([first, relabelled])
     assert records[0].canonical_graph6 == records[1].canonical_graph6
+
+    movable_first = [(0, 6), (1, 6)]
+    movable_relabelled = [(5, 6), (3, 6)]
+    mapped_first = canonicalize_edge_set(
+        first, movable_first, colour_policy="swap", allow_appended_vertex=True
+    )
+    mapped_relabelled = canonicalize_edge_set(
+        relabelled, movable_relabelled,
+        colour_policy="swap", allow_appended_vertex=True,
+    )
+    assert mapped_first.record.canonical_sha256 == mapped_relabelled.record.canonical_sha256
+    assert mapped_first.canonical_movable_edges == mapped_relabelled.canonical_movable_edges
