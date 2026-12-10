@@ -1,4 +1,4 @@
-"""Strict decoders for graph6 small-graph records (n <= 62)."""
+"""Strict graph6 codecs; the original decoder remains limited to n <= 62."""
 from __future__ import annotations
 
 from .graph import Graph
