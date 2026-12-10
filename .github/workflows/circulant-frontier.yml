@@ -87,6 +87,7 @@ jobs:
           python scripts/run_circulant_frontier.py \
             --start-order "$START_ORDER" \
             --target-order "$TARGET_ORDER" \
+            --seed-graph6 "artifacts/circulant-seeds/circulant-k${START_ORDER}.graph6" \
             --ledger artifacts/frontier/experiments.jsonl \
             --max-seed-cores "$MAX_SEEDS" \
             --max-models-per-core "$MAX_MODELS" \
