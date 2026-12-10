@@ -4,16 +4,17 @@ from __future__ import annotations
 import hashlib
 import random
 import sqlite3
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from types import TracebackType
+from typing import Any, Self
 
 from .canonical import CanonicalRecord, canonicalize_graphs
-from .catalog_audit import encode_graph6
 from .core_expansion import expand_one_vertex
 from .graph import Graph
 from .graph6 import decode_graph6
-from .verify import find_monochromatic_k5, verify_graph
+from .verify import find_monochromatic_k5
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,10 +173,15 @@ class FrontierStore:
         self._db.commit()
         self._db.close()
 
-    def __enter__(self) -> FrontierStore:
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, exc_type: Any, exc: Any, traceback: Any) -> None:
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         self.close()
 
     @staticmethod
