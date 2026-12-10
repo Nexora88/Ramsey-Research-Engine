@@ -20,6 +20,7 @@ class ExpansionBatch:
     source_order: int
     target_order: int
     source_graph_sha256: str
+    red_degree_bounds: tuple[int, int] | None
     masks_total: int
     start_mask: int
     next_mask: int
@@ -45,6 +46,7 @@ class ExpansionBatch:
             "source_order": self.source_order,
             "target_order": self.target_order,
             "source_graph_sha256": self.source_graph_sha256,
+            "red_degree_bounds": self.red_degree_bounds,
             "masks_total": self.masks_total,
             "start_mask": self.start_mask,
             "next_mask": self.next_mask,
@@ -126,7 +128,10 @@ def expand_one_vertex(
             lower, upper = red_degree_bounds
             feasible = all(
                 degree <= upper and degree + remaining_after_extension >= lower
-                for degree in (row.bit_count() for row in core.adjacency)
+                for vertex, row in enumerate(core.adjacency)
+                for degree in (
+                    row.bit_count() + bool(mask & (1 << vertex)),
+                )
             )
             new_degree = mask.bit_count()
             feasible = feasible and (
@@ -153,6 +158,7 @@ def expand_one_vertex(
         source_order=core.n,
         target_order=target_order,
         source_graph_sha256=core.digest(),
+        red_degree_bounds=red_degree_bounds,
         masks_total=masks_total,
         start_mask=start_mask,
         next_mask=stop_mask,
