@@ -4,6 +4,7 @@ import pytest
 
 from rre.graph import Graph
 from rre.sat_expansion import build_extension_cnf, reconstruct_extension
+from rre.verify import verify_graph
 
 
 def test_empty_four_vertex_core_extension_cnf_matches_all_masks():
@@ -19,6 +20,12 @@ def test_empty_four_vertex_core_extension_cnf_matches_all_masks():
         if satisfies:
             child = reconstruct_extension(core, formula, assignment)
             assert child.n == 5
+        else:
+            # The sole rejected mask is the all-blue K5 completion.
+            red_edges = [tuple(edge) for edge in core.edges()]
+            red_edges.extend((v, core.n) for v in range(core.n) if assignment[v + 1])
+            candidate = Graph.from_edges(core.n + 1, red_edges)
+            assert not verify_graph(candidate)["valid"]
 
 
 def test_red_k4_generates_clause_for_new_vertex_to_avoid_red_k5():
