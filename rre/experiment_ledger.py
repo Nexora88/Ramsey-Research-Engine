@@ -9,12 +9,13 @@ from typing import Any
 TERMINAL_STATUSES = {"SAT_VALIDATED", "UNSAT_PROOF_VERIFIED", "EXHAUSTIVE"}
 
 
-def experiment_id(*, source_graph_sha256: str, formula_sha256: str,
-                  movable_edges: list[list[int]], solver: str,
+def experiment_id(*, source_graph_sha256: str, canonical_graph_sha256: str,
+                  formula_sha256: str, movable_edges: list[list[int]], solver: str,
                   solver_version: str, budget: dict[str, Any]) -> str:
     payload = {
         "schema_version": 1,
         "source_graph_sha256": source_graph_sha256,
+        "canonical_graph_sha256": canonical_graph_sha256,
         "formula_sha256": formula_sha256,
         "movable_edges": sorted(sorted(edge) for edge in movable_edges),
         "solver": solver,
