@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from itertools import combinations
-from typing import Sequence
+from collections.abc import Sequence
 
 from .graph import Graph
 
