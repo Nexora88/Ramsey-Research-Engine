@@ -3,6 +3,7 @@ from itertools import combinations
 import pytest
 
 from rre.gluing import (
+    audit_pointed_overlap,
     enumerate_edge_gluings,
     excess_identity,
     excess_lower_bound_from_exception_caps,
@@ -44,3 +45,22 @@ def test_gluing_requires_identical_overlap_and_bounded_enumeration():
     dense_right = Graph.from_edges(6, [])
     with pytest.raises(ValueError, match="limit"):
         list(enumerate_edge_gluings(dense_left, dense_right, 0, max_free_edges=16))
+
+
+
+def test_pointed_overlap_audit_covers_both_colours_at_every_shared_root():
+    left = Graph.from_edges(5, [(0, 1), (1, 2), (3, 4)])
+    right = Graph.from_edges(5, [(0, 1), (1, 2), (2, 3)])
+    audit = audit_pointed_overlap(left, right, 3)
+    assert audit["expected_pointed_records"] == 6
+    assert audit["left_pointed_records"] == 6
+    assert audit["right_pointed_records"] == 6
+    assert audit["coverage_complete_on_labelled_overlap"]
+
+
+def test_pointed_overlap_audit_rejects_colour_mismatch():
+    left = Graph.from_edges(4, [(0, 1)])
+    right = Graph.from_edges(4, [])
+    audit = audit_pointed_overlap(left, right, 2)
+    assert not audit["all_labelled_pointed_records_match"]
+    assert not audit["coverage_complete_on_labelled_overlap"]

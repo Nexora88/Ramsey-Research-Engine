@@ -2,10 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
+from rre.correlations import analyze_neighborhood_correlations
 from rre.graph import Graph
+from rre.pair_structure import analyze_pair_common_neighborhoods
+from rre.pointed import summarize_pointed_classes
+from rre.structural import analyze_graph_degrees
 from rre.structured import (
     random_regular_graph,
     sample_bicirculant_22_22,
@@ -16,6 +21,22 @@ from rre.verify import verify_graph
 
 def record(family: str, graph: Graph, parameters: dict[str, object]) -> dict[str, object]:
     result = verify_graph(graph)
+    correlations = analyze_neighborhood_correlations(graph)
+    pair_variables = correlations.pop("pair_variables")
+    correlations["pair_variable_inventory_sha256"] = hashlib.sha256(
+        json.dumps(pair_variables, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    pointed = summarize_pointed_classes(graph)
+    pointed.pop("records")
+    pair_audit = analyze_pair_common_neighborhoods(graph)
+    pair_summary = {
+        "pairs_checked": pair_audit["pairs_checked"],
+        "maximum_same_color_common_neighbors":
+            pair_audit["maximum_same_color_common_neighbors"],
+        "all_pair_constraints_satisfied":
+            pair_audit["all_pair_constraints_satisfied"],
+        "violations": pair_audit["violations"],
+    }
     return {
         "family": family,
         "parameters": parameters,
@@ -24,6 +45,10 @@ def record(family: str, graph: Graph, parameters: dict[str, object]) -> dict[str
         "red_degrees": [row.bit_count() for row in graph.adjacency],
         "graph_sha256": graph.digest(),
         "verification": result,
+        "structural_necessities": analyze_graph_degrees(graph),
+        "neighborhood_correlations": correlations,
+        "pair_common_neighborhood_audit": pair_summary,
+        "pointed_neighborhood_classes": pointed,
         "edges": graph.edges() if result["valid"] else None,
     }
 
@@ -57,7 +82,7 @@ def main() -> None:
         }))
 
     summary = {
-        "schema_version": 1,
+        "schema_version": 2,
         "seed": args.seed,
         "trials_per_family": args.trials,
         "candidate_count": len(records),
@@ -66,8 +91,10 @@ def main() -> None:
         ),
         "interpretation": (
             "A verified candidate is a valid global lower-bound witness. "
-            "No witness found in these restricted samples is inconclusive and "
-            "does not eliminate unrestricted colourings."
+            "Structural necessities are only applied as Ramsey bounds when "
+            "the whole graph passes exact K5 verification. Pair correlations "
+            "and labelled pointed-neighbourhood classes are diagnostics. "
+            "No witness found in these restricted samples is inconclusive."
         ),
         "candidates": records,
     }
