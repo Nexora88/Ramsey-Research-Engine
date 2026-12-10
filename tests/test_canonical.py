@@ -16,10 +16,10 @@ from rre.graph import Graph
 def _echo_labelg(tmp_path):
     script = tmp_path / "labelg.py"
     script.write_text(
-        "#!" + sys.executable + "\\n"
-        "import sys\\n"
-        "for line in sys.stdin.buffer:\\n"
-        "    sys.stdout.buffer.write(line)\\n",
+        "#!" + sys.executable + "\n"
+        "import sys\n"
+        "for line in sys.stdin.buffer:\n"
+        "    sys.stdout.buffer.write(line)\n",
         encoding="utf-8",
     )
     script.chmod(0o755)
