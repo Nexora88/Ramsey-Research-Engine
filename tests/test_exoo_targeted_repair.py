@@ -17,3 +17,11 @@ def test_unrestricted_k43_encoding_has_903_edge_variables():
     assert formula.variable_count == 903
     assert formula.clause_count == 2 * 962598
     assert formula.symmetry_breaking is False
+
+
+def test_kissat_exit_code_zero_is_unknown_not_backend_error():
+    from scripts.run_exoo_targeted_repair import classify_kissat_fallback_exit
+
+    assert classify_kissat_fallback_exit(0, "s UNKNOWN") == "unknown"
+    assert classify_kissat_fallback_exit(0, "") == "unknown"
+    assert classify_kissat_fallback_exit(1, "unexpected failure") == "backend_error"
