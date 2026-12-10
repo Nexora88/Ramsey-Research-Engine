@@ -157,6 +157,8 @@ def run_circulant_frontier(
     """Generate structured seeds and expand layer-by-layer with canonical dedup."""
     if not (5 <= start_order <= target_order):
         raise ValueError("require 5 <= start_order <= target_order")
+    if max_seed_cores < 1 or max_unique_models_per_core < 1 or max_frontier < 1:
+        raise ValueError("frontier limits must all be positive")
     seeds = list(generate_circulant_cores(
         start_order, max_cores=max_seed_cores,
         canonical_deduplicate=True, labelg=labelg,
@@ -210,7 +212,7 @@ def run_circulant_frontier(
         "seed_count": len(seeds),
         "final_frontier_count": len(frontier),
         "layers": layer_reports,
-        "all_layers_proof_verified": all(
+        "all_layers_proof_verified": bool(seeds) and bool(layer_reports) and all(
             layer["all_source_enumerations_proof_verified"] and not layer["frontier_truncated"]
             for layer in layer_reports
         ),
