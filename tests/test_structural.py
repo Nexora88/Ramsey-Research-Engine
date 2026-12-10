@@ -1,7 +1,11 @@
 import pytest
 
 from rre.graph import Graph
-from rre.structural import analyze_graph_degrees, order_constraints
+from rre.structural import (
+    R45_MAX_NEIGHBORHOOD_EDGES,
+    analyze_graph_degrees,
+    order_constraints,
+)
 
 
 @pytest.mark.parametrize(
@@ -53,11 +57,11 @@ def test_degree_analysis_reports_violation_without_claiming_ramsey_result():
     assert "does not imply" in result["scope"]
 
 
-
-def test_published_neighborhood_edge_maxima_are_exact():
-    from rre.structural import R45_MAX_NEIGHBORHOOD_EDGES
-
+def test_published_neighborhood_edge_maxima_include_all_k43_orders():
     assert R45_MAX_NEIGHBORHOOD_EDGES == {
+        18: 85,
+        19: 92,
+        20: 100,
         21: 107,
         22: 114,
         23: 122,
