@@ -89,7 +89,11 @@ def enumerate_edge_gluings(
         raise ValueError("overlap_size must be within both graph orders")
     if type(max_free_edges) is not int or max_free_edges < 0:
         raise ValueError("max_free_edges must be non-negative")
-    overlap_audit = audit_pointed_overlap(left, right, overlap_size)\n    if not overlap_audit["coverage_complete_on_labelled_overlap"]:\n        raise ValueError("pointed overlap coverage or colours do not match")\n\n    shared_left = {
+    overlap_audit = audit_pointed_overlap(left, right, overlap_size)
+    if not overlap_audit["coverage_complete_on_labelled_overlap"]:
+        raise ValueError("pointed overlap coverage or colours do not match")
+
+    shared_left = {
         (u, v) for u in range(overlap_size) for v in range(u + 1, overlap_size)
         if left.adjacency[u] & (1 << v)
     }
