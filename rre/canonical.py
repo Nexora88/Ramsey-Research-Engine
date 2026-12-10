@@ -168,3 +168,63 @@ def deduplicate_graphs(
                 mapping=tuple(sorted(duplicate_mapping.items())),
             ))
     return representatives, matches
+
+
+@dataclass(frozen=True, slots=True)
+class CanonicalEdgeSet:
+    """Canonical graph and a movable-edge set expressed in its vertex labels."""
+
+    record: CanonicalRecord
+    canonical_graph: Graph
+    canonical_movable_edges: tuple[tuple[int, int], ...]
+    input_to_canonical: tuple[tuple[int, int], ...]
+
+
+def canonicalize_edge_set(
+    graph: Graph,
+    movable_edges: Sequence[tuple[int, int]],
+    *,
+    executable: str = "labelg",
+    colour_policy: ColourPolicy = "swap",
+    allow_appended_vertex: bool = False,
+) -> CanonicalEdgeSet:
+    """Map movable edges into the exact nauty canonical labelling.
+
+    When allow_appended_vertex is true, the distinguished new vertex is fixed
+    at index graph.n and is not permuted with the source core. This is the
+    coordinate convention used by one-vertex extension experiments.
+    """
+    normalized: list[tuple[int, int]] = []
+    for edge in movable_edges:
+        if len(edge) != 2:
+            raise ValueError("each movable edge must have two endpoints")
+        u, v = edge
+        limit = graph.n + (1 if allow_appended_vertex else 0)
+        if type(u) is not int or type(v) is not int:
+            raise ValueError("movable edge endpoints must be integers")
+        if not (0 <= u < limit and 0 <= v < limit) or u == v:
+            raise ValueError("movable edge endpoint outside canonical coordinate range")
+        normalized.append((min(u, v), max(u, v)))
+    if len(set(normalized)) != len(normalized):
+        raise ValueError("movable_edges must not contain duplicates")
+
+    record = canonicalize_graphs(
+        [graph], executable=executable, colour_policy=colour_policy
+    )[0]
+    oriented = complement_graph(graph) if record.colour_orientation == "complement" else graph
+    canonical_graph = decode_graph6(record.canonical_graph6.encode("ascii"))
+    mapping = _networkx_mapping(oriented, canonical_graph)
+    if mapping is None or not verify_isomorphism_mapping(oriented, canonical_graph, mapping):
+        raise RuntimeError("canonical vertex mapping failed independent verification")
+
+    mapped: list[tuple[int, int]] = []
+    for u, v in normalized:
+        cu = graph.n if allow_appended_vertex and u == graph.n else mapping[u]
+        cv = graph.n if allow_appended_vertex and v == graph.n else mapping[v]
+        mapped.append((min(cu, cv), max(cu, cv)))
+    return CanonicalEdgeSet(
+        record=record,
+        canonical_graph=canonical_graph,
+        canonical_movable_edges=tuple(sorted(mapped)),
+        input_to_canonical=tuple(sorted(mapping.items())),
+    )
