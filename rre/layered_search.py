@@ -227,16 +227,22 @@ def run_circulant_frontier(
             ),
         })
         frontier = next_frontier
+    all_layers_proof_verified = bool(seeds) and bool(layer_reports) and all(
+        layer["all_source_enumerations_proof_verified"] and not layer["frontier_truncated"]
+        for layer in layer_reports
+    )
     return {
+        "status": (
+            "no_valid_seeds" if not seeds
+            else "proof_verified_for_selected_circulant_frontiers" if all_layers_proof_verified
+            else "bounded_or_inconclusive"
+        ),
         "start_order": start_order,
         "target_order": target_order,
         "seed_count": len(seeds),
         "seed_catalogue_sha256": seed_catalogue_sha256,
         "final_frontier_count": len(frontier),
         "layers": layer_reports,
-        "all_layers_proof_verified": bool(seeds) and bool(layer_reports) and all(
-            layer["all_source_enumerations_proof_verified"] and not layer["frontier_truncated"]
-            for layer in layer_reports
-        ),
+        "all_layers_proof_verified": all_layers_proof_verified,
         "scope": "structured-circulant-seed-subfamily_only_not_a_complete_K_m_census",
     }
