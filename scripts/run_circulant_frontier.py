@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -24,10 +25,13 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     seeds = None
+    seed_catalogue_sha256 = None
     if args.seed_graph6 is not None:
+        seed_bytes = args.seed_graph6.read_bytes()
+        seed_catalogue_sha256 = hashlib.sha256(seed_bytes).hexdigest()
         seeds = [
             decode_graph6(line.strip())
-            for line in args.seed_graph6.read_bytes().splitlines()
+            for line in seed_bytes.splitlines()
             if line.strip() and not line.startswith(b">>")
         ]
     report = run_circulant_frontier(
@@ -41,6 +45,7 @@ def main() -> int:
         drat_trim=args.drat_trim,
         labelg=args.labelg,
         seed_graphs=seeds,
+        seed_catalogue_sha256=seed_catalogue_sha256,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
