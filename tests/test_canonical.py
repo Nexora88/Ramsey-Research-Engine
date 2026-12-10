@@ -11,6 +11,7 @@ from rre.canonical import (
     verify_isomorphism_mapping,
 )
 from rre.graph import Graph
+from rre.graph6 import decode_graph6_extended, encode_graph6_extended
 
 
 def _echo_labelg(tmp_path):
@@ -89,3 +90,11 @@ def test_real_nauty_canonicalizes_relabelled_graphs_when_available():
     assert mapped_first.record.canonical_sha256 == mapped_relabelled.record.canonical_sha256
     assert mapped_first.canonical_movable_edges == mapped_relabelled.canonical_movable_edges
     assert mapped_first.canonical_graph.digest() == mapped_relabelled.canonical_graph.digest()
+
+
+def test_extended_graph6_round_trips_marked_graph_sizes():
+    graph = Graph.from_edges(252, [(0, 251), (7, 100), (120, 200)])
+    encoded = encode_graph6_extended(graph)
+    assert encoded.startswith(b"~")
+    decoded = decode_graph6_extended(encoded)
+    assert decoded.digest() == graph.digest()
