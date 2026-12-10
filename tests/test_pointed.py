@@ -1,7 +1,11 @@
 import pytest
 
 from rre.graph import Graph
-from rre.pointed import audit_pointed_catalog_coverage, pointed_neighborhood_records, summarize_pointed_classes
+from rre.pointed import (
+    audit_pointed_catalog_coverage,
+    pointed_neighborhood_records,
+    summarize_pointed_classes,
+)
 
 
 def test_every_vertex_has_red_and_blue_pointed_neighborhood_records():
