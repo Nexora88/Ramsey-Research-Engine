@@ -534,6 +534,10 @@ def expand_frontier_layer(
             )
         ),
         "target_order": target_order,
+        "max_total_masks": max_total_masks,
+        "max_masks_per_source": max_masks_per_source,
+        "canonical_batch_size": canonical_batch_size,
+        "colour_policy": store.colour_policy,
         "source_count": len(sources),
         "completed_source_count": completed,
         "incomplete_source_count": incomplete,
@@ -645,6 +649,11 @@ def run_inside_out_layers(
         else "layered_search_completed_for_stored_frontiers",
         "seed_order": seed_order,
         "target_order": target_order,
+        "max_total_masks_per_layer": max_total_masks_per_layer,
+        "max_masks_per_source": max_masks_per_source,
+        "canonical_batch_size": canonical_batch_size,
+        "beam_width": beam_width,
+        "red_degree_bounds": red_degree_bounds,
         "completed_layers": reports,
         "coverage_complete": not any_beam_pruned,
         "scope": (
