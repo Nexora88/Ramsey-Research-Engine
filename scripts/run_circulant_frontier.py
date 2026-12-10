@@ -5,6 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
+from rre.graph6 import decode_graph6
 from rre.layered_search import run_circulant_frontier
 
 
@@ -13,6 +14,7 @@ def main() -> int:
     parser.add_argument("--start-order", type=int, default=20)
     parser.add_argument("--target-order", type=int, default=24)
     parser.add_argument("--ledger", type=Path, required=True)
+    parser.add_argument("--seed-graph6", type=Path, help="pre-generated seed catalogue for start_order")
     parser.add_argument("--max-seed-cores", type=int, default=100)
     parser.add_argument("--max-models-per-core", type=int, default=100)
     parser.add_argument("--max-frontier", type=int, default=1000)
@@ -21,6 +23,13 @@ def main() -> int:
     parser.add_argument("--labelg", default="labelg")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    seeds = None
+    if args.seed_graph6 is not None:
+        seeds = [
+            decode_graph6(line.strip())
+            for line in args.seed_graph6.read_bytes().splitlines()
+            if line.strip() and not line.startswith(b">>")
+        ]
     report = run_circulant_frontier(
         start_order=args.start_order,
         target_order=args.target_order,
@@ -31,6 +40,7 @@ def main() -> int:
         conflict_budget=args.conflict_budget,
         drat_trim=args.drat_trim,
         labelg=args.labelg,
+        seed_graphs=seeds,
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
