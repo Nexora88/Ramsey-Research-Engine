@@ -11,9 +11,9 @@ from itertools import combinations
 from pathlib import Path
 from typing import Literal
 
-from .catalog_audit import complement_graph, encode_graph6
+from .catalog_audit import complement_graph
 from .graph import Graph
-from .graph6 import decode_graph6
+from .graph6 import decode_graph6_extended, encode_graph6_extended
 
 ColourPolicy = Literal["fixed", "swap"]
 
@@ -92,7 +92,7 @@ def canonicalize_graphs(
         orientations.append((index, "source", graph))
         if colour_policy == "swap":
             orientations.append((index, "complement", complement_graph(graph)))
-    payload = b"".join(encode_graph6(graph) + b"\n" for _, _, graph in orientations)
+    payload = b"".join(encode_graph6_extended(graph) + b"\n" for _, _, graph in orientations)
     completed = subprocess.run(
         command, input=payload, capture_output=True,
         check=False, timeout=600,
@@ -110,13 +110,13 @@ def canonicalize_graphs(
 
     by_input: dict[int, list[tuple[str, str]]] = {}
     for (index, orientation, original), line in zip(orientations, lines, strict=True):
-        canonical = decode_graph6(line)
+        canonical = decode_graph6_extended(line)
         if canonical.n != original.n:
             raise RuntimeError("labelg changed graph order")
         mapping = _networkx_mapping(original, canonical)
         if mapping is None or not verify_isomorphism_mapping(original, canonical, mapping):
             raise RuntimeError("labelg canonical output is not isomorphic to its input")
-        encoded = encode_graph6(canonical).decode("ascii")
+        encoded = encode_graph6_extended(canonical).decode("ascii")
         by_input.setdefault(index, []).append((orientation, encoded))
 
     records: list[CanonicalRecord] = []
@@ -285,7 +285,7 @@ def canonicalize_edge_set(
     )
     orientation, oriented_core, oriented_augmented = orientations[chosen_index]
     augmented_record = augmented_records[chosen_index]
-    canonical_augmented = decode_graph6(augmented_record.canonical_graph6.encode("ascii"))
+    canonical_augmented = decode_graph6_extended(augmented_record.canonical_graph6.encode("ascii"))
     mapping = _networkx_mapping(oriented_augmented, canonical_augmented)
     if mapping is None or not verify_isomorphism_mapping(
         oriented_augmented, canonical_augmented, mapping
