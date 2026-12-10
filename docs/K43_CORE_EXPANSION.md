@@ -51,8 +51,11 @@ continue the same fixed-source mask scan, call the function again with
 start_mask=previous_batch.next_mask and identical target order and degree
 bounds. The caller must preserve those parameters alongside the manifest.
 
-- status="exhaustive": all 2^m masks for this one labelled source were
-  examined across the contiguous intervals.
+- status="exhaustive": this single batch starts at mask zero and examines all
+  2^m masks.
+- status="continuation_reaches_end": this interval reaches the final mask but
+  starts after zero. It is only the final segment of a scan; it is not an
+  exhaustive result by itself.
 - status="budget_exhausted": this batch stopped before the end. It is not
   an UNSAT result and says nothing about unexamined masks.
 - Degree pruning is a necessary-condition filter, not a proof of catalogue
