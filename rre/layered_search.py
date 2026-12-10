@@ -8,11 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from .canonical import canonicalize_edge_set, canonicalize_graphs
-from .catalog_audit import encode_graph6
 from .core_generators import generate_circulant_cores
 from .experiment_ledger import ExperimentLedger, experiment_id
 from .graph import Graph
-from .graph6 import decode_graph6
+from .graph6 import decode_graph6_extended, encode_graph6_extended
 from .sat_expansion import build_extension_cnf, enumerate_extension_models, verify_drat_proof
 
 
@@ -61,7 +60,7 @@ def run_one_layer(
     completed = ledger.completed_record(identity)
     if completed is not None:
         restored = [
-            decode_graph6(value.encode("ascii"))
+            decode_graph6_extended(value.encode("ascii"))
             for value in completed.get("models_graph6", [])
         ]
         return {
@@ -137,7 +136,7 @@ def run_one_layer(
         "proof_audit": proof_audit,
         "proof_file": proof_file,
         "dimacs_file": dimacs_file,
-        "models_graph6": [encode_graph6(graph).decode("ascii") for graph in result.get("models", [])],
+        "models_graph6": [encode_graph6_extended(graph).decode("ascii") for graph in result.get("models", [])],
     })
     return {**result, "status": status, "experiment_id": identity, "proof_audit": proof_audit}
 
