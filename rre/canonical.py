@@ -172,34 +172,74 @@ def deduplicate_graphs(
 
 @dataclass(frozen=True, slots=True)
 class CanonicalEdgeSet:
-    """Canonical graph and a movable-edge set expressed in its vertex labels."""
+    """Canonical marked-core representation and movable edges in its labels.
+
+    The record hashes an auxiliary marked graph: original vertices are
+    structurally distinguished from marker gadgets, and movable vertices are
+    marked. This removes ambiguity from automorphisms of the unmarked core.
+    canonical_graph is the induced core in the marked canonical order.
+    """
 
     record: CanonicalRecord
     canonical_graph: Graph
     canonical_movable_edges: tuple[tuple[int, int], ...]
+    canonical_movable_vertices: tuple[int, ...]
     input_to_canonical: tuple[tuple[int, int], ...]
+
+
+def _augment_movable_vertices(graph: Graph, movable_vertices: set[int]) -> Graph:
+    """Encode the movable-vertex set without relying on ambiguous graph labels.
+
+    Every original vertex receives three private leaves, so original vertices
+    have degree at least three. A selected vertex receives an additional
+    pendant path of length two. Marker-path vertices have degree two and all
+    leaves have degree one. Thus nauty automorphisms preserve original and
+    selected vertex classes exactly.
+    """
+    n = graph.n
+    next_vertex = n + 3 * n
+    edges: list[tuple[int, int]] = [tuple(edge) for edge in graph.edges()]
+    for vertex in range(n):
+        for offset in range(3):
+            leaf = n + 3 * vertex + offset
+            edges.append((vertex, leaf))
+        if vertex in movable_vertices:
+            marker, leaf = next_vertex, next_vertex + 1
+            next_vertex += 2
+            edges.extend(((vertex, marker), (marker, leaf)))
+    return Graph.from_edges(next_vertex, edges)
 
 
 def canonicalize_edge_set(
     graph: Graph,
     movable_edges: Sequence[tuple[int, int]],
     *,
+    movable_vertices: Sequence[int],
     executable: str = "labelg",
     colour_policy: ColourPolicy = "swap",
     allow_appended_vertex: bool = False,
 ) -> CanonicalEdgeSet:
-    """Map movable edges into the exact nauty canonical labelling.
+    """Canonicalize a core together with its movable-vertex neighbourhood.
 
-    When allow_appended_vertex is true, the distinguished new vertex is fixed
-    at index graph.n and is not permuted with the source core. This is the
-    coordinate convention used by one-vertex extension experiments.
+    Supported neighbourhoods are (a) all core edges incident to the supplied
+    movable_vertices, or (b) the incidence star from those vertices to one
+    distinguished appended vertex at index graph.n. These are the repair and
+    one-vertex-extension variable families used by RRE. Arbitrary edge subsets
+    are rejected because an unmarked core isomorphism may map them ambiguously
+    under automorphisms.
     """
+    selected = tuple(sorted(set(movable_vertices)))
+    if any(type(vertex) is not int or not 0 <= vertex < graph.n for vertex in selected):
+        raise ValueError("movable_vertices must contain valid core vertex indices")
+    if not selected:
+        raise ValueError("movable_vertices must not be empty")
+
     normalized: list[tuple[int, int]] = []
+    limit = graph.n + (1 if allow_appended_vertex else 0)
     for edge in movable_edges:
         if len(edge) != 2:
             raise ValueError("each movable edge must have two endpoints")
         u, v = edge
-        limit = graph.n + (1 if allow_appended_vertex else 0)
         if type(u) is not int or type(v) is not int:
             raise ValueError("movable edge endpoints must be integers")
         if not (0 <= u < limit and 0 <= v < limit) or u == v:
@@ -208,23 +248,95 @@ def canonicalize_edge_set(
     if len(set(normalized)) != len(normalized):
         raise ValueError("movable_edges must not contain duplicates")
 
-    record = canonicalize_graphs(
-        [graph], executable=executable, colour_policy=colour_policy
-    )[0]
-    oriented = complement_graph(graph) if record.colour_orientation == "complement" else graph
-    canonical_graph = decode_graph6(record.canonical_graph6.encode("ascii"))
-    mapping = _networkx_mapping(oriented, canonical_graph)
-    if mapping is None or not verify_isomorphism_mapping(oriented, canonical_graph, mapping):
-        raise RuntimeError("canonical vertex mapping failed independent verification")
+    if allow_appended_vertex:
+        expected = {(vertex, graph.n) for vertex in selected}
+    else:
+        expected = {
+            (u, v)
+            for u, v in combinations(range(graph.n), 2)
+            if u in set(selected) or v in set(selected)
+        }
+    if set(normalized) != expected:
+        raise ValueError(
+            "movable_edges must be exactly the selected-vertex incidence neighbourhood"
+        )
 
-    mapped: list[tuple[int, int]] = []
-    for u, v in normalized:
-        cu = graph.n if allow_appended_vertex and u == graph.n else mapping[u]
-        cv = graph.n if allow_appended_vertex and v == graph.n else mapping[v]
-        mapped.append((min(cu, cv), max(cu, cv)))
+    orientations: list[tuple[str, Graph, Graph]] = [
+        ("source", graph, _augment_movable_vertices(graph, set(selected)))
+    ]
+    if colour_policy == "swap":
+        complement = complement_graph(graph)
+        orientations.append((
+            "complement", complement,
+            _augment_movable_vertices(complement, set(selected)),
+        ))
+    elif colour_policy != "fixed":
+        raise ValueError("colour_policy must be 'fixed' or 'swap'")
+
+    augmented_records = canonicalize_graphs(
+        [item[2] for item in orientations],
+        executable=executable,
+        colour_policy="fixed",
+    )
+    chosen_index = min(
+        range(len(orientations)),
+        key=lambda index: augmented_records[index].canonical_graph6,
+    )
+    orientation, oriented_core, oriented_augmented = orientations[chosen_index]
+    augmented_record = augmented_records[chosen_index]
+    canonical_augmented = decode_graph6(augmented_record.canonical_graph6.encode("ascii"))
+    mapping = _networkx_mapping(oriented_augmented, canonical_augmented)
+    if mapping is None or not verify_isomorphism_mapping(
+        oriented_augmented, canonical_augmented, mapping
+    ):
+        raise RuntimeError("marked canonical vertex mapping failed independent verification")
+
+    original_positions = [
+        vertex for vertex, row in enumerate(canonical_augmented.adjacency)
+        if row.bit_count() >= 3
+    ]
+    if len(original_positions) != graph.n:
+        raise RuntimeError("marked canonical graph lost original-vertex partition")
+    canonical_position_to_index = {
+        position: index for index, position in enumerate(original_positions)
+    }
+    source_to_canonical = {
+        vertex: canonical_position_to_index[mapping[vertex]]
+        for vertex in range(graph.n)
+        if mapping[vertex] in canonical_position_to_index
+    }
+    if set(source_to_canonical) != set(range(graph.n)):
+        raise RuntimeError("marked canonical mapping does not cover every core vertex")
+
+    canonical_core = Graph.from_edges(
+        graph.n,
+        (
+            (source_to_canonical[u], source_to_canonical[v])
+            for u, v in oriented_core.edges()
+        ),
+    )
+    canonical_selected = tuple(sorted(source_to_canonical[v] for v in selected))
+    if allow_appended_vertex:
+        canonical_edges = tuple(
+            (vertex, graph.n) for vertex in canonical_selected
+        )
+    else:
+        canonical_selected_set = set(canonical_selected)
+        canonical_edges = tuple(
+            (u, v) for u, v in combinations(range(graph.n), 2)
+            if u in canonical_selected_set or v in canonical_selected_set
+        )
+
+    record = CanonicalRecord(
+        input_sha256=graph.digest(),
+        canonical_graph6=augmented_record.canonical_graph6,
+        canonical_sha256=augmented_record.canonical_sha256,
+        colour_orientation=orientation,
+    )
     return CanonicalEdgeSet(
         record=record,
-        canonical_graph=canonical_graph,
-        canonical_movable_edges=tuple(sorted(mapped)),
-        input_to_canonical=tuple(sorted(mapping.items())),
+        canonical_graph=canonical_core,
+        canonical_movable_edges=tuple(sorted(canonical_edges)),
+        canonical_movable_vertices=canonical_selected,
+        input_to_canonical=tuple(sorted(source_to_canonical.items())),
     )
