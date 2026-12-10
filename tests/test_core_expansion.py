@@ -25,7 +25,9 @@ def test_mask_intervals_resume_without_gaps_or_duplicates():
     full = expand_one_vertex(core, target_order=5, max_masks=None)
 
     assert not first.complete
-    assert second.complete
+    assert not second.complete
+    assert second.reaches_end
+    assert second.status == "continuation_reaches_end"
     assert first.next_mask == second.start_mask
     combined = first.accepted_graphs + second.accepted_graphs
     assert [graph.digest() for graph in combined] == [
@@ -62,6 +64,7 @@ def test_rejects_invalid_core_and_bad_mask_arguments():
     for kwargs in (
         {"target_order": 4},
         {"target_order": 5, "start_mask": 17},
+        {"target_order": 5, "start_mask": 16},
         {"target_order": 5, "max_masks": 0},
         {"target_order": 5, "red_degree_bounds": (0, 5)},
     ):
