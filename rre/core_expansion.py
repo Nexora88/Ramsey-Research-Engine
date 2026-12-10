@@ -31,12 +31,21 @@ class ExpansionBatch:
 
     @property
     def complete(self) -> bool:
-        """Whether this batch reaches the end of the source's mask space."""
+        """Whether this single batch covers the entire mask space from zero."""
+        return self.start_mask == 0 and self.next_mask == self.masks_total
+
+    @property
+    def reaches_end(self) -> bool:
+        """Whether this interval reaches the end, possibly after a prior batch."""
         return self.next_mask == self.masks_total
 
     @property
     def status(self) -> str:
-        return "exhaustive" if self.complete else "budget_exhausted"
+        if self.complete:
+            return "exhaustive"
+        if self.reaches_end:
+            return "continuation_reaches_end"
+        return "budget_exhausted"
 
     def manifest(self) -> dict[str, object]:
         """Return a JSON-serializable, scope-explicit experiment record."""
@@ -59,6 +68,7 @@ class ExpansionBatch:
             ],
             "status": self.status,
             "complete_for_fixed_labelled_source": self.complete,
+            "reaches_end_of_mask_space": self.reaches_end,
             "interpretation": (
                 "Exhaustive means every red-incidence mask for this one "
                 "labelled source graph was examined. It does not establish "
@@ -89,8 +99,8 @@ def expand_one_vertex(
     """
     if type(target_order) is not int or target_order < core.n + 1:
         raise ValueError("target_order must be at least core.n + 1")
-    if type(start_mask) is not int or not 0 <= start_mask <= (1 << core.n):
-        raise ValueError("start_mask must be within the extension mask space")
+    if type(start_mask) is not int or not 0 <= start_mask < (1 << core.n):
+        raise ValueError("start_mask must identify an unexamined extension mask")
     if max_masks is not None and (type(max_masks) is not int or max_masks < 1):
         raise ValueError("max_masks must be a positive integer or None")
 
