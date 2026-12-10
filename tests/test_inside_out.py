@@ -6,6 +6,7 @@ from itertools import combinations
 from rre.canonical import CanonicalRecord
 from rre.catalog_audit import encode_graph6
 from rre.graph import Graph
+from rre.verify import find_monochromatic_k5
 from rre.inside_out import (
     FrontierStore,
     expand_frontier_layer,
@@ -47,16 +48,7 @@ def test_induced_seed_sampling_is_reproducible_and_k5_free():
     ]
     assert first
     assert all(record.graph.n == 5 for record in first)
-    assert all(
-        not any(
-            all(
-                record.graph.adjacency[u] & (1 << v)
-                for u, v in combinations(five, 2)
-            )
-            for five in combinations(range(5), 5)
-        )
-        for record in first
-    )
+    assert all(find_monochromatic_k5(record.graph) is None for record in first)
 
 
 def test_frontier_store_deduplicates_verified_canonical_keys(tmp_path):
