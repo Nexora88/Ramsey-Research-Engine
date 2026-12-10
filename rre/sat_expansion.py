@@ -14,7 +14,7 @@ from typing import Any
 from .canonical import canonicalize_graphs
 from .catalog_audit import encode_graph6
 from .graph import Graph
-from .graph6 import decode_graph6
+from .graph6 import decode_graph6_extended
 from .verify import find_monochromatic_k5
 
 
@@ -145,7 +145,7 @@ def enumerate_extension_models(
             raise ValueError("checkpoint contains malformed blocking clauses")
         raw_models = int(saved.get("raw_models", 0))
         for encoded in saved.get("models_graph6", []):
-            child = decode_graph6(encoded.encode("ascii"))
+            child = decode_graph6_extended(encoded.encode("ascii"))
             if child.n != core.n + 1 or find_monochromatic_k5(child) is not None:
                 raise ValueError("checkpoint contains an invalid extension graph")
             if canonicalize:
@@ -153,9 +153,15 @@ def enumerate_extension_models(
                     [child], executable=labelg, colour_policy="swap"
                 )[0]
                 key = canonical.canonical_sha256
+                canonical_child = decode_graph6_extended(
+                    canonical.canonical_graph6.encode("ascii")
+                )
+                if find_monochromatic_k5(canonical_child) is not None:
+                    raise RuntimeError("canonical representative failed independent K5 validation")
             else:
                 key = child.digest()
-            unique.setdefault(key, child)
+                canonical_child = child
+            unique.setdefault(key, canonical_child)
 
     def save_checkpoint() -> None:
         if checkpoint is None:
