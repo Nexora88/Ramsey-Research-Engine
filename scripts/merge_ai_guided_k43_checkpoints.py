@@ -277,6 +277,12 @@ def merge_cube_artifacts(
         **metadata,
         "cubes": {key: merged[key] for key in sorted(merged)},
     }
+    observed_cubes = len(merged)
+    completed_cubes = sum(
+        1 for record in merged.values()
+        if record.get("terminal") is True
+        and record.get("status") in {"sat", "unsat", "unknown"}
+    )
     result = {
         "schema": "rre.ai-guided-exact-k43/v1",
         "status": status,
@@ -284,9 +290,22 @@ def merge_cube_artifacts(
         "formula_sha256": manifest["formula_sha256"],
         "cube_depth": manifest["cube_depth"],
         "cube_count": cube_count,
-        "completed_cubes": len(merged),
+        # Distinguish uploaded checkpoint records from solver-terminal cubes.
+        # A cancelled worker can upload a checkpoint whose last status is
+        # still "running"; that is observed evidence, not a completed cube.
+        "observed_cubes": observed_cubes,
+        "completed_cubes": completed_cubes,
+        "incomplete_cubes": cube_count - completed_cubes,
         "selected_cube_indices": list(range(cube_count)),
         "per_cube_status": {
+            f"cube-{index:04d}": (
+                merged[f"cube-{index:04d}"].get("status", "unknown")
+                if merged.get(f"cube-{index:04d}", {}).get("terminal") is True
+                else ("incomplete" if f"cube-{index:04d}" in merged else "missing")
+            )
+            for index in range(cube_count)
+        },
+        "per_cube_checkpoint_status": {
             f"cube-{index:04d}": merged.get(f"cube-{index:04d}", {}).get("status", "missing")
             for index in range(cube_count)
         },
