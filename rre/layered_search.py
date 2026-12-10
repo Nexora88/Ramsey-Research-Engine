@@ -7,9 +7,11 @@ from pathlib import Path
 from typing import Any
 
 from .canonical import canonicalize_edge_set, canonicalize_graphs
+from .catalog_audit import encode_graph6
 from .core_generators import generate_circulant_cores
 from .experiment_ledger import ExperimentLedger, experiment_id
 from .graph import Graph
+from .graph6 import decode_graph6
 from .sat_expansion import build_extension_cnf, enumerate_extension_models, verify_drat_proof
 
 
@@ -55,9 +57,25 @@ def run_one_layer(
         source_graph_sha256=core.digest(),
     )
     ledger = ExperimentLedger(ledger_path)
-    if ledger.is_complete(identity):
-        return {"status": "SKIPPED_EXACT_COMPLETED", "experiment_id": identity, "models": []}
+    completed = ledger.completed_record(identity)
+    if completed is not None:
+        restored = [
+            decode_graph6(value.encode("ascii"))
+            for value in completed.get("models_graph6", [])
+        ]
+        return {
+            "status": "SKIPPED_EXACT_COMPLETED",
+            "experiment_id": identity,
+            "models": restored,
+            "unique_models": len(restored),
+        }
 
+    solver_key = __import__("hashlib").sha256(solver_name.encode("utf-8")).hexdigest()[:12]
+    checkpoint = (
+        Path(ledger_path).parent
+        / "checkpoints"
+        / f"{canonical.record.canonical_sha256}_{formula.sha256}_{solver_key}.json"
+    )
     result = enumerate_extension_models(
         canonical_core,
         solver_name=solver_name,
@@ -66,6 +84,7 @@ def run_one_layer(
         canonicalize=True,
         labelg=labelg,
         produce_proof=True,
+        checkpoint_path=checkpoint,
     )
     proof_audit: dict[str, Any] | None = None
     status = result["status"]
