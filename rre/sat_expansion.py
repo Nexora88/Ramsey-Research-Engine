@@ -43,7 +43,7 @@ class ExtensionCNF:
         )
         lines.append(f"p cnf {self.variable_count} {len(clauses)}")
         lines.extend(" ".join(map(str, clause)) + " 0" for clause in clauses)
-        return ("\\n".join(lines) + "\\n").encode("ascii")
+        return ("\n".join(lines) + "\n").encode("ascii")
 
     @property
     def sha256(self) -> str:
@@ -135,7 +135,7 @@ def enumerate_extension_models(
             if result is False:
                 proof_lines = solver.get_proof() if produce_proof else None
                 proof_bytes = (
-                    ("\\n".join(proof_lines) + "\\n").encode("ascii")
+                    ("\n".join(proof_lines) + "\n").encode("ascii")
                     if proof_lines is not None else None
                 )
                 final_dimacs = formula.dimacs(tuple(blocking))
