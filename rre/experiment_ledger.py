@@ -95,6 +95,14 @@ class ExperimentLedger:
             for row in self.records()
         )
 
+    def completed_record(self, identity: str) -> dict[str, Any] | None:
+        """Return the latest proof-backed terminal record for an exact identity."""
+        matches = [
+            row for row in self.records()
+            if row["experiment_id"] == identity and row["status"] in TERMINAL_STATUSES
+        ]
+        return matches[-1] if matches else None
+
     def append(self, record: dict[str, Any]) -> None:
         if not isinstance(record.get("experiment_id"), str) or not isinstance(
             record.get("status"), str
