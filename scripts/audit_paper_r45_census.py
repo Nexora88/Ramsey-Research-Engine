@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -26,13 +27,19 @@ def main() -> int:
     parser.add_argument("--order", type=int, choices=(21, 22, 23, 24), required=True)
     parser.add_argument("--input", type=Path, required=True, help="graph6 file for the selected order")
     parser.add_argument("--labelg", default="labelg")
+    parser.add_argument("--source-url", default="", help="URL or publication data citation for the input catalogue")
     parser.add_argument("--batch-size", type=int, default=256)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    input_bytes = args.input.read_bytes()
     result = audit_r45_census(
         read_graph6(args.input), order=args.order,
         labelg=args.labelg, batch_size=args.batch_size,
     )
+    result["input_file"] = str(args.input)
+    result["input_file_sha256"] = hashlib.sha256(input_bytes).hexdigest()
+    result["source_url"] = args.source_url
+    result["canonicalizer_executable"] = args.labelg
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2, sort_keys=True))
