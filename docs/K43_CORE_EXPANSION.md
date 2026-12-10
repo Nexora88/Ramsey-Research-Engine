@@ -36,7 +36,7 @@ Example:
 
 When red_degree_bounds=(L, U) is supplied, the engine applies only these
 necessary conditions for a final red degree in [L, U]. After adding one
-vertex, let r=43-(m+1) be the number of still-unadded vertices. Every current
+vertex, let r=target_order-(m+1) be the number of still-unadded vertices. Every current
 vertex with red degree d must satisfy d <= U and d+r >= L. These tests do not
 assert that a completion exists; they only discard partial states that
 cannot reach the requested interval.
