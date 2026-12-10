@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import random
 import sqlite3
 from collections.abc import Sequence
@@ -398,10 +399,10 @@ class FrontierStore:
                 (
                     graph.digest(),
                     graph.n,
-                    __import__("json").dumps(record["red_edges"], sort_keys=True),
+                    json.dumps(record["red_edges"], sort_keys=True),
                     source_graph_sha256,
                     None if mask is None else str(mask),
-                    __import__("json").dumps(verification, sort_keys=True),
+                    json.dumps(verification, sort_keys=True),
                 ),
             )
         return record
