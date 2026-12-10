@@ -4,6 +4,7 @@ from rre.experiment_ledger import ExperimentLedger, experiment_id
 def identity(budget):
     return experiment_id(
         source_graph_sha256="a" * 64,
+        canonical_graph_sha256="c" * 64,
         formula_sha256="b" * 64,
         movable_edges=[[0, 4], [1, 4]],
         solver="glucose4",
