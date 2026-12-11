@@ -72,7 +72,7 @@ def run_one_layer(
             "unique_models": len(restored),
         }
 
-    solver_key = hashlib.sha256(f"{solver_name}:{_solver_version()}".encode("utf-8")).hexdigest()[:12]
+    solver_key = hashlib.sha256(f"{solver_name}:{_solver_version()}".encode()).hexdigest()[:12]
     checkpoint = (
         Path(ledger_path).parent
         / "checkpoints"
