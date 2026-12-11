@@ -107,7 +107,7 @@ class ExperimentLedger:
         if not isinstance(record.get("experiment_id"), str) or not isinstance(
             record.get("status"), str
         ):
-            raise ValueError("record requires string experiment_id and status")
+            raise TypeError("record requires string experiment_id and status")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8", newline="\n") as stream:
             stream.write(json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n")
