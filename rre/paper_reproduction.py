@@ -19,7 +19,6 @@ PAPER_CENSUS_COUNTS: dict[int, dict[int, int]] = {
 PAPER_DOI = "10.1002/jgt.70029"
 
 
-
 def r55_degree_bounds(order: int, r45_number: int = 25) -> tuple[int, int]:
     """Necessary red-degree interval implied by R(4,5)=R(5,4)=25."""
     if type(order) is not int or order < 5:
