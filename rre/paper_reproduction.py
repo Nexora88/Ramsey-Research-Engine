@@ -1,8 +1,8 @@
 """Independent checks for published R(4,5,n) high-edge census data."""
 from __future__ import annotations
 
-from collections.abc import Iterable
 from collections import Counter
+from collections.abc import Iterable
 from typing import Any
 
 from .canonical import canonicalize_graphs
