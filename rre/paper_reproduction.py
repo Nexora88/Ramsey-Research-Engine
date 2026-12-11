@@ -1,4 +1,7 @@
-"""Independent checks for published R(4,5,n) high-edge census data."""
+"""Independent checks for published R(4,5,n) high-edge census data.
+
+Census counts are transcribed from Angeltveit--McKay (2026), Sections 3.1--3.4.
+"""
 
 from __future__ import annotations
 
@@ -9,8 +12,6 @@ from typing import Any
 from .canonical import canonicalize_graphs
 from .graph import Graph
 
-
-# Transcribed from Angeltveit--McKay (2026), Sections 3.1--3.4.
 PAPER_CENSUS_COUNTS: dict[int, dict[int, int]] = {
     21: {107: 31},
     22: {114: 133, 113: 30_976},
