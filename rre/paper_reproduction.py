@@ -1,4 +1,5 @@
 """Independent checks for published R(4,5,n) high-edge census data."""
+
 from __future__ import annotations
 
 from collections import Counter
