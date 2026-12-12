@@ -46,11 +46,19 @@ jobs:
         run: python -m compileall -q rre tests && python -m pytest
       - name: Lint
         run: ruff check .
-      - name: Run resumable McKay extension campaign
+      - name: Run baseline fixed-core extension campaign
         run: >-
           python -m rre.cli extend-mckay
           --limit "${{ inputs.limit || '10' }}"
-          --output-dir runs/mckay-42-to-43
+          --output-dir runs/mckay-42-to-43/baseline
+          --no-neighborhood-bounds
+          --drat-trim-checker third_party/drat-trim/drat-trim
+          --proof-timeout-seconds 600 --json
+      - name: Run R(4,5,n)-strengthened extension campaign
+        run: >-
+          python -m rre.cli extend-mckay
+          --limit "${{ inputs.limit || '10' }}"
+          --output-dir runs/mckay-42-to-43/r45-intervals
           --drat-trim-checker third_party/drat-trim/drat-trim
           --proof-timeout-seconds 600 --json
       - name: Upload reproducible campaign artifacts
