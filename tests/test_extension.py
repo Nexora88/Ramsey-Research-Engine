@@ -91,25 +91,25 @@ def test_k43_strengthened_formula_preserves_every_sampled_extension_truth_value(
 
     with Glucose4(bootstrap_with=list(strengthened.clauses)) as solver:
         for _ in range(64):
-          bits = tuple(bool(rng.getrandbits(1)) for _ in range(core.n))
-          graph_valid = verify_graph(_extension_graph(core, bits))["valid"]
-          base_assignment = {i + 1: bits[i] for i in range(core.n)}
-          # The baseline contains only edge variables and exactly encodes K5 avoidance.
-          baseline_sat = all(
-              any(base_assignment[abs(lit)] == (lit > 0) for lit in clause)
-              for clause in baseline.clauses
-          )
-          assert baseline_sat is graph_valid
+            bits = tuple(bool(rng.getrandbits(1)) for _ in range(core.n))
+            graph_valid = verify_graph(_extension_graph(core, bits))["valid"]
+            base_assignment = {i + 1: bits[i] for i in range(core.n)}
+            # The baseline contains only edge variables and exactly encodes K5 avoidance.
+            baseline_sat = all(
+                any(base_assignment[abs(lit)] == (lit > 0) for lit in clause)
+                for clause in baseline.clauses
+            )
+            assert baseline_sat is graph_valid
 
-          # Existentially quantify the sequential-counter auxiliaries by asking
-          # Glucose4 whether the strengthened CNF has an extension of this fixed
-          # edge assignment. This checks that the added constraints do not remove
-          # any genuine K43 extension on these sampled assignments.
-          assumptions = [
-              index + 1 if bit else -(index + 1)
-              for index, bit in enumerate(bits)
-          ]
-          assert solver.solve(assumptions=assumptions) is graph_valid
+            # Existentially quantify the sequential-counter auxiliaries by asking
+            # Glucose4 whether the strengthened CNF has an extension of this fixed
+            # edge assignment. This checks that the added constraints do not remove
+            # any genuine K43 extension on these sampled assignments.
+            assumptions = [
+                index + 1 if bit else -(index + 1)
+                for index, bit in enumerate(bits)
+            ]
+            assert solver.solve(assumptions=assumptions) is graph_valid
 
 
 def test_dimacs_header_counts_auxiliary_variables_and_constraints():
