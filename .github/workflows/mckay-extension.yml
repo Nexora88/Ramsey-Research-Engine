@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: "Number of McKay representatives (pilot 10; full catalog 328)"
+        description: "Number of McKay representatives (overnight full-catalog run: 328)"
         required: true
-        default: "10"
+        default: "328"
         type: choice
         options:
           - "10"
@@ -65,7 +65,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mckay-42-to-43-${{ inputs.limit || '10' }}-${{ github.run_id }}
+          name: mckay-42-to-43-${{ inputs.limit || '328' }}-${{ github.run_id }}
           path: runs/mckay-42-to-43/
           if-no-files-found: warn
           retention-days: 30
