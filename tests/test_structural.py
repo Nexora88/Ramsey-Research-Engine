@@ -109,3 +109,20 @@ def test_local_neighborhood_edge_claims_are_not_applied_to_invalid_graphs():
     assert result["neighborhood_edge_constraints_applicable"] is False
     assert result["neighborhood_edge_violations"] is None
     assert len(result["neighborhood_edge_analysis"]) == 43
+
+def test_verified_premise_activates_lower_and_upper_local_checks(monkeypatch):
+    # Synthetic plumbing test: the verifier is stubbed so this deliberately
+    # non-Ramsey graph exercises the conditional interval-reporting branch.
+    import rre.structural as structural
+
+    edges = [(0, vertex) for vertex in range(1, 19)]
+    graph = Graph.from_edges(43, edges)
+    monkeypatch.setattr(structural, "verify_graph", lambda _graph: {"valid": True})
+    result = structural.analyze_graph_degrees(graph)
+    assert result["neighborhood_edge_constraints_applicable"] is True
+    violations = result["neighborhood_edge_violations"]
+    assert isinstance(violations, list)
+    assert {
+        (item["vertex"], item["colour"], item["bound"])
+        for item in violations
+    } >= {(0, "red", "lower"), (0, "blue", "upper")}
