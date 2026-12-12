@@ -98,11 +98,18 @@ def test_k43_strengthened_formula_preserves_every_sampled_extension_truth_value(
         )
         assert baseline_sat is graph_valid
 
-        # Extend the edge assignment with all possible auxiliary defaults.
-        # The CNF's auxiliary variables are existential; test both polarity
-        # defaults here only as a parser/model-shape smoke test, not as a proof
-        # of existential equivalence.
-        assert strengthened.variable_count >= core.n
+        # Existentially quantify the sequential-counter auxiliaries by asking
+        # Glucose4 whether the strengthened CNF has an extension of this fixed
+        # edge assignment. This checks that the added constraints do not remove
+        # any genuine K43 extension on these sampled assignments.
+        from pysat.solvers import Glucose4
+
+        assumptions = [
+            index + 1 if bit else -(index + 1)
+            for index, bit in enumerate(bits)
+        ]
+        with Glucose4(bootstrap_with=list(strengthened.clauses)) as solver:
+            assert solver.solve(assumptions=assumptions) is graph_valid
 
 
 def test_dimacs_header_counts_auxiliary_variables_and_constraints():
