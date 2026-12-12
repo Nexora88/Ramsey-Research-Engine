@@ -28,14 +28,31 @@ def recount(extra_flip=None):
 def test_example_61_independent_recount_matches_published_counts():
     red, blue = recount()
     assert len(red) == 4
-    assert len(blue) == 9
-    assert (0, 6, 11, 15, 32) in blue
-    assert (0, 11, 28, 32, 37) in blue
+    assert blue == [
+        (0, 6, 11, 15, 32),
+        (0, 6, 11, 17, 32),
+        (0, 8, 11, 17, 32),
+        (0, 11, 15, 26, 32),
+        (0, 11, 17, 26, 32),
+        (0, 11, 17, 28, 32),
+        (0, 11, 26, 32, 35),
+        (0, 11, 26, 32, 37),
+        (0, 11, 28, 32, 37),
+    ]
 
 def test_example_62_independent_recount_finds_eleven_blue_k5s():
     red, blue = recount((21, 22))
     assert red == [(0, 1, 2, 22, 23)]
-    assert len(blue) == 11
-    assert (13, 16, 17, 21, 22) in blue
-    assert (16, 17, 21, 22, 25) in blue
-    assert all((21, 22) not in tuple(combinations(v, 2)) for v in blue[:9])
+    assert blue == [
+        (0, 6, 11, 15, 32),
+        (0, 6, 11, 17, 32),
+        (0, 8, 11, 17, 32),
+        (0, 11, 15, 26, 32),
+        (0, 11, 17, 26, 32),
+        (0, 11, 17, 28, 32),
+        (0, 11, 26, 32, 35),
+        (0, 11, 26, 32, 37),
+        (0, 11, 28, 32, 37),
+        (13, 16, 17, 21, 22),
+        (16, 17, 21, 22, 25),
+    ]
