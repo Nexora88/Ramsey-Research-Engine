@@ -1,0 +1,111 @@
+name: Inside-out 22-24-26 seeds, multi-switch and excess identity audit
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rre-inside-out-discovery-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  induced-seeds:
+    name: Induced seeds K${{ matrix.order }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        order: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned canonicalizer and RRE research dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nauty
+          LABELG="$(command -v labelg || command -v nauty-labelg || find /usr/bin /usr/local/bin -type f -name '*labelg*' -perm -111 -print -quit)"
+          test -n "$LABELG"
+          sudo ln -sf "$LABELG" /usr/local/bin/labelg
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[research]"
+          labelg -help >/dev/null 2>&1 || test "$?" -eq 1
+      - name: Verify 328 source cores, extract, validate and canonicalize seeds
+        run: |
+          python scripts/run_inside_out_seed_campaign.py \
+            --catalog data/mckay_r55_42some.graph6 \
+            --order "${{ matrix.order }}" \
+            --samples-per-source 2 \
+            --random-seed 552026 \
+            --labelg labelg \
+            --output-dir "artifacts/inside-out/k${{ matrix.order }}"
+      - name: Upload raw seeds, canonical representatives and manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-inside-out-k${{ matrix.order }}-run-${{ github.run_id }}
+          path: artifacts/inside-out/k${{ matrix.order }}/
+          if-no-files-found: error
+          retention-days: 90
+
+  multi-switch:
+    name: Multi-cycle alternating edge switches
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install nauty and pinned research dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nauty
+          LABELG="$(command -v labelg || command -v nauty-labelg || find /usr/bin /usr/local/bin -type f -name '*labelg*' -perm -111 -print -quit)"
+          test -n "$LABELG"
+          sudo ln -sf "$LABELG" /usr/local/bin/labelg
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[research]"
+      - name: Run independent bounded multi-switch discovery family
+        run: |
+          python scripts/run_multi_switch_discovery.py \
+            --catalog data/mckay_r55_42some.graph6 \
+            --max-sources 10 \
+            --cycles-per-source 500 \
+            --pair-attempts-per-source 100 \
+            --seed 422026 \
+            --labelg labelg \
+            --output-dir artifacts/multi-switch
+      - name: Upload multi-switch report
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-multi-switch-run-${{ github.run_id }}
+          path: artifacts/multi-switch/
+          if-no-files-found: error
+          retention-days: 90
+
+  excess-identity:
+    name: Exact excess identity small-instance audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Exhaustively verify Equation (1) through order 6
+        run: |
+          python scripts/audit_angeltveit_mckay_excess_identity.py \
+            --max-order 6 \
+            --output artifacts/excess-identity-audit.json
+      - name: Upload exact audit and hash
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-excess-identity-audit-run-${{ github.run_id }}
+          path: artifacts/excess-identity-audit.json*
+          if-no-files-found: error
+          retention-days: 90
