@@ -125,7 +125,9 @@ def main() -> None:
         "canonicalizer": {
             "requested": args.labelg,
             "resolved_path": labelg_path,
+            "binary_sha256": sha256(Path(labelg_path).read_bytes()),
             "help_exit_code": labelg_version.returncode,
+            "help_output": (labelg_version.stdout + labelg_version.stderr)[:2000],
             "networkx_version": nx.__version__,
             "policy": "colour-swap quotient",
             "isomorphism_mapping_independently_verified": True,
