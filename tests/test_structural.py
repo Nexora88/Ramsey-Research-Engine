@@ -3,7 +3,9 @@ import pytest
 from rre.graph import Graph
 from rre.structural import (
     R45_MAX_NEIGHBORHOOD_EDGES,
+    R45_MIN_NEIGHBORHOOD_EDGES,
     analyze_graph_degrees,
+    neighborhood_edge_interval,
     order_constraints,
 )
 
@@ -57,16 +59,48 @@ def test_degree_analysis_reports_violation_without_claiming_ramsey_result():
     assert "does not imply" in result["scope"]
 
 
-def test_published_neighborhood_edge_maxima_include_all_k43_orders():
-    assert R45_MAX_NEIGHBORHOOD_EDGES == {
-        18: 85,
-        19: 92,
-        20: 100,
-        21: 107,
-        22: 114,
-        23: 122,
-        24: 132,
+def test_published_neighborhood_edge_intervals_cover_k43_orders():
+    assert R45_MIN_NEIGHBORHOOD_EDGES == {
+        18: 50, 19: 57, 20: 68, 21: 77, 22: 88, 23: 101, 24: 116,
     }
+    assert R45_MAX_NEIGHBORHOOD_EDGES == {
+        18: 85, 19: 92, 20: 100, 21: 107, 22: 114, 23: 122, 24: 132,
+    }
+    assert all(
+        neighborhood_edge_interval(order) == (
+            R45_MIN_NEIGHBORHOOD_EDGES[order],
+            R45_MAX_NEIGHBORHOOD_EDGES[order],
+        )
+        for order in range(18, 25)
+    )
+
+
+@pytest.mark.parametrize(
+    ("order", "edges", "expected"),
+    [
+        (18, 49, "below"),
+        (18, 50, "inside"),
+        (18, 85, "inside"),
+        (18, 86, "above"),
+        (24, 115, "below"),
+        (24, 116, "inside"),
+        (24, 132, "inside"),
+        (24, 133, "above"),
+    ],
+)
+def test_neighborhood_edge_interval_classifies_both_bounds(order, edges, expected):
+    interval = neighborhood_edge_interval(order)
+    assert interval is not None
+    minimum, maximum = interval
+    actual = "below" if edges < minimum else "above" if edges > maximum else "inside"
+    assert actual == expected
+
+
+def test_neighborhood_edge_interval_is_undefined_outside_published_table():
+    assert neighborhood_edge_interval(17) is None
+    assert neighborhood_edge_interval(25) is None
+    with pytest.raises(ValueError):
+        neighborhood_edge_interval(-1)
 
 
 def test_local_neighborhood_edge_claims_are_not_applied_to_invalid_graphs():
