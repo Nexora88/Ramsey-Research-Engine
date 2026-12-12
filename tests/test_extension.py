@@ -4,7 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from rre.extension import build_extension_cnf, write_extension_dimacs
+from rre.extension import (
+    _append_guarded_cardinality,
+    build_extension_cnf,
+    write_extension_dimacs,
+)
 from rre.graph import Graph
 from rre.graph6 import decode_graph6_catalog
 from rre.verify import verify_graph
@@ -60,6 +64,27 @@ def test_dimacs_is_deterministic_and_declares_core_hash():
     assert f"c core_sha256 {core.digest()}" in text
     assert text.endswith("1 2 3 4 0\n")
 
+
+
+def test_guarded_sequential_counter_matches_cardinality_truth_table():
+    pytest.importorskip("pysat.card")
+    from pysat.solvers import Glucose4
+
+    clauses = []
+    top_id = _append_guarded_cardinality(
+        clauses, [1, 2, 3, 4], lower=2, upper=3, guard=-5, top_id=5
+    )
+    assert top_id >= 5
+    with Glucose4(bootstrap_with=clauses) as solver:
+        for bits in product((False, True), repeat=4):
+            for activate in (False, True):
+                assumptions = [
+                    index + 1 if bit else -(index + 1)
+                    for index, bit in enumerate(bits)
+                ]
+                assumptions.append(5 if activate else -5)
+                expected = not activate or 2 <= sum(bits) <= 3
+                assert solver.solve(assumptions=assumptions) is expected
 
 def test_k43_fixed_core_formula_adds_redundant_local_interval_constraints():
     pytest.importorskip("pysat.card")
