@@ -96,7 +96,7 @@ def main() -> None:
         rng = random.Random(args.seed + source_index * 1_000_003)
         if len(cycles) > args.cycles_per_source:
             cycles = sorted(rng.sample(cycles, args.cycles_per_source))
-        single_candidates = [((cycle,),) for cycle in cycles]
+        single_candidates = [(cycle,) for cycle in cycles]
         pair_candidates: list[tuple[tuple[tuple[int, int], ...], ...]] = []
         if len(cycles) > 1:
             for _ in range(args.pair_attempts_per_source):
