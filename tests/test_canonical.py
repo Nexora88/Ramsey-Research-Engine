@@ -100,7 +100,6 @@ def test_extended_graph6_round_trips_marked_graph_sizes():
     assert decoded.digest() == graph.digest()
 
 
-
 def test_truncated_labelg_output_reports_exact_record_bytes(tmp_path):
     script = tmp_path / "truncated_labelg.py"
     script.write_text(
