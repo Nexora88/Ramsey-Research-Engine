@@ -11,27 +11,36 @@ from .external_proof import verify_with_drat_trim
 from .graph import Graph
 from .graph6 import decode_graph6_catalog
 from .proof import verify_drup
+from .structural import neighborhood_edge_interval
 from .verify import verify_graph
 
 CATALOG_PATH = Path("data/mckay_r55_42some.graph6")
 PROVENANCE_PATH = Path("data/mckay_r55_42some.yml")
 EXPECTED_CATALOG_RECORDS = 328
 CORE_ORDER = 42
+K43_MIN_DEGREE = 18
+K43_MAX_DEGREE = 24
+
 
 @dataclass(frozen=True, slots=True)
 class ExtensionCNF:
-    """CNF whose only variables are the new vertex's edges to a fixed core."""
+    """CNF for a fixed core; edge variables come first, followed by auxiliaries."""
     core_sha256: str
     variables: tuple[tuple[int, int], ...]
     clauses: tuple[tuple[int, ...], ...]
     red_k4_count: int
     blue_k4_count: int
+    auxiliary_variable_count: int = 0
+    neighborhood_interval_constraints: int = 0
+
     @property
     def variable_count(self) -> int:
-        return len(self.variables)
+        return len(self.variables) + self.auxiliary_variable_count
+
     @property
     def clause_count(self) -> int:
         return len(self.clauses)
+
 
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -40,12 +49,14 @@ def _sha256(path: Path) -> str:
             digest.update(chunk)
     return digest.hexdigest()
 
+
 def _provenance_value(document: str, key: str) -> str | None:
     prefix = key + ":"
     for line in document.splitlines():
         if line.startswith(prefix):
             return line[len(prefix):].strip()
     return None
+
 
 def load_mckay_cores(catalog_path: str | Path = CATALOG_PATH,
                      provenance_path: str | Path = PROVENANCE_PATH) -> tuple[Graph, ...]:
@@ -70,10 +81,133 @@ def load_mckay_cores(catalog_path: str | Path = CATALOG_PATH,
             raise ValueError(f"catalog record {index} is not a valid K5-avoiding colouring")
     return tuple(records)
 
-def build_extension_cnf(core: Graph) -> ExtensionCNF:
-    """Encode extension of a fixed valid core using only one variable per new edge."""
+
+def _append_guarded_cardinality(
+    clauses: list[tuple[int, ...]],
+    literals: list[int],
+    lower: int,
+    upper: int,
+    guard: int,
+    top_id: int,
+) -> int:
+    """Append guard => lower <= sum(literals) <= upper using sequential counters."""
+    from pysat.card import CardEnc, EncType
+
+    size = len(literals)
+    if lower > size or upper < 0 or lower > upper:
+        clauses.append((guard,))
+        return top_id
+    lower = max(0, lower)
+    upper = min(size, upper)
+    if lower > 0:
+        encoded = CardEnc.atleast(
+            lits=literals, bound=lower, top_id=top_id, encoding=EncType.seqcounter
+        )
+        clauses.extend((guard, *clause) for clause in encoded.clauses)
+        top_id = max(top_id, encoded.nv)
+    if upper < size:
+        encoded = CardEnc.atmost(
+            lits=literals, bound=upper, top_id=top_id, encoding=EncType.seqcounter
+        )
+        clauses.extend((guard, *clause) for clause in encoded.clauses)
+        top_id = max(top_id, encoded.nv)
+    return top_id
+
+
+def _append_k43_neighborhood_constraints(
+    core: Graph,
+    clauses: list[tuple[int, ...]],
+    first_auxiliary_id: int,
+) -> tuple[int, int]:
+    """Add degree and R(4,5,n) interval constraints for all 42 old vertices.
+
+    Variable i is true exactly when the new vertex's edge to core vertex i-1
+    is red. Each conditional neighbourhood interval is a linear cardinality
+    constraint because the old core and each old neighbourhood are fixed.
+    """
+    top_id = first_auxiliary_id
+    interval_count = 0
+    for vertex in range(core.n):
+        red_neighbors = [
+            other for other in range(core.n)
+            if other != vertex and core.adjacency[vertex] & (1 << other)
+        ]
+        blue_neighbors = [
+            other for other in range(core.n)
+            if other != vertex and not core.adjacency[vertex] & (1 << other)
+        ]
+        red_degree = len(red_neighbors)
+        blue_degree = len(blue_neighbors)
+        new_edge = vertex + 1
+
+        # The completed K43 must have both colour-degrees in [18, 24].
+        red_extension_allowed = (
+            K43_MIN_DEGREE <= red_degree + 1 <= K43_MAX_DEGREE
+            and K43_MIN_DEGREE <= blue_degree <= K43_MAX_DEGREE
+        )
+        blue_extension_allowed = (
+            K43_MIN_DEGREE <= red_degree <= K43_MAX_DEGREE
+            and K43_MIN_DEGREE <= blue_degree + 1 <= K43_MAX_DEGREE
+        )
+        if not red_extension_allowed:
+            clauses.append((-new_edge,))
+        if not blue_extension_allowed:
+            clauses.append((new_edge,))
+
+        # If v-new is red, N_R(v) gains the new vertex. Its red edge count
+        # increases by the number of red new-vertex edges into old N_R(v).
+        red_order = red_degree + 1
+        red_interval = neighborhood_edge_interval(red_order)
+        if red_extension_allowed and red_interval is not None:
+            fixed_red_edges = sum(
+                bool(core.adjacency[u] & (1 << w))
+                for u, w in itertools.combinations(red_neighbors, 2)
+            )
+            minimum, maximum = red_interval
+            top_id = _append_guarded_cardinality(
+                clauses,
+                [u + 1 for u in red_neighbors],
+                minimum - fixed_red_edges,
+                maximum - fixed_red_edges,
+                -new_edge,
+                top_id,
+            )
+            interval_count += 1
+
+        # If v-new is blue, N_B(v) gains the new vertex. Count blue edges
+        # into the old blue neighbourhood using negated extension literals.
+        blue_order = blue_degree + 1
+        blue_interval = neighborhood_edge_interval(blue_order)
+        if blue_extension_allowed and blue_interval is not None:
+            fixed_blue_edges = sum(
+                not bool(core.adjacency[u] & (1 << w))
+                for u, w in itertools.combinations(blue_neighbors, 2)
+            )
+            minimum, maximum = blue_interval
+            top_id = _append_guarded_cardinality(
+                clauses,
+                [-(u + 1) for u in blue_neighbors],
+                minimum - fixed_blue_edges,
+                maximum - fixed_blue_edges,
+                new_edge,
+                top_id,
+            )
+            interval_count += 1
+    return top_id, interval_count
+
+
+def build_extension_cnf(
+    core: Graph, *, neighborhood_bounds: bool = True
+) -> ExtensionCNF:
+    """Encode a fixed-core extension with optional R(4,5,n) local pruning.
+
+    The local degree and edge-interval constraints are necessary for any valid
+    K43 extension. They are encoded conditionally on each new edge colour.
+    """
     if core.n < 4:
         raise ValueError("core must contain at least four vertices")
+    if type(neighborhood_bounds) is not bool:
+        raise TypeError("neighborhood_bounds must be a bool")
     if not verify_graph(core)["valid"]:
         raise ValueError("core is not a valid K5-avoiding two-colouring")
     new_vertex = core.n
@@ -90,8 +224,19 @@ def build_extension_cnf(core: Graph) -> ExtensionCNF:
         elif red_edges == 0:
             clauses.append(literals)
             blue_k4_count += 1
-    return ExtensionCNF(core.digest(), variables, tuple(clauses),
-                        red_k4_count, blue_k4_count)
+
+    top_id = len(variables)
+    interval_count = 0
+    if neighborhood_bounds and core.n == CORE_ORDER:
+        top_id, interval_count = _append_k43_neighborhood_constraints(
+            core, clauses, top_id
+        )
+    return ExtensionCNF(
+        core.digest(), variables, tuple(clauses), red_k4_count, blue_k4_count,
+        auxiliary_variable_count=top_id - len(variables),
+        neighborhood_interval_constraints=interval_count,
+    )
+
 
 def write_extension_dimacs(formula: ExtensionCNF, stream: TextIO) -> None:
     """Write deterministic DIMACS with explicit core and variable provenance."""
@@ -99,6 +244,9 @@ def write_extension_dimacs(formula: ExtensionCNF, stream: TextIO) -> None:
     stream.write(f"c core_sha256 {formula.core_sha256}\n")
     stream.write(f"c red_core_K4 {formula.red_k4_count}\n")
     stream.write(f"c blue_core_K4 {formula.blue_k4_count}\n")
+    stream.write(f"c auxiliary_variables {formula.auxiliary_variable_count}\n")
+    stream.write(f"c neighborhood_interval_constraints {formula.neighborhood_interval_constraints}\n")
+    stream.write("c cardinality_encoding sequential_counter\n")
     stream.writelines(
         f"c var {index} extension_edge {u} {v}\n"
         for index, (u, v) in enumerate(formula.variables, start=1)
@@ -114,6 +262,7 @@ def run_extension_campaign(
     resume: bool = True,
     drat_trim_checker: str | Path | None = None,
     proof_timeout_seconds: float = 600.0,
+    neighborhood_bounds: bool = True,
 ) -> dict[str, object]:
     """Run resumable Glucose4 fixed-core extension jobs with proof/model checks."""
     import json
@@ -133,12 +282,20 @@ def run_extension_campaign(
 
     root = Path(output_dir)
     root.mkdir(parents=True, exist_ok=True)
-    checkpoint_path = root / "checkpoint.json"
-    checkpoint: dict[str, object] = {"schema": "rre.mckay-extension-checkpoint/v1", "cores": {}}
+    checkpoint_path = root / (
+        "checkpoint-r45-intervals.json" if neighborhood_bounds else "checkpoint-baseline.json"
+    )
+    checkpoint: dict[str, object] = {
+        "schema": "rre.mckay-extension-checkpoint/v1",
+        "cores": {},
+        "neighborhood_bounds": neighborhood_bounds,
+    }
     if resume and checkpoint_path.exists():
         checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
         if checkpoint.get("schema") != "rre.mckay-extension-checkpoint/v1":
             raise ValueError("unsupported checkpoint schema")
+        if checkpoint.get("neighborhood_bounds", False) != neighborhood_bounds:
+            raise ValueError("checkpoint neighbourhood-bound mode does not match requested mode")
     core_records = load_mckay_cores()
     completed = checkpoint["cores"]
     assert isinstance(completed, dict)
@@ -150,7 +307,7 @@ def run_extension_campaign(
             continue
         work = root / key
         work.mkdir(parents=True, exist_ok=True)
-        formula = build_extension_cnf(core)
+        formula = build_extension_cnf(core, neighborhood_bounds=neighborhood_bounds)
         cnf_path = work / "extension.cnf"
         proof_path = work / "extension.drup"
         model_path = work / "extension.model.json"
@@ -211,7 +368,11 @@ def run_extension_campaign(
         record = {
             "core_index": index, "core_sha256": core.digest(), "status": status,
             "terminal": status == "sat" or (status == "unsat" and proof_verified),
-            "variables": formula.variable_count, "clauses": formula.clause_count,
+            "variables": formula.variable_count, "edge_variables": len(formula.variables),
+            "auxiliary_variables": formula.auxiliary_variable_count,
+            "clauses": formula.clause_count,
+            "neighborhood_interval_constraints": formula.neighborhood_interval_constraints,
+            "neighborhood_bounds": neighborhood_bounds,
             "red_k4": formula.red_k4_count, "blue_k4": formula.blue_k4_count,
             "elapsed_seconds": elapsed, "peak_rss_bytes_sampled": peak_rss,
             "proof_verified": proof_verified if status == "unsat" else None,
@@ -234,5 +395,6 @@ def run_extension_campaign(
                                for item in records),
         "inconclusive": sum(not item.get("terminal") for item in records),
         "checkpoint": str(checkpoint_path), "records": records,
+        "neighborhood_bounds": neighborhood_bounds,
         "scope_note": "Catalog-only results; not a complete classification of all 42-vertex cores.",
     }

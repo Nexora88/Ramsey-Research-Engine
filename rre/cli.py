@@ -127,6 +127,8 @@ def main() -> None:
     extension.add_argument("--no-resume", action="store_true")
     extension.add_argument("--drat-trim-checker", default=None)
     extension.add_argument("--proof-timeout-seconds", type=float, default=600.0)
+    extension.add_argument("--no-neighborhood-bounds", action="store_true",
+                           help="disable R(4,5,n) degree/edge-interval constraints for A/B comparison")
     extension.add_argument("--json", action="store_true")
     verify_drup_cmd = sub.add_parser("verify-drup")
     verify_drup_cmd.add_argument("--cnf", required=True)
@@ -168,6 +170,7 @@ def main() -> None:
             args.output_dir, limit=args.limit, resume=not args.no_resume,
             drat_trim_checker=args.drat_trim_checker,
             proof_timeout_seconds=args.proof_timeout_seconds,
+            neighborhood_bounds=not args.no_neighborhood_bounds,
         )
         _emit(result, args.json)
     elif args.command == "verify-drat-external":
