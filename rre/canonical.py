@@ -109,8 +109,21 @@ def canonicalize_graphs(
         )
 
     by_input: dict[int, list[tuple[str, str]]] = {}
-    for (index, orientation, original), line in zip(orientations, lines, strict=True):
-        canonical = decode_graph6_extended(line)
+    for record_index, ((index, orientation, original), line) in enumerate(
+        zip(orientations, lines, strict=True)
+    ):
+        try:
+            canonical = decode_graph6_extended(line)
+        except ValueError as exc:
+            # Preserve the exact canonicalizer record so malformed/truncated output
+            # can be diagnosed without guessing at graph6 framing or line handling.
+            raise ValueError(
+                "invalid labelg graph6 output: "
+                f"record_index={record_index}, input_index={index}, "
+                f"orientation={orientation}, expected_order={original.n}, "
+                f"output_length={len(line)}, output_repr={line!r}, "
+                f"output_hex={line.hex()}, decoder_error={exc}"
+            ) from exc
         if canonical.n != original.n:
             raise RuntimeError("labelg changed graph order")
         mapping = _networkx_mapping(original, canonical)

@@ -98,3 +98,18 @@ def test_extended_graph6_round_trips_marked_graph_sizes():
     assert encoded.startswith(b"~")
     decoded = decode_graph6_extended(encoded)
     assert decoded.digest() == graph.digest()
+
+def test_truncated_labelg_output_reports_exact_record_bytes(tmp_path):
+    script = tmp_path / "truncated_labelg.py"
+    script.write_text(
+        "#!" + sys.executable + chr(10)
+        + "import sys" + chr(10)
+        + "sys.stdin.buffer.read()" + chr(10)
+        + "sys.stdout.buffer.write(bytes([88]) + bytes([63]) * 44 + bytes([10]))"
+        + chr(10),
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    graph = Graph.from_edges(24, [])
+    with pytest.raises(ValueError, match="record_index=0.*expected_order=24.*output_length=45"):
+        canonicalize_graphs([graph], executable=str(script), colour_policy="fixed")
