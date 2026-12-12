@@ -4,7 +4,6 @@ import random
 
 from rre.graph import Graph
 from rre.inside_out import sample_induced_seeds
-
 from scripts.audit_angeltveit_mckay_excess_identity import enumerate_order
 from scripts.run_multi_switch_discovery import alternating_cycles, red_degrees, switch_cycles
 
