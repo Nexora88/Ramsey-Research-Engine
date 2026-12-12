@@ -38,3 +38,18 @@ candidate-specific fixed-edge repair neighbourhood, not unrestricted K43.
 - Accept SAT only after full-graph verification.
 - Accept UNSAT only after independent DRAT-trim verification.
 - Treat UNKNOWN, timeout and backend errors as inconclusive.
+
+## Budget and result semantics
+
+The targeted energy-12/13 pilot assigns each solver an independent budget of
+1,000,000 conflicts and a 900-second wall-clock limit. These are per-solver
+limits, not a shared pool. Every solver receives byte-identical DIMACS input;
+record the solver build/version, command line, exit status, conflicts, elapsed
+time, peak resident memory, and the exact input hash separately.
+
+A timeout or exhausted conflict budget is **UNKNOWN**, never UNSAT. A SAT
+result is accepted only after reconstructing and validating all 903 K43 edges.
+An UNSAT result is accepted only when DRAT-trim verifies a proof against the
+same compact DIMACS file whose SHA-256 is in the experiment manifest. The
+result is local to the recorded fixed-edge neighbourhood and must not be
+reported as a global nonexistence result for K43.
