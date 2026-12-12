@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import random
+
 from rre.graph import Graph
+from rre.inside_out import sample_induced_seeds
 
 from scripts.audit_angeltveit_mckay_excess_identity import enumerate_order
 from scripts.run_multi_switch_discovery import alternating_cycles, red_degrees, switch_cycles
@@ -37,3 +40,19 @@ def test_multi_cycle_switch_rejects_overlapping_cycles() -> None:
         assert "vertex-disjoint" in str(exc)
     else:
         raise AssertionError("overlapping switch cycles were accepted")
+
+
+
+def test_random_seed_record_reproduces_its_selected_vertices() -> None:
+    source = Graph.from_edges(7, [(0, 1), (2, 3), (4, 5)])
+    seeds = sample_induced_seeds(
+        [source],
+        seed_order=5,
+        samples_per_source=3,
+        random_seed=20261212,
+    )
+    random_records = [record for record in seeds if record.strategy == "random"]
+    assert random_records
+    for record in random_records:
+        expected = tuple(sorted(random.Random(record.seed).sample(range(7), 5)))
+        assert record.selected_vertices == expected
