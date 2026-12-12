@@ -8,7 +8,6 @@ from __future__ import annotations
 import hashlib
 import itertools
 import json
-from pathlib import Path
 from typing import Iterable
 
 ORDER = 43
@@ -57,7 +56,8 @@ def enumerate_k5s(
     extra_blue_edges: Iterable[tuple[int, int]] = (),
 ) -> dict[str, object]:
     """Enumerate all monochromatic 5-cliques using bitset adjacency."""
-    red, blue = build_colour_bitsets(extra_blue_edges)
+    extra_edges = tuple(extra_blue_edges)
+    red, blue = build_colour_bitsets(extra_edges)
     found: dict[str, list[list[int]]] = {"red": [], "blue": []}
     total = 0
     for vertices in itertools.combinations(range(ORDER), 5):
@@ -67,25 +67,17 @@ def enumerate_k5s(
         elif is_clique(blue, vertices):
             found["blue"].append(list(vertices))
 
-    payload = {
+    payload: dict[str, object] = {
         "method": "independent-adjacency-bitset-clique-enumeration",
         "vertices": ORDER,
         "five_subsets_examined": total,
-        "example_6_1": {
-            "red_count": len(found["red"]),
-            "blue_count": len(found["blue"]),
-            "red_k5s": found["red"],
-            "blue_k5s": found["blue"],
-        },
+        "red_count": len(found["red"]),
+        "blue_count": len(found["blue"]),
+        "red_k5s": found["red"],
+        "blue_k5s": found["blue"],
     }
-    if extra_blue_edges:
-        payload["example_6_2"] = {
-            "extra_blue_edges": [list(edge) for edge in extra_blue_edges],
-            "red_count": len(found["red"]),
-            "blue_count": len(found["blue"]),
-            "red_k5s": found["red"],
-            "blue_k5s": found["blue"],
-        }
+    if extra_edges:
+        payload["extra_blue_edges"] = [list(edge) for edge in extra_edges]
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     payload["result_sha256"] = hashlib.sha256(canonical).hexdigest()
     return payload
