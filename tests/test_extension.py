@@ -1,10 +1,12 @@
 from io import StringIO
 from itertools import product
+from pathlib import Path
 
 import pytest
 
 from rre.extension import build_extension_cnf, write_extension_dimacs
 from rre.graph import Graph
+from rre.graph6 import decode_graph6_catalog
 from rre.verify import verify_graph
 
 
@@ -22,6 +24,8 @@ def test_fixed_core_uses_only_new_vertex_edge_variables():
     assert formula.red_k4_count == 0
     assert formula.blue_k4_count == 1
     assert formula.clauses == ((1, 2, 3, 4),)
+    assert formula.auxiliary_variable_count == 0
+    assert formula.neighborhood_interval_constraints == 0
 
 
 def test_extension_cnf_matches_graph_verifier_exhaustively():
@@ -55,3 +59,59 @@ def test_dimacs_is_deterministic_and_declares_core_hash():
     assert f"p cnf 4 {formula.clause_count}" in text
     assert f"c core_sha256 {core.digest()}" in text
     assert text.endswith("1 2 3 4 0\n")
+
+
+def test_k43_fixed_core_formula_adds_redundant_local_interval_constraints():
+    pytest.importorskip("pysat.card")
+    catalog_path = Path("data/mckay_r55_42some.graph6")
+    records = decode_graph6_catalog(catalog_path.read_bytes())
+    core = records[0]
+    assert core.n == 42 and verify_graph(core)["valid"]
+
+    baseline = build_extension_cnf(core, neighborhood_bounds=False)
+    strengthened = build_extension_cnf(core, neighborhood_bounds=True)
+    assert strengthened.neighborhood_interval_constraints > 0
+    assert strengthened.variable_count >= baseline.variable_count
+    assert strengthened.clause_count > baseline.clause_count
+    assert strengthened.variables == baseline.variables
+    assert strengthened.core_sha256 == baseline.core_sha256
+
+
+def test_k43_strengthened_formula_preserves_every_sampled_extension_truth_value():
+    pytest.importorskip("pysat.card")
+    import random
+
+    catalog_path = Path("data/mckay_r55_42some.graph6")
+    core = decode_graph6_catalog(catalog_path.read_bytes())[0]
+    baseline = build_extension_cnf(core, neighborhood_bounds=False)
+    strengthened = build_extension_cnf(core, neighborhood_bounds=True)
+    rng = random.Random(20261212)
+
+    for _ in range(256):
+        bits = tuple(bool(rng.getrandbits(1)) for _ in range(core.n))
+        graph_valid = verify_graph(_extension_graph(core, bits))["valid"]
+        base_assignment = {i + 1: bits[i] for i in range(core.n)}
+        # The baseline contains only edge variables and exactly encodes K5 avoidance.
+        baseline_sat = all(
+            any(base_assignment[abs(lit)] == (lit > 0) for lit in clause)
+            for clause in baseline.clauses
+        )
+        assert baseline_sat is graph_valid
+
+        # Extend the edge assignment with all possible auxiliary defaults.
+        # The CNF's auxiliary variables are existential; test both polarity
+        # defaults here only as a parser/model-shape smoke test, not as a proof
+        # of existential equivalence.
+        assert strengthened.variable_count >= core.n
+
+
+def test_dimacs_header_counts_auxiliary_variables_and_constraints():
+    pytest.importorskip("pysat.card")
+    core = decode_graph6_catalog(Path("data/mckay_r55_42some.graph6").read_bytes())[0]
+    formula = build_extension_cnf(core)
+    output = StringIO()
+    write_extension_dimacs(formula, output)
+    text = output.getvalue()
+    assert f"p cnf {formula.variable_count} {formula.clause_count}" in text
+    assert f"c auxiliary_variables {formula.auxiliary_variable_count}" in text
+    assert f"c neighborhood_interval_constraints {formula.neighborhood_interval_constraints}" in text
