@@ -6,7 +6,7 @@
     "url": "https://arxiv.org/abs/2212.12630",
     "example_6_1_reported": {
       "red_k5": 4,
-      "blue_k5": 0
+      "blue_k5": 9
     },
     "example_6_2_reported": {
       "red_k5": 1,
@@ -277,7 +277,7 @@
       "example_6_1": {
         "paper": {
           "red": 4,
-          "blue": 0
+          "blue": 9
         },
         "recomputed": {
           "red": 4,
@@ -295,7 +295,7 @@
         }
       }
     },
-    "interpretation": "The source (arXiv:2212.12630v3, Example 6.2) reports 1 red and 8 blue K5s. Literal transcription of the stated cyclic colouring, sixteen red-to-blue changes, retained vertex 0, and additional blue edge (21,22), followed by exhaustive enumeration of all C(43,5) subsets, yields 1 red and 11 blue K5s. All nine blue K5s listed in Example 6.1 remain present, so the stated count of eight is inconsistent with the listed preceding construction. This finite discrepancy does not disprove the paper's main theorem.",
+    "interpretation": "The source (arXiv:2212.12630v3, §6) reports 4 red and 9 blue K5s for Example 6.1, matching the recomputation. For Example 6.2 it reports 1 red and 8 blue K5s. Literal transcription of the stated cyclic colouring, sixteen red-to-blue changes, retained vertex 0, and additional blue edge (21,22), followed by exhaustive enumeration of all C(43,5) subsets, yields 1 red and 11 blue K5s. All nine blue K5s listed in Example 6.1 remain present, so the stated count of eight is inconsistent with the listed preceding construction. The earlier repository value of zero blue K5s for Example 6.1 was a transcription error and is corrected here. This finite Example 6.2 discrepancy does not disprove the paper's main theorem.",
     "example_6_1_recomputed": {
       "red_k5_count": 4,
       "blue_k5_count": 9,
