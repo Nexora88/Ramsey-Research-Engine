@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from rre.graph import Graph
+
 from scripts.audit_angeltveit_mckay_excess_identity import enumerate_order
 from scripts.run_multi_switch_discovery import alternating_cycles, red_degrees, switch_cycles
-from rre.graph import Graph
 
 
 def test_angeltveit_mckay_excess_identity_exhaustive_through_order_five() -> None:
