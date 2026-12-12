@@ -92,13 +92,15 @@ def sample_induced_seeds(
             ("degree-high", tuple(sorted(high)), random_seed),
         ]
         rng_seed = random_seed + source_index * 1_000_003
-        rng = random.Random(rng_seed)
         seen_subsets = {tuple(sorted(low)), tuple(sorted(high))}
         for sample_index in range(samples_per_source):
+            trial_seed = rng_seed + sample_index
+            # Each recorded seed now reproduces its sample independently.
+            rng = random.Random(trial_seed)
             selected = tuple(sorted(rng.sample(range(source.n), seed_order)))
             if selected not in seen_subsets:
                 seen_subsets.add(selected)
-                subsets.append(("random", selected, rng_seed + sample_index))
+                subsets.append(("random", selected, trial_seed))
 
         seen_graphs: set[str] = set()
         for strategy, selected, trial_seed in subsets:
