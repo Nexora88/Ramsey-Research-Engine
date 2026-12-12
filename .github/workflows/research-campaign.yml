@@ -1,11 +1,20 @@
 name: R(5,5) research campaign
 
 on:
+  # Full expensive campaigns run once after research code reaches main. PRs
+  # already run the bounded solver/proof checks; running K43 here and again
+  # after merge duplicated the same high-budget campaign.
   push:
     branches: [main]
+    paths:
+      - "rre/**"
+      - "scripts/**"
+      - "data/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "requirements-solvers.txt"
+      - ".github/workflows/research-campaign.yml"
   workflow_dispatch:
-  pull_request:
-    branches: [main]
   schedule:
     - cron: "17 2 * * 0"
 
@@ -18,7 +27,6 @@ concurrency:
 
 jobs:
   research:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'feature/nauty-final-ci'
     name: R(5,5) order ${{ matrix.order }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
@@ -26,7 +34,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        order: ${{ fromJSON(github.event_name == 'pull_request' && '[43]' || '[43, 44, 45, 46]') }}
+        order: [43, 44, 45, 46]
     env:
       RRE_SOURCE_REVISION: ${{ github.sha }}
       RRE_ORDER: ${{ matrix.order }}
