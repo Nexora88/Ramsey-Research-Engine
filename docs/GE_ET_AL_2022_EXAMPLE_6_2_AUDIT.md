@@ -1,30 +1,34 @@
-# Independent audit of Ge et al. (2022), Example 6.2
+# Independent audit of Ge et al. (2022), Examples 6.1–6.2
 
-**Status:** reproducible discrepancy identified by exhaustive enumeration  
+**Status:** Example 6.1 agrees with the publication; Example 6.2 has a reproducible count discrepancy under the literal published construction.
 **Scope:** one explicitly defined 43-vertex edge-colouring; this is not a Ramsey-number determination.
 
-## Finding
+## Source transcription check
 
-Ge, Jayasooriya, Qiu, Sun and Yuan, *Study of Exoo's Lower Bound for Ramsey number R(5,5)*, arXiv:2212.12630, Example 6.2, states that the described colouring has one red K5 and eight blue K5s (PDF v3, p. 21).
+Ge, Jayasooriya, Qiu, Sun and Yuan, *Study of Exoo's Lower Bound for Ramsey number R(5,5)*, arXiv:2212.12630v3, §6 (PDF p. 21), states:
+- Example 6.1: exactly four red and nine blue K5s.
+- Example 6.2: one red and eight blue K5s.
 
-An independent exhaustive enumeration of all 962,598 five-vertex subsets gives:
+The repository certificate previously recorded the Example 6.1 published blue count as zero. That was a repository transcription error, not a paper error. The source text and its nine listed blue tuples agree with the existing exhaustive Example 6.1 enumeration.
 
-| Construction | Red K5 | Blue K5 | Total |
-|---|---:|---:|---:|
-| Example 6.1: 16 changes, vertex 0 retained | 4 | 9 | 13 |
-| Example 6.2: Example 6.1 plus edge (21,22) changed to blue | 1 | **11** | 12 |
+## Independent recount
 
-The four red and nine blue tuples for Example 6.1 agree exactly with the tuples explicitly listed in the paper's Example 6.1. For Example 6.2, all nine blue K5s from Example 6.1 remain: none contains edge (21,22). The additional edge change creates two further blue K5s:
+A second implementation, independent of `scripts/audit_ge_2022_example_6_2.py`, builds red-neighbour bitsets directly from the cyclic-distance rule and edge-flip list. It checks all C(43,5) = 962,598 five-vertex subsets by bit operations. The test is in `tests/test_ge_2022_example_6_2_independent.py`.
 
+| Construction | Published count (red, blue) | Independent recount (red, blue) |
+|---|---:|---:|
+| Example 6.1: 16 changes, vertex 0 retained | (4, 9) | (4, 9) |
+| Example 6.2: Example 6.1 plus edge (21,22) changed to blue | (1, 8) | (1, 11) |
+
+For Example 6.2, the nine blue K5s listed in Example 6.1 do not contain edge (21,22), so all nine remain after this additional edge flip. The flip also creates two blue K5s:
 - (13, 16, 17, 21, 22)
 - (16, 17, 21, 22, 25)
 
-It also destroys three red K5s, leaving the single red K5 (0, 1, 2, 22, 23). Thus the stated eight-blue count appears inconsistent with the construction as written; the exhaustive count is eleven.
+The red K5 count falls from four to one, leaving (0, 1, 2, 22, 23). Thus the literal construction yields one red and eleven blue K5s, rather than the eight blue K5s stated in Example 6.2.
 
 ## Exact construction audited
 
-Vertices are 0 through 42, with arithmetic modulo 43. In Cyclic(43), an edge is red exactly when its minor-arc distance is in {1,2,7,10,12,13,14,16,18,20,21}. All other lengths are blue. Then the following sixteen edges are changed from red to blue, exactly as in Ge et al., Definition 1.2:
-
+Vertices are 0 through 42, with arithmetic modulo 43. In Cyclic(43), an edge is red exactly when its minor-arc distance is in {1,2,7,10,12,13,14,16,18,20,21}. All other lengths are blue. Then the following sixteen edges are changed from red to blue, exactly as in Definition 1.2:
 - (4,5), (5,6), (6,7), (7,8)
 - (13,14), (14,15), (15,16), (16,17)
 - (23,24), (24,25)
@@ -36,22 +40,19 @@ Example 6.2 additionally changes (21,22) to blue. No vertex is deleted.
 
 ## Reproduction
 
-Run:
-
-~~~bash
+```bash
 python scripts/audit_ge_2022_example_6_2.py
-python -m pytest tests/test_exoo_variations.py
-~~~
+python -m pytest tests/test_exoo_variations.py tests/test_ge_2022_example_6_2_independent.py
+```
 
-The script checks every 5-subset and emits the complete tuple lists as JSON. Tests pin both the complete Example 6.1 lists printed in the paper and the Example 6.2 result. The enumeration is small enough to run locally without SAT solvers or external packages.
+The original enumerator and the independent bitset test use different enumeration implementations. The test pins the expected counts and representative tuples. It requires no SAT solver or external package.
 
-## Scientific interpretation
+## Scientific interpretation and limits
 
-This is a correction of a finite counting statement in the 2022 Ge et al. exposition of Exoo's 1989 construction, not a correction to Exoo's original 1989 lower-bound theorem. It does not change the known Ramsey bounds and does not solve R(5,5).
+This is a finite counting discrepancy in Example 6.2 of the 2022 exposition of Exoo's 1989 construction. It is not a correction to Exoo's original lower-bound theorem, does not alter the known Ramsey bounds, and does not solve R(5,5). Example 6.1 is correctly reported by the paper; the earlier repository JSON field claiming otherwise has been corrected.
 
-The finding should be presented as an independently reproducible discrepancy, with the exact construction, full vertex tuples, source version, and code. Before journal submission, the authors should be given an opportunity to comment and the result should be independently rerun by a researcher not involved in this repository.
+Before describing this as a definitive paper erratum or submitting it, the authors should be invited to comment, and the construction should be independently rerun by a researcher not involved in this repository. Possible explanations such as a typographical error, an omitted construction detail, or a transcription mismatch should remain open until checked with the authors.
 
-## Primary sources
+## Primary source
 
-- Ge, L.; Jayasooriya, Y.; Qiu, A.; Sun, M.; Yuan, V. (2022; arXiv v3, 25 March 2023), [Study of Exoo's Lower Bound for Ramsey number R(5,5)](https://arxiv.org/abs/2212.12630), especially Definition 1.1, Definition 1.2, Example 6.1 and Example 6.2.
-- Exoo, G. (1989), [A lower bound for r(5,5)](https://doi.org/10.1002/jgt.3190130113), *Journal of Graph Theory* 13(1), 97–98.
+Ge, L.; Jayasooriya, Y.; Qiu, A.; Sun, M.; Yuan, V. (2022; arXiv v3, 25 March 2023), [Study of Exoo's Lower Bound for Ramsey number R(5,5)](https://arxiv.org/abs/2212.12630), §6, Examples 6.1–6.2 (PDF p. 21).
