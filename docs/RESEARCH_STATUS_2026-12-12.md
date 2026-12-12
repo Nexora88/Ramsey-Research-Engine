@@ -78,11 +78,18 @@ March 2027 when checked on 2026-12-12. Download and preserve the ZIP files,
 their SHA-256 digests, and the original graph6 inputs in a durable release or
 external archival deposit before those dates.
 
-The 328-core audit artifact is an audit JSON; it does not contain the original
-graph6 catalogue. The 10-core extension pilot artifact contains per-core CNF,
-DRUP, manifest, and checkpoint files, but not the full original source
-catalogue. The original graph6 input and its provenance still need to be
-attached to the archival package.
+The original source catalogue is already committed in
+`data/mckay_r55_42some.graph6` (328 records, 47,888 bytes) with its provenance
+in `data/mckay_r55_42some.yml` and `docs/MCKAY_42_CATALOG.md`. The recorded
+SHA-256 is
+`067902e853d87b49bcef0d1d4c0e3bbadd238ee18bc65341b079a3ca4780eccb`.
+The source attribution points to Brendan D. McKay's ANU catalogue and direct
+graph6 URL; the repository documents the pinned transport mirror and CC BY 4.0
+licence. The audit ZIP is an audit JSON, while the 10-core pilot ZIP contains
+per-core CNF, DRUP, manifest, and checkpoint files. Thus the source input and
+provenance are present in the repository; what remains is to bundle the source
+file together with the experiment ZIPs and manifests in a durable release/DOI
+deposit before the Actions artifacts expire.
 
 ## What is and is not established
 
@@ -93,8 +100,8 @@ Established:
 - The ten-core pilot's ten restricted extension UNSAT proofs were independently
   verified.
 - The tested switch family produced no valid new candidate.
-- The small inside-out smoke test and protocol are covered by the PR #73
-  validation once its checks complete.
+- The small inside-out smoke test and protocol are in PR #73; its fresh Actions
+  checks are still pending at the time of this archive.
 
 Not established:
 - No verified K43 witness.
@@ -107,8 +114,8 @@ Not established:
 
 ## Next research tasks
 
-1. Bind the original 328-core graph6 source file and provenance/hash manifest
-   into the experiment inputs.
+1. Keep the committed 328-core graph6 input pinned by its existing provenance
+   manifest and include that exact file in every durable experiment archive.
 2. Run 22-, 24-, and 26-vertex induced-seed extraction as separate,
    canonicalized, fully manifested campaigns.
 3. Implement multi-switch/Kempe transformations as a separately identified
