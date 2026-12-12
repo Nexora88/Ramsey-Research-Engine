@@ -282,7 +282,9 @@ def run_extension_campaign(
 
     root = Path(output_dir)
     root.mkdir(parents=True, exist_ok=True)
-    checkpoint_path = root / "checkpoint.json"
+    checkpoint_path = root / (
+        "checkpoint-r45-intervals.json" if neighborhood_bounds else "checkpoint-baseline.json"
+    )
     checkpoint: dict[str, object] = {
         "schema": "rre.mckay-extension-checkpoint/v1",
         "cores": {},
