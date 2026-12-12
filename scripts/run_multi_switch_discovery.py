@@ -47,11 +47,22 @@ def switch_cycles(graph: Graph, cycles: tuple[tuple[tuple[int, int], ...], ...])
     toggled: set[tuple[int, int]] = set()
     for cycle in cycles:
         vertices = {vertex for edge in cycle for vertex in edge}
-        if len(vertices) != 4 or used_vertices & vertices:
+        normalized = tuple(tuple(sorted(edge)) for edge in cycle)
+        if len(vertices) != 4 or len(set(normalized)) != 4 or used_vertices & vertices:
             raise ValueError("switch cycles must be simple and vertex-disjoint")
+        degree_in_cycle = {vertex: 0 for vertex in vertices}
+        for u, v in normalized:
+            if u == v or not (0 <= u < graph.n and 0 <= v < graph.n):
+                raise ValueError("switch cycle contains an invalid edge")
+            degree_in_cycle[u] += 1
+            degree_in_cycle[v] += 1
+        if any(degree != 2 for degree in degree_in_cycle.values()):
+            raise ValueError("each switch must be a simple 4-cycle")
+        colours = tuple(bool(graph.adjacency[u] & (1 << v)) for u, v in normalized)
+        if colours not in ((True, False, True, False), (False, True, False, True)):
+            raise ValueError("each switch cycle must alternate red and blue")
         used_vertices.update(vertices)
-        for edge in cycle:
-            toggled.add(tuple(sorted(edge)))
+        toggled.update(normalized)
     if not toggled:
         raise ValueError("at least one alternating cycle is required")
     red_edges = {
@@ -170,7 +181,7 @@ def main() -> None:
         "pair_attempts_per_source": args.pair_attempts_per_source,
         "valid_candidates": len(accepted),
         "canonical_isomorphism_classes_colour_swap": canonical_unique,
-        "new_representatives": canonical_unique,
+        "unique_canonical_outputs": canonical_unique,
         "candidate_records": canonical_rows,
         "scope": (
             "Bounded 4-cycle alternating edge-colour interchanges over the first "
