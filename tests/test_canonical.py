@@ -99,14 +99,14 @@ def test_extended_graph6_round_trips_marked_graph_sizes():
     decoded = decode_graph6_extended(encoded)
     assert decoded.digest() == graph.digest()
 
-
 def test_truncated_labelg_output_reports_exact_record_bytes(tmp_path):
     script = tmp_path / "truncated_labelg.py"
     script.write_text(
-        "#!" + sys.executable + "\\n"
-        "import sys\\n"
-        "sys.stdin.buffer.read()\\n"
-        "sys.stdout.buffer.write(b'X' + b'?' * 44 + b'\\\\n')\\n",
+        "#!" + sys.executable + chr(10)
+        + "import sys" + chr(10)
+        + "sys.stdin.buffer.read()" + chr(10)
+        + "sys.stdout.buffer.write(bytes([88]) + bytes([63]) * 44 + bytes([10]))"
+        + chr(10),
         encoding="utf-8",
     )
     script.chmod(0o755)
