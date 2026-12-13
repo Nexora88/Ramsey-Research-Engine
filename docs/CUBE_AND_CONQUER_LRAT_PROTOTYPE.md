@@ -82,12 +82,14 @@ sources at fixed commits:
 | Component | Upstream revision | Role |
 |---|---|---|
 | March_cu (CnC) | `705b60c6491ef2b61988b3ce6ac674be1b90571d` | Look-ahead cuber |
-| CaDiCaL | `e4d9bd93af444c6575a908a24da2c4130cb2a1c7` | Child SAT solving with DRAT proof output |
+| CaDiCaL | `e4d9bd93af444c6575a908a24da2c4130cb2a1c7` | Proof-producing child solver |\n| Kissat | `8af8e56f174b778aef3aa45af9f739b2a5f492c2` | Independent parallel child status cross-check |
 | DRAT-trim | `2e3b2dc0ecf938addbd779d42877b6ed69d9a985` | DRAT checking and `-L` LRAT generation |
 | CakeLPR | `033aad53d1733bd4b8ca41cf6f1b5fb5d84f8de2` | Independent LRAT proof checking |
 
 The workflow runs `scripts/cube_conquer_lrat_toolchain_smoke.py` on a small
-three-variable UNSAT fixture. It records raw cuber/solver logs, child CNFs,
+three-variable UNSAT fixture. CaDiCaL (proof-producing) and Kissat (independent
+status cross-check) solve each child concurrently; both must report UNSAT,
+while the CaDiCaL DRAT is converted and checked by CakeLPR. It records raw cuber/solver logs, child CNFs,
 DRAT/LRAT files, the manifest, and the final checker result as a 90-day
 Actions artifact. The smoke fixture proves tool interoperability only; it
 does not establish performance or scalability on the large RRE K43/gluing
