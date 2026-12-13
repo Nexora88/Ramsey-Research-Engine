@@ -164,3 +164,52 @@ def test_parse_march_cu_rejects_malformed_or_duplicate_literals(tmp_path):
     cube_file.write_text("a 1 -1 0\\n", encoding="ascii")
     with pytest.raises(ValueError, match="more than once"):
         cc.parse_march_cu_cubes(cube_file, variable_count=2)
+
+
+def test_march_cu_lrat_campaign_rebuilds_children_and_requires_cake_acceptance(
+    tmp_path, monkeypatch
+):
+    parent = tmp_path / "parent.cnf"
+    parent.write_text("p cnf 1 2\\n1 0\\n-1 0\\n", encoding="ascii")
+    partition = tmp_path / "cubes.icnf"
+    partition.write_text("a 0\\n", encoding="ascii")
+    child = tmp_path / "child.cnf"
+    cc.write_child_cnf(parent, [], child)
+    drat = tmp_path / "child.drat"
+    drat.write_text("placeholder DRAT", encoding="ascii")
+    lrat = tmp_path / "child.lrat"
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({
+        "schema": "rre.march-cu-lrat-campaign",
+        "schema_version": 1,
+        "parent_cnf": parent.name,
+        "parent_sha256": _sha(parent),
+        "partition_file": partition.name,
+        "partition_sha256": _sha(partition),
+        "cubes": [{
+            "assumptions": [],
+            "child_cnf": child.name,
+            "child_sha256": _sha(child),
+            "drat": drat.name,
+            "drat_sha256": _sha(drat),
+            "lrat": lrat.name,
+        }],
+    }), encoding="utf-8")
+
+    def fake_convert(cnf, proof, target, **kwargs):
+        Path(target).write_text("LRAT placeholder", encoding="ascii")
+        return {"converted": True, "status": "converted", "lrat_sha256": _sha(Path(target))}
+
+    def fake_check(cnf, proof, **kwargs):
+        return {"verified": True, "status": "verified", "success_marker": "s VERIFIED UNSAT"}
+
+    monkeypatch.setattr(cc, "convert_drat_to_lrat", fake_convert)
+    monkeypatch.setattr(cc, "verify_lrat_with_checker", fake_check)
+    result = cc.verify_march_cu_lrat_campaign(
+        manifest,
+        converter_command=["drat-trim", "{cnf}", "{drat}", "-L", "{lrat}"],
+        checker_command=["cake_lpr", "{cnf}", "{lrat}"],
+    )
+    assert result["verified"] is True
+    assert result["verified_cubes"] == 1
+    assert result["partition"]["partition_kind"] == "variable-depth-disjoint-exhaustive"
