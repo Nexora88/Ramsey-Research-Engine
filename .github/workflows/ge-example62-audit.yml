@@ -5,14 +5,14 @@ on:
     branches: [main]
     paths:
       - "scripts/audit_ge_2022_example_6_2_bitset.py"
-      - "tests/test_ge_2022_example_6_2_bitset.py"
+      - "tests/test_ge_2022_example_6_2_bitset_audit.py"
       - ".github/workflows/ge-example62-audit.yml"
   push:
     branches:
       - research/ge-example62-independent-bitset-audit-20261212
     paths:
       - "scripts/audit_ge_2022_example_6_2_bitset.py"
-      - "tests/test_ge_2022_example_6_2_bitset.py"
+      - "tests/test_ge_2022_example_6_2_bitset_audit.py"
       - ".github/workflows/ge-example62-audit.yml"
 
 permissions:
@@ -36,7 +36,7 @@ jobs:
           mkdir -p artifacts/ge-example62-bitset-audit
           python scripts/audit_ge_2022_example_6_2_bitset.py > artifacts/ge-example62-bitset-audit/result.json
       - name: Run exact regression assertions
-        run: python -m pytest -q tests/test_ge_2022_example_6_2_bitset.py
+        run: python -m pytest -q tests/test_ge_2022_example_6_2_bitset_audit.py
       - name: Hash raw audit certificate
         run: sha256sum artifacts/ge-example62-bitset-audit/result.json
       - name: Upload raw audit certificate
