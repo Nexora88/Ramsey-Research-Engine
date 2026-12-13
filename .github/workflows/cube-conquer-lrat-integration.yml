@@ -31,7 +31,9 @@ jobs:
           git -C third_party/CnC checkout 705b60c6491ef2b61988b3ce6ac674be1b90571d
           # March_cu's legacy C source uses `false` as a struct member name.
           # GCC 15 defaults to C23, where `false` is a keyword; pin GNU C17.
-          make -C third_party/CnC/march_cu CC='gcc -std=gnu17' -j2
+          # -fcommon is required by this legacy source's tentative global definitions
+          # with modern GCC; GNU C17 avoids the C23 `false` keyword collision.
+          make -C third_party/CnC/march_cu CC='gcc -std=gnu17' CFLAGS='-O3 -fno-strict-aliasing -Wall -DNDEBUG -fcommon' -j2
           sha256sum third_party/CnC/march_cu/march_cu
       - name: Build pinned CaDiCaL
         run: |
