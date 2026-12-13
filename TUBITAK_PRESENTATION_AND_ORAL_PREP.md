@@ -100,25 +100,31 @@
 ### 4. “Derece sınırı 18–24 nereden geliyor?”
 **Yanıt çerçevesi:** “R(4,5)=25 bilinen sonucunu kullanıyorum. Bir düğümün 25 veya daha fazla kırmızı komşusu olsaydı, bu 25 komşu içinde ya kırmızı K4 ya da mavi K5 bulunurdu. Kırmızı K4, merkez düğümle birleşince kırmızı K5 oluşturur; mavi K5 ise zaten yasaktır. Bu nedenle kırmızı derece en fazla 24'tür. Aynı argüman mavi için de geçerlidir. İki derece toplamı 42 olduğundan her biri en az 18 olmalıdır.”
 
-### 4. “DRAT-trim neyi doğruluyor?”
+### 5. “DRAT-trim neyi doğruluyor?”
 **Yanıt çerçevesi:** “SAT çözücüsünün ürettiği DRAT kanıtının, belirtilen CNF formülünün UNSAT olduğunu gerçekten gösterip göstermediğini denetler. Çekirdek kataloğunun eksiksizliğini veya matematiksel modelin yanlışsız kurulduğunu tek başına doğrulamaz.”
 
-### 5. “Neden yalnızca 328 çekirdek?”
+### 6. “Neden yalnızca 328 çekirdek?”
 **Yanıt çerçevesi:** “Kullandığım McKay veri kümesinde 328 temsilci bulunuyor. Her çekirdeğin renk tümleyeni de geçerli olduğundan renk değiştirme simetrisiyle 656 renkli kayıt temsil ediliyor. Fakat kaynak, başka 42 düğümlü çizgelerin bulunmadığının kanıtı değil. Katalog tamlığı ayrı bir araştırma sorusu.”
 
-### 6. “Ge et al. makalesini çürüttün mü?”
+### 7. “Ge et al. makalesini çürüttün mü?”
 **Yanıt çerçevesi:** “Hayır. Yalnızca Example 6.2'deki K5 sayımını iki ayrı uygulamayla yeniden taradım ve makalenin bildirdiği sayıdan farklı bir sonuç aldım. Ham listeler ve hash'ler saklandı. Makalenin ana teoremi hakkında olumsuz bir iddia kurmuyorum; dış uzman incelemesi bekliyorum.”
 
-### 7. “Neden 328 UNSAT sonucu R(5,5)'i çözmüyor?”
+### 8. “Circulant grafiği nasıl tanımlarsın?”
+**Yanıt çerçevesi:** “43 köşeyi bir çember üzerinde 0–42 diye numaralandırıyorum. İki köşe arasındaki en kısa döngüsel uzaklık 1–21 arasındadır. Kenarın rengi yalnızca bu uzaklığa bağlıysa çizge circulanttır. Renkleri ters çevirme simetrisiyle bir uzaklık sınıfını sabitleyip tüm temsilcileri sayabiliyorum.”
+
+### 9. “Circulant aileyi elemek ne demek?”
+**Yanıt çerçevesi:** “Renk tümleyeni simetrisiyle 1.048.576 temsilciyi taradım. Derece sınırını sağlayan 646.646 temsilcinin her birinde bağımsız doğrulanan tek renkli K5 tanığı buldum. Bu yalnızca circulant aileyi eler; circulant olmayan K43 grafiklerini değil.”
+
+### 10. “Neden 328 UNSAT sonucu R(5,5)'i çözmüyor?”
 **Yanıt çerçevesi:** “Çünkü yalnızca bilinen 328 temsilci 42 düğümlü çekirdeğin bir düğümle uzatılmasını eledim. 328 çekirdeğin bütün olası 42 düğümlü çizgeleri kapsadığı kanıtlanmadı. Katalog dışında bir çekirdekten gelen K43 olasılığı açık.”
 
-### 8. “UNKNOWN ne anlama gelir?”
+### 11. “UNKNOWN ne anlama gelir?”
 **Yanıt çerçevesi:** “Çözücü verilen zaman veya kaynak bütçesinde karar veremedi. Ne SAT ne UNSAT sonucudur; matematiksel eleme olarak kullanılamaz.”
 
-### 9. “Yapay zekâ tam olarak ne yaptı?”
+### 12. “Yapay zekâ tam olarak ne yaptı?”
 **Yanıt çerçevesi:** “Kod taslağı, sözdizimi, hata ayıklama ve dokümantasyonda geliştirme asistanı olarak kullanıldı. Araştırma sorusu ve stratejik yönlendirme bana aitti. Yapay zekâ yardımını saklamıyorum; kullandığım üçüncü taraf araçları ve doğrulama zincirini de raporda belirtiyorum.”
 
-### 10. “Bir K43 tanığı bulsaydın ne değişirdi?”
+### 13. “Bir K43 tanığı bulsaydın ne değişirdi?”
 **Yanıt çerçevesi:** “43 düğümlü, iki renkte de K5 içermeyen bir çizge R(5,5) için alt sınırı 44'e çıkarırdı. Böyle bir tanık henüz bulunmadı.”
 
 ## Çalışma planı: jüriye gerçekten hâkim olmak için
