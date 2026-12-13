@@ -106,6 +106,10 @@ def main() -> int:
             "child_sha256": child_hash,
             "drat": drat.name,
             "drat_sha256": sha256_file(drat),
+            "cadical_return_code": cadical_process.returncode,
+            "kissat_return_code": kissat_process.returncode,
+            "cadical_stdout_sha256": sha256_file(out / f"cadical-{index:04d}.stdout.txt"),
+            "kissat_stdout_sha256": sha256_file(out / f"kissat-{index:04d}.stdout.txt"),
             "lrat": lrat.name,
         })
 
