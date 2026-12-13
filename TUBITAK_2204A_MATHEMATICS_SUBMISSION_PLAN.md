@@ -5,7 +5,7 @@
 **Ana alan:** Matematik  
 **Önerilen tematik alan:** Algoritma Tasarımı ve Uygulamaları  
 **Çalışma konusu:** Ramsey teorisi, ekstremal çizge kuramı ve iki renkli tam çizge boyamaları  
-**Önerilen proje adı:** R(5,5) Ramsey Sayısının Yapısal Grafik Arama Yöntemleriyle İncelenmesi
+**Önerilen proje adı:** R(5,5) Ramsey Sayısının Yapısal Çizge Arama Yöntemleriyle İncelenmesi
 
 > Bu belge bir hazırlık planıdır; başvuru formu değildir. Proje sahibi, rapordaki her matematiksel iddiayı, kodu ve sonucu anlayıp savunabilmelidir. Bilinmeyen okul/danışman/tarih bilgileri uydurulmayacaktır.
 
@@ -32,7 +32,7 @@ Tematik alan seçimi başvuru sonrasında değiştirilemediği için TYBS'ye gir
 ## 3. Proje başlığı ve araştırma sorusu
 
 **Başlık (15 kelime sınırının altında):**  
-R(5,5) Ramsey Sayısının Yapısal Grafik Arama Yöntemleriyle İncelenmesi
+R(5,5) Ramsey Sayısının Yapısal Çizge Arama Yöntemleriyle İncelenmesi
 
 **Araştırma sorusu:**  
 İki renkli tam çizgelerde tek renkli K5 oluşmasını engelleyen yapısal özellikler ve doğrulanabilir sonlu arama yöntemleri, R(5,5) için 43 düğümlü adayların araştırılmasını nasıl daraltabilir?
