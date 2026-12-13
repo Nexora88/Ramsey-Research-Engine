@@ -13,12 +13,16 @@ A cache hit points to the original immutable record and artifact. It is not a ne
 |---|---|---|---|---|
 | McKay inventory | data/mckay_r55_42some.graph6 | 328 supplied order-42 graphs | 328 records independently checked in recorded audits | Does not prove catalogue completeness |
 | 10-core 42→43 pilot | Earlier archived pilot | One-vertex extension of first 10 fixed cores | 10 CNFs reported UNSAT; DRAT-trim accepted | Excludes those exact encoded extension instances only |
-| 328-core rebuild | Runs 48993014914 and 48993089153 | Rebuild 328 extension CNFs and audit proofs | Rebuild and fresh DRAT-trim jobs reported success | Inspect per-core manifests, formula/proof hashes, checker output before quoting detailed conclusions |
+| Paired 328-core extension | Run 49092036977; artifact 16666713849 | Baseline + strengthened encodings for all supplied cores | Each arm: 328 UNSAT / 0 SAT / 0 inconclusive; 328 DRAT-trim accepted; independent rebuild matched 328 CNFs and fresh DRAT-trim accepted 328 proofs | Restricted to the 328 supplied labelled cores; not catalogue completeness. Archive 3,465,611 bytes; SHA-256 cdba1a6b81512b3343525980b6481b98aaf3b9849bafe7c9ef5d0241284b7787 |
 | Inside-out campaign | Run 48966961955 | K22/K24/K26 seeds, switches, excess audit | K22 and K26 completed; K24 failed graph6 decode: need 276 bits, got 264; switch/excess jobs succeeded | K24 output not accepted until diagnosed |
 | K43–K45 campaign | Run 48963988170 | Orders 43, 44, 45 | DFS, SAT, SMT, cvc5, native DFS all UNKNOWN; no DRUP/Alethe artifacts | No witness and no nonexistence proof |
 | K46 campaign | Job 150605308420 | Order 46 | Was still in progress at last recorded inspection | Recheck before reporting final status |
-| PR #76 checks | Runs 48993014914, 48993014792, 48993014767, 48993014834, 48993014895 | Bitset audit, CI, proof audit, multi-candidate repair, extension, K43 | CI, solver matrix, Alethe, DRAT-trim, 328-core audit and extension green; multi-candidate repair and K43 still running at last poll | Do not merge until pending jobs finish and artifacts are reviewed |
-| PR #70 checks | Runs 48993089153, 48993089156, 48993089186, 48993089168, 48993089151, 48993089118, 48993089150 | Compact repair, CI, proofs, discovery, extension, targeted repair | CI, solver matrix, proof checks, 328-core audit, discovery, extension and DRAT-trim green; multi-candidate and targeted repair still running at last poll | Do not merge until pending jobs finish and formula/proof scope is reviewed |
+| PR #76 checks | Runs 48993014914, 48993014821, 48993014758, 48993014761, 48993014834, 48993014792, 48993014767, 48993014895 | Bitset audit, CI, proof checker, multi-candidate repair, extension, order-43 campaign | CI, proof checker, solver integration, switch discovery, extension, multi-candidate repair, and order-43 campaign completed successfully; exact single-neighbourhood job cancelled | K43 campaign itself ended UNKNOWN; no witness/proof. Multi-repair: 12 unique candidates, 8 attempted, 6 proof-checked UNSAT local neighbourhoods, 2 UNKNOWN, 4 skipped. Bitset tests passed; raw certificate workflow added in commit ca1f105c4e0296f7aa9365026908ff6fcc55177d and must finish |
+| PR #70 checks | Runs 48993089153, 48993089156, 48993089186, 48993089168, 48993089151, 48993089118, 48993089150 | Compact repair, CI, proofs, discovery, extension, targeted repair | Historical statuses only; refresh from GitHub before quoting | Do not reuse local UNSAT claims without the exact formula/proof pair |
+
+| PR #84 Cube-and-Conquer smoke | Run 49093263844; artifact 16667860699 | March_cu → CaDiCaL/Kissat → DRAT-trim LRAT conversion → CakeLPR | 17 unit tests passed; one exhaustive cube on a 3-variable / 8-clause toy CNF; CakeLPR accepted LRAT | Prototype plumbing verified only on toy fixture, not K43-scale. Artifact 6,668 bytes; SHA-256 70460fbee49869918428fdc49a7074ceb49207455aa888ed31953a7c783d32f1 |
+| PR #84 K43 jobs | Runs 49093263927, 49093263905, 49093263874 | Research campaign and repair workflows | Pending at last inspection | No conclusions until terminal status and artifact review |
+| K42 oriented inventory | Run 49093263896; artifact 16667880564 | 328 supplied graphs + their colour complements | 656 oriented records; all source/complement records passed round-trip and independent/RRE verification | 656 is not 656 independent isomorphism classes; catalogue remains incomplete/unknown |
 
 ## Archived K43–K45 artifacts
 Run 48963988170 recorded:
@@ -30,18 +34,22 @@ Run 48963988170 recorded:
 
 Recorded limits included 100,000,000 SAT conflicts, 1,800,000 ms SMT timeout, 3,600 seconds wall time, and 1,800 seconds proof timeout. These are resource settings, not evidence of exhaustive search. Inspect manifests before publication.
 
+## Ge et al. Example 6.2 audit
+
+PR #76's second implementation uses integer adjacency bitsets rather than the original colour-matrix enumeration. Its regression suite examined all 962,598 five-vertex subsets and recorded Example 6.2 as 1 red K5 and 11 blue K5s, with two additional blue tuples pinned. CI and related PR checks passed. A separate workflow now persists the raw JSON result and hash; do not call the raw certificate archived until that workflow uploads it. No independent external graph theorist or paper author review is recorded yet. The discrepancy is limited to the finite example count, not the paper's main theorem.
+
 ## Content-addressed experiment cache
 Recommended key: SHA-256 of schema version, source graph hash, generator/version, normalized parameters, seed, canonicalizer identity, formula-builder version, and formula hash.
 
 Store immutable records, inputs, formulas, artifacts, and an index mapping exact keys to experiment IDs. Normalize parameters and explicit defaults. Include seeds and tool hashes. Revalidate artifact checksums and proof/witness checks before reuse. UNKNOWN and failed runs may be cached as historical attempts, never as mathematical exclusions. A larger budget is a new configuration linked to its predecessor. Never overwrite a completed manifest.
 
 ## Next sequence
-1. Capture exact K24 canonicalizer output bytes and failing line; add regression fixture before changing decoder logic.
-2. Finish and inspect PR #76/#70 pending jobs.
-3. Inspect order-43 to order-46 artifacts and proof manifests.
-4. Implement cache schema and tests for deterministic keys, invalidation, and proof revalidation.
-5. Generate structurally constrained families from degree/neighbourhood/common-K4/automorphism-orbit signatures; deduplicate before SAT.
-6. Apply staged budgets only to new formulas; separate CPU, memory, wall-time, conflict, and proof-checking budgets.
-7. Publish only independently validated witnesses or proof-backed restricted statements.
+1. Complete the new raw Ge Example 6.2 certificate workflow and arrange independent external review.
+2. Poll PR #84 K43 workflows to terminal state and inspect their exact artifacts; do not rerun already proof-excluded hitting-set neighbourhoods.
+3. Diagnose the K24 source record and producer-side truncation; preserve the malformed original.
+4. Formalise K42 catalogue coverage: canonicalise under vertex permutations and colour swap, and prove coverage by exhaustive generation or a structural reduction before making any all-core claim.
+5. Reproduce one exact-rational LP and gluing example from the 2026 paper.
+6. Freeze all run manifests, CNFs, DRUP/LRAT/Alethe proofs, raw solver logs, tool versions, and failed/UNKNOWN records in a content-addressed archive.
+7. Only then finalise the report, poster, and oral-presentation materials.
 
 Never delete failed runs. Append a superseding record and explain corrections.
