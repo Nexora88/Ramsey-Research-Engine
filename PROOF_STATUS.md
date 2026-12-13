@@ -45,3 +45,25 @@ An upper-bound or nonexistence claim requires a complete mathematical reduction 
 - **OPEN:** not resolved.
 
 Do not use “solved”, “disproved”, “counterexample to the paper”, or “complete classification” unless the full proof obligation is met.
+
+
+## 2026-12-13 audit update
+
+### Confirmed finite results
+- **Paired McKay 328-core campaign (run 49083514920):** baseline artifact 16663644457 and strengthened artifact 16664187941 each contain 328 per-core manifests; both arms report 328 UNSAT, 0 SAT, 0 inconclusive, and 328 DRAT-trim-accepted proofs. All formula/proof hashes matched their manifests. Baseline archive SHA-256: `06c3570573bfc6f7410b153d5e3395dd82ff76e4da4af1f17b86f919fbbec111`; strengthened archive SHA-256: `4880b322e43ad878ac7191f18ade29ed6e4eaf48986054a54db326a13ced6d27`. The 328-core pilot artifact 16664276897 duplicates the baseline CNF/proof pairs.
+- **Independent rebuild (run 49094543977, artifact 16667749126):** 328/328 graph-core hashes, CNF rebuild checks, proof hashes, and fresh DRAT-trim checks passed; zero failures. Against the newer baseline artifact, the DIMACS comment metadata differs, but the non-comment clause bodies and proof bytes match 328/328.
+- **K42 cut-switch discovery (run 49083514915, artifact 16664276954):** 13,776 candidate attempts, 13,776 rejected by exact K5 verification, zero valid candidates, zero new representatives. Archive SHA-256: `c8ff9d2553608705947322ed43310edc181e51f52dcdc03e8f3a2af566c5b972`.
+- **K43 multi-candidate repair (run 49083514905, artifact 16666133781):** 12 unique candidates; 8 repair attempts; 6 candidate-specific UNSAT neighbourhoods with DRAT-trim verification; 2 UNKNOWN; 4 skipped by the attempt cap. All six CNF/proof hashes match the summary. Archive size 517,017,954 bytes; SHA-256: `b45d4368499ea3796c6028bbce57652073ee41c1f426f03950ba9c25d258c48a`. The six UNSAT results exclude only those exact local repair neighbourhoods.
+- **Ge et al. Example 6.2 (run 49095201041, artifact 16668282819):** two separate implementations (bitset and explicit Boolean matrix) each examined 962,598 five-vertex subsets and independently returned Example 6.1 = 4 red / 9 blue K5 and Example 6.2 = 1 red / 11 blue K5. The two extra blue K5s are (13,16,17,21,22) and (16,17,21,22,25). Archive SHA-256: `a777afbfecd79e3368f01e99595943ac533f9178c924543308a70aa32065ac5f`. External expert/author review is still pending.
+- **Cube-and-Conquer/LRAT smoke test (run 49093263844, artifact 16667860699):** one exhaustive cube over a 3-variable / 8-clause fixture; CaDiCaL and Kissat returned UNSAT; DRAT-trim converted DRAT to LRAT; CakeLPR accepted the LRAT. Archive SHA-256: `70460fbee49869918428fdc49a7074ceb49207455aa888ed31953a7c783d32f1`. This is a toolchain smoke test only.
+- **Circulant K43 family (local run 2026-12-13):** all 1,048,576 colour-complement representatives enumerated; 401,930 excluded by the necessary degree bound; 646,646 remaining representatives each have an independently checked monochromatic K5 witness (551,808 red, 94,838 blue); zero unexcluded circulants. Witness CSV SHA-256: `3eb6efb17a964b56cd1a83222bf4ac339ec232b576a0e4c24494f57b8d24a93a`; local archive SHA-256: `036af741426101d54fcc544259226faee477b5b0b07629e1ae1d0882ff875753`. Source and checker are on branch `research/circulant-census-20261213`; its hosted GitHub Actions run has not yet been observed. This excludes circulant K43 graphs only.
+
+### K43 jobs without a conclusion
+- Order-43 cross-solver campaign run 48993014895 (artifact 16629938940) completed with all five paths UNKNOWN: DFS and native DFS exhausted 50,000,000 nodes; SAT timed out at 3,600 seconds; Z3 and cvc5 returned UNKNOWN at 1,800 seconds; no DRUP/Alethe proof or verified witness exists. Archive SHA-256: `34dbd0b1f81e7a6aa6fb51b5de6dda7b4d09ff7616545a474247fc2bb4f2b6da`.
+- The newer order-43 research campaign run 49083514969 was still in progress at the latest inspection. No result or artifact is recorded until it reaches a terminal state.
+- Exact hitting-set-guided repair jobs were cancelled; cancellation is not an UNSAT result.
+- PR #76's new Ge audit workflow passed; its broader CI and solver matrix were still in progress at the latest inspection. PR #76 K43 repair workflows were pending without jobs.
+- PR #78's earlier K43 campaign and multi-candidate workflows were pending without jobs; its exact repair workflow was cancelled. Its extension pilot, external proof checker, and switch discovery had succeeded.
+- PR #84's Cube-and-Conquer smoke, CI, solver integration, external proof checker, extension pilot, and switch discovery succeeded; its K43 research campaign and multi-candidate workflows were pending without jobs; its exact repair workflow was cancelled.
+
+**Global conclusion remains unchanged:** no verified K43 witness; no proof that the 328-core catalogue is complete; no proof that R(5,5) equals any particular value. UNKNOWN, cancellation, and unstarted queued jobs carry no mathematical conclusion.
