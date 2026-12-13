@@ -34,9 +34,9 @@ This verifies archive-to-manifest consistency and confirms the recorded DRAT-tri
 | Mean sampled RSS/core | 38.10 MiB | 43.89 MiB |
 | Total DRUP bytes across 328 proofs | 514,910 | 841,585 |
 | Mean DRUP bytes/core | 1,569.85 | 2,565.81 |
-| Median DRUP bytes/core | 1,532 | 2,642? |
+| Median DRUP bytes/core | 1,532 | 2,580.5 |
 
-The strengthened encoding used about 155.5x as many variables and 6.26x as many clauses. In this paired rerun it took 4.02x the mean solver time, 1.15x the sampled RSS, 1.13x the mean proof-checking time, and generated 1.63x the aggregate DRUP bytes. The baseline was faster and smaller on every one of the 328 paired solver-time and sampled-RSS observations; proof files were smaller in 293/328 strengthened-vs-baseline pairs (the remaining 35 were larger in the baseline).
+The strengthened encoding used about 155.5x as many variables and 6.26x as many clauses. In this paired rerun it took 4.02x the mean solver time, 1.15x the sampled RSS, 1.13x the mean proof-checking time, and generated 1.63x the aggregate DRUP bytes. The baseline was faster and smaller on every one of the 328 paired solver-time and sampled-RSS observations; baseline proof files were smaller in 293/328 paired cores (strengthened proofs were smaller in the remaining 35).
 
 All timings and sampled RSS values are specific to this GitHub runner, pinned solver/checker build, and supplied catalogue. They are not universal solver-performance claims.
 
