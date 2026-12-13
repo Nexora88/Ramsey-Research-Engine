@@ -32,7 +32,7 @@ jobs:
           - mode: baseline-k4-only
             extra_args: "--no-neighborhood-bounds"
           - mode: strengthened-r45-intervals
-            extra_args: ""
+            extra_args: "--neighborhood-bounds"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
