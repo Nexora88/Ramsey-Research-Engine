@@ -1,6 +1,6 @@
 # TÜBİTAK 2204-A Research Report — Working Draft
 
-**Project title:** R(5,5) Ramsey Sayısının Yapısal Grafik Arama Yöntemleriyle İncelenmesi  
+**Project title:** R(5,5) Ramsey Sayısının Yapısal Çizge Arama Yöntemleriyle İncelenmesi  
 **Researcher:** Ahmet Eymen Bakraç  
 **Competition:** TÜBİTAK 2204-A Lise Öğrencileri Araştırma Projeleri Yarışması  
 **Field alignment:** Mathematics — Graph Theory / Combinatorics  
