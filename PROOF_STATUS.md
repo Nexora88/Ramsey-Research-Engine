@@ -67,3 +67,18 @@ Do not use “solved”, “disproved”, “counterexample to the paper”, or 
 - PR #84's Cube-and-Conquer smoke, CI, solver integration, external proof checker, extension pilot, and switch discovery succeeded; its K43 research campaign and multi-candidate workflows were pending without jobs; its exact repair workflow was cancelled.
 
 **Global conclusion remains unchanged:** no verified K43 witness; no proof that the 328-core catalogue is complete; no proof that R(5,5) equals any particular value. UNKNOWN, cancellation, and unstarted queued jobs carry no mathematical conclusion.
+
+
+## Latest workflow poll — 2026-12-13 10:17 UTC
+
+- PR #76 head `d386aa74eafc8bbe2897b15be22e767f0f1ab48b`: CI passed, including the independent 328-core rebuild and fresh DRAT-trim job; the Python test matrix passed on Ubuntu/Windows with Python 3.11/3.12. Solver integration passed on the same matrix, including external Alethe and DRAT-trim checks. Ge two-implementation audit, switch discovery, 10-core extension pilot, and external proof checker also passed.
+- PR #76 switch discovery run 49095201050 repeated the earlier 13,776-attempt family. Its `discovery.manifest.json` is byte-identical to the earlier artifact (SHA-256 `81aa4b7764cb7173a195590e4e1f85c463066e1924a7739e67d30355cb3cf697`); it is a duplicate, not new evidence.
+- PR #76 extension pilot run 49095200986 completed 10 baseline + 10 strengthened core cases, all 20 UNSAT and proof-verified. This is a small pilot, not a new 328-core campaign.
+- PR #76 K43 hitting-set-guided repair run 49095201064 is in progress; K43 multi-candidate run 49095201030 and the general research campaign run 49095201018 are pending.
+- PR #84 CI, solver integration, external proof checker, extension pilot, switch discovery, and Cube-and-Conquer smoke test passed. Its multi-candidate repair run 49093263905 is in progress; its general research campaign run 49093263927 is pending; its exact repair run 49093263874 was cancelled.
+- PR #78's report, experiment ledger, proof status, related-work review, and presentation notes were updated with `[skip ci]`; no new workflow runs were triggered by those documentation commits.
+- The main order-43 cross-solver campaign run 49083514969 remains in progress.
+
+### Automation warning
+
+The repository currently triggers some expensive K43 workflows on broad pull-request changes. Consequently, unrelated Ge-audit/documentation changes started or queued additional K43 repair workflows. These were not intentionally selected as new research experiments. The in-progress repair jobs must be compared against the archived candidate/formula hashes before being treated as new evidence. No available connected GitHub action in this session can cancel a running workflow. Add path filters or explicit manual dispatch to the expensive K43 workflows after these runs reach terminal status; do not trigger another run of an unchanged neighbourhood.
