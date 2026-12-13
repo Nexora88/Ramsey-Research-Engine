@@ -1,0 +1,62 @@
+{
+  "schema": "rre.research-archive-manifest",
+  "schema_version": 1,
+  "archived_at": "2026-12-13",
+  "repository": "Nexora88/Ramsey-Research-Engine",
+  "pr": 80,
+  "branch": "research/tighten-r45-neighborhood-edge-intervals-20261212",
+  "analyzed_head": "b46565a5f67a8b6cf64bf9988dfb2559a1a9232e",
+  "lint_fix_commit": "f86cb8d43619b43080566b58bbd9b98ae09fa0d4",
+  "conclusion": {
+    "k43_witnesses": 0,
+    "supplied_cores": 328,
+    "certified_unsat_extensions": 328,
+    "inconclusive": 0,
+    "catalogue_completeness_proven": false,
+    "unrestricted_r55_solved": false
+  },
+  "artifacts": [
+    {
+      "run_id": 48995954084,
+      "artifact_id": 16626465252,
+      "name": "rre-mckay-42-to-43-run-48995954084",
+      "size_bytes": 21864008,
+      "sha256": "f7eec036d82f7d2b1b4c80e84e44bff2320f6c32c91a22e63ccc9df0bae57ba1",
+      "expires_at": "2027-01-11",
+      "url": "https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/48995954084"
+    },
+    {
+      "run_id": 48995954068,
+      "artifact_id": 16627126292,
+      "name": "rre-independent-mckay-audit-48995954068",
+      "size_bytes": 49871,
+      "sha256": "f9b29ddbc2741c391d84127aa81406cb4264523a97b505ddddf41cd152127ceb",
+      "expires_at": "2027-03-12",
+      "url": "https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/48995954068"
+    },
+    {
+      "run_id": 48995954068,
+      "artifact_id": 16627012633,
+      "name": "rre-mckay-656-inventory-48995954068",
+      "size_bytes": 153012,
+      "sha256": "9acf3eb0a9cfccafe5714d9ee6c2a04751e275b9f0f64ee3d2a57e83af9e8e92",
+      "expires_at": "2027-03-12",
+      "url": "https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/48995954068"
+    }
+  ],
+  "source_catalogue_sha256": "067902e853d87b49bcef0d1d4c0e3bbadd238ee18bc65341b079a3ca4780eccb",
+  "independent_audit": {
+    "cnf_rebuild_exact_matches": 328,
+    "fresh_drat_trim_verified": 328,
+    "failures": 0,
+    "scope": "328 supplied fixed labelled cores only; not complete catalogue or unrestricted K43 result"
+  },
+  "inventory": {
+    "source_records": 328,
+    "oriented_records": 656,
+    "inventory_sha256": "512951157d7584293cc45384c0047fdbd43d4c455eb25ff3426f8325aada5fd3",
+    "oriented_graph6_sha256": "88361e44b9f4602fabe08cd68bc72879cf2e64762c15498eaa7b8bdbb411fbc5"
+  },
+  "ci_note": "Tests/proof steps passed before Ruff PLR0402 failure; lint fix committed; rerun required.",
+  "retention_note": "Workflow artifacts expire; mirror full bundles to a durable release/Zenodo before DOI/publication."
+}

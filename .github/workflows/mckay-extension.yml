@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: "Number of McKay representatives (pilot 10; full catalog 328)"
+        description: "Number of McKay representatives (overnight full-catalog run: 328)"
         required: true
-        default: "10"
+        default: "328"
         type: choice
         options:
           - "10"
@@ -46,18 +46,26 @@ jobs:
         run: python -m compileall -q rre tests && python -m pytest
       - name: Lint
         run: ruff check .
-      - name: Run resumable McKay extension campaign
+      - name: Run baseline fixed-core extension campaign
         run: >-
           python -m rre.cli extend-mckay
           --limit "${{ inputs.limit || '10' }}"
-          --output-dir runs/mckay-42-to-43
+          --output-dir runs/mckay-42-to-43/baseline
+          --no-neighborhood-bounds
+          --drat-trim-checker third_party/drat-trim/drat-trim
+          --proof-timeout-seconds 600 --json
+      - name: Run R(4,5,n)-strengthened extension campaign
+        run: >-
+          python -m rre.cli extend-mckay
+          --limit "${{ inputs.limit || '10' }}"
+          --output-dir runs/mckay-42-to-43/r45-intervals
           --drat-trim-checker third_party/drat-trim/drat-trim
           --proof-timeout-seconds 600 --json
       - name: Upload reproducible campaign artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mckay-42-to-43-${{ inputs.limit || '10' }}-${{ github.run_id }}
+          name: mckay-42-to-43-${{ inputs.limit || '328' }}-${{ github.run_id }}
           path: runs/mckay-42-to-43/
           if-no-files-found: warn
           retention-days: 30
