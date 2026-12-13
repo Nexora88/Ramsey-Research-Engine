@@ -1,0 +1,74 @@
+name: Cube-and-Conquer LRAT toolchain integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "rre/cube_and_conquer.py"
+      - "tests/test_cube_and_conquer.py"
+      - "scripts/cube_conquer_lrat_toolchain_smoke.py"
+      - ".github/workflows/cube-conquer-lrat-integration.yml"
+  push:
+    branches: ["research/cube-conquer-lrat-prototype-20261213"]
+
+permissions:
+  contents: read
+
+jobs:
+  march-cadical-drat-lrat-cakelpr:
+    name: March_cu → CaDiCaL → DRAT-trim/LRAT → CakeLPR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git
+      - name: Build pinned March_cu
+        run: |
+          git clone https://github.com/marijnheule/CnC.git third_party/CnC
+          git -C third_party/CnC checkout 705b60c6491ef2b61988b3ce6ac674be1b90571d
+          make -C third_party/CnC/march_cu -j2
+          sha256sum third_party/CnC/march_cu/march_cu
+      - name: Build pinned CaDiCaL
+        run: |
+          git clone https://github.com/arminbiere/cadical.git third_party/cadical
+          git -C third_party/cadical checkout e4d9bd93af444c6575a908a24da2c4130cb2a1c7
+          cd third_party/cadical
+          ./configure
+          make -j2
+          ./build/cadical --version
+          sha256sum ./build/cadical
+      - name: Build pinned DRAT-trim converter/checker
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
+          make -C third_party/drat-trim drat-trim
+          third_party/drat-trim/drat-trim -h
+          sha256sum third_party/drat-trim/drat-trim
+      - name: Build pinned CakeLPR checker
+        run: |
+          git clone https://github.com/tanyongkiam/cake_lpr.git third_party/cake_lpr
+          git -C third_party/cake_lpr checkout 033aad53d1733bd4b8ca41cf6f1b5fb5d84f8de2
+          make -C third_party/cake_lpr
+          sha256sum third_party/cake_lpr/cake_lpr
+      - name: Run RRE cube verifier tests
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m compileall -q rre scripts tests
+          python -m pytest -q tests/test_cube_and_conquer.py
+      - name: Execute real March_cu/CaDiCaL/DRAT-trim/CakeLPR pipeline
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/cube_conquer_lrat_toolchain_smoke.py             --march-cu "$PWD/third_party/CnC/march_cu/march_cu"             --cadical "$PWD/third_party/cadical/build/cadical"             --drat-trim "$PWD/third_party/drat-trim/drat-trim"             --cake-lpr "$PWD/third_party/cake_lpr/cake_lpr"             --output-dir artifacts/cube-conquer-lrat-smoke
+      - name: Upload toolchain evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-cube-conquer-lrat-smoke-${{ github.run_id }}
+          path: artifacts/cube-conquer-lrat-smoke/
+          if-no-files-found: warn
+          retention-days: 90
