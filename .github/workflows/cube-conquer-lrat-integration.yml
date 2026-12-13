@@ -29,7 +29,9 @@ jobs:
         run: |
           git clone https://github.com/marijnheule/CnC.git third_party/CnC
           git -C third_party/CnC checkout 705b60c6491ef2b61988b3ce6ac674be1b90571d
-          make -C third_party/CnC/march_cu -j2
+          # March_cu's legacy C source uses `false` as a struct member name.
+          # GCC 15 defaults to C23, where `false` is a keyword; pin GNU C17.
+          make -C third_party/CnC/march_cu CC='gcc -std=gnu17' -j2
           sha256sum third_party/CnC/march_cu/march_cu
       - name: Build pinned CaDiCaL
         run: |
