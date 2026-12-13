@@ -47,6 +47,129 @@ def enumerate_cubes(split_variables: Sequence[int], variable_count: int) -> list
     ]
 
 
+
+def parse_march_cu_cubes(
+    cube_file: str | Path, variable_count: int
+) -> list[tuple[int, ...]]:
+    """Parse March_cu's -o output (inccnf 'a ... 0' records) strictly."""
+    if type(variable_count) is not int or variable_count < 0:
+        raise ValueError("variable_count must be a non-negative integer")
+    cubes: list[tuple[int, ...]] = []
+    for line_number, raw_line in enumerate(
+        Path(cube_file).read_text(encoding="ascii").splitlines(), start=1
+    ):
+        line = raw_line.strip()
+        if not line or line.startswith("c"):
+            continue
+        tokens = line.split()
+        if len(tokens) < 2 or tokens[0] != "a" or tokens[-1] != "0":
+            raise ValueError(f"invalid March_cu cube record on line {line_number}")
+        try:
+            assumptions = tuple(int(token) for token in tokens[1:-1])
+        except ValueError as exc:
+            raise ValueError(f"non-integer literal on March_cu line {line_number}") from exc
+        assigned: set[int] = set()
+        for literal in assumptions:
+            if literal == 0 or abs(literal) > variable_count:
+                raise ValueError(f"literal outside parent CNF on March_cu line {line_number}")
+            variable = abs(literal)
+            if variable in assigned:
+                raise ValueError(f"variable assigned more than once on March_cu line {line_number}")
+            assigned.add(variable)
+        cubes.append(assumptions)
+    if not cubes:
+        raise ValueError("March_cu emitted no cube records")
+    return cubes
+
+
+def verify_cube_partition(
+    cubes: Sequence[Sequence[int]], variable_count: int
+) -> dict[str, Any]:
+    """Prove that arbitrary-depth cubes are pairwise disjoint and cover 2^n.
+
+    The verifier treats each cube as a partial Boolean assignment and recursively
+    splits on the most frequently assigned remaining variable. A full cube
+    overlapping any other cube is rejected; an empty branch is a coverage gap.
+    This does not assume a fixed split depth or a fixed variable order.
+    """
+    if type(variable_count) is not int or variable_count < 0:
+        raise ValueError("variable_count must be a non-negative integer")
+    if not cubes:
+        raise ValueError("cube partition is empty")
+
+    encoded: list[tuple[int, int]] = []
+    normalized: list[tuple[int, ...]] = []
+    for cube in cubes:
+        positive = 0
+        negative = 0
+        literals: list[int] = []
+        for literal in cube:
+            if type(literal) is not int or literal == 0 or abs(literal) > variable_count:
+                raise ValueError("cube contains an invalid DIMACS literal")
+            bit = 1 << (abs(literal) - 1)
+            if (positive | negative) & bit:
+                raise ValueError("cube assigns a variable more than once")
+            if literal > 0:
+                positive |= bit
+            else:
+                negative |= bit
+            literals.append(literal)
+        encoded.append((positive, negative))
+        normalized.append(tuple(literals))
+
+    full_mask = (1 << variable_count) - 1
+
+    def covers_exactly_one_subspace(
+        state: tuple[tuple[int, int], ...], remaining: int
+    ) -> bool:
+        if not state:
+            return False
+        if any(((positive | negative) & remaining) == 0 for positive, negative in state):
+            return len(state) == 1
+
+        frequencies: dict[int, int] = {}
+        for positive, negative in state:
+            mask = (positive | negative) & remaining
+            while mask:
+                bit = mask & -mask
+                frequencies[bit] = frequencies.get(bit, 0) + 1
+                mask ^= bit
+        if not frequencies:
+            return len(state) == 1
+
+        pivot = max(frequencies, key=lambda bit: (frequencies[bit], -bit))
+        next_remaining = remaining ^ pivot
+        zero_branch: list[tuple[int, int]] = []
+        one_branch: list[tuple[int, int]] = []
+        for positive, negative in state:
+            if negative & pivot:
+                zero_branch.append((positive, negative ^ pivot))
+            elif positive & pivot:
+                one_branch.append((positive ^ pivot, negative))
+            else:
+                zero_branch.append((positive, negative))
+                one_branch.append((positive, negative))
+        return (
+            covers_exactly_one_subspace(tuple(zero_branch), next_remaining)
+            and covers_exactly_one_subspace(tuple(one_branch), next_remaining)
+        )
+
+    if not covers_exactly_one_subspace(tuple(encoded), full_mask):
+        raise ValueError("March_cu cubes overlap or do not cover the complete assignment space")
+
+    volume = sum(1 << (variable_count - len(cube)) for cube in normalized)
+    total = 1 << variable_count
+    if volume != total:
+        raise ValueError("cube partition volume does not equal the complete assignment space")
+    return {
+        "verified": True,
+        "cube_count": len(normalized),
+        "variable_count": variable_count,
+        "covered_assignments": total,
+        "volume_sum": volume,
+        "partition_kind": "variable-depth-disjoint-exhaustive",
+    }
+
 def write_child_cnf(
     parent_cnf: str | Path, assumptions: Sequence[int], output_cnf: str | Path
 ) -> str:
