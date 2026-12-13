@@ -78,7 +78,7 @@
 - RRE belirli 328 çekirdeği ve belirli yerel arama komşuluklarını eledi.
 - Henüz doğrulanmış K43 tanığı yok.
 - 328 çekirdek kataloğunun eksiksizliği kanıtlanmadı.
-- Öncelik: katalog dışı çekirdeklerin kapsanması, circulant ailesinin tam denetimi ve iki-kenar-değişimi ailelerinin bağımsız yeniden üretimi.
+- Öncelik: katalog dışı çekirdeklerin kapsanması ve bilinen 656 çekirdeğin iki-kenar-değişimi komşuluklarının bağımsız yeniden üretimi. Circulant aile tam taramayla elenmiştir.
 
 ### 10. Öğrencinin katkısı ve yapay zekâ kullanımı
 - Öğrenci araştırma sorusunu, ana stratejiyi, hangi yapısal ailelerin önceliklendirileceğini ve hangi kanıt standardının aranacağını belirledi.
