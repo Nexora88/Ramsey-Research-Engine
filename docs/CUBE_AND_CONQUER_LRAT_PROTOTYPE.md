@@ -24,9 +24,7 @@ proof, or checker rejection leaves the campaign inconclusive.
 
 The first prototype deliberately limits explicit enumeration to at most
 (2^{20}) cubes. This is a manifest/verification layer, not a scalable
-lookahead cuber. A production March_cu or equivalent adapter must additionally
-record cuber version, decision trace, cube assumptions, parent formula hash,
-and a complete cube-coverage certificate.
+lookahead cuber. The March_cu adapter and complete variable-depth cube-coverage certificate are now implemented in this PR; the real-tool smoke workflow records the pinned cuber source commit and exact raw partition file/hash.
 
 ## DRAT to LRAT adapter contract
 
@@ -42,11 +40,7 @@ explicitly **not** proof verification. The LRAT checker adapter accepts a
 result only on exit code zero and an exact configured success-marker line.
 Timeouts and all other outcomes are not verified.
 
-No particular LRAT tool is bundled or represented as tested by this PR.
-Before a publication-grade run, select a concrete maintained converter and
-independent LRAT checker, pin their source commits, build reproducibly, and add
-integration tests using real certificates. Compare proof size, conversion
-time, checker time, and peak RSS against the existing DRAT-trim baseline.
+This PR now includes a real smoke integration using pinned DRAT-trim `-L` and CakeLPR commits, built from source and tested on actual generated child proofs. The workflow is intentionally a small correctness fixture; publication-grade runs still need large-certificate resource tests and proof-size/conversion/checker/RSS comparisons.
 
 ## Reproducibility and scope
 
