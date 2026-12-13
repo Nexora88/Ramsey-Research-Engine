@@ -147,3 +147,12 @@ def test_dimacs_header_counts_auxiliary_variables_and_constraints():
     assert f"p cnf {formula.variable_count} {formula.clause_count}" in text
     assert f"c auxiliary_variables {formula.auxiliary_variable_count}" in text
     assert f"c neighborhood_interval_constraints {formula.neighborhood_interval_constraints}" in text
+
+
+def test_k43_fixed_core_defaults_to_k4_only():
+    pytest.importorskip("pysat.card")
+    core = decode_graph6_catalog(Path("data/mckay_r55_42some.graph6").read_bytes())[0]
+    formula = build_extension_cnf(core)
+    assert formula.variable_count == 42
+    assert formula.auxiliary_variable_count == 0
+    assert formula.neighborhood_interval_constraints == 0
