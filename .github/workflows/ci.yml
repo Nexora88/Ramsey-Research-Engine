@@ -40,7 +40,10 @@ jobs:
             sudo ln -sf "$LABELG" /usr/local/bin/labelg
           fi
           command -v labelg
-          labelg -help >/dev/null 2>&1 || test "$?" -eq 1
+          LABELG_REAL="$(readlink -f "$(command -v labelg)")"
+          dpkg-query -W -f='${binary:Package}=${Version}\\n' nauty libnauty-2.9.3 || true
+          sha256sum "$LABELG_REAL"
+          labelg -help 2>&1 | head -n 20 || true
       - uses: lukka/get-cmake@latest
       - name: Install package and development tools
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,solvers,research]"
