@@ -1,0 +1,252 @@
+"""Auditable Cube-and-Conquer proof coverage and configurable DRAT/LRAT adapters.
+
+The module does not implement a SAT solver, a DRAT-to-LRAT converter, or an LRAT
+checker. It orchestrates explicitly supplied, independently pinned tools and
+only reports a cube campaign as verified when the partition is exhaustive and
+every child proof is accepted against its exact child CNF.
+"""
+from __future__ import annotations
+
+import hashlib
+import itertools
+import json
+import math
+import platform
+import subprocess
+import time
+from pathlib import Path
+from typing import Any, Sequence
+
+from .proof import read_dimacs
+from .external_proof import verify_with_drat_trim
+
+
+def sha256_file(path: str | Path) -> str:
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def enumerate_cubes(split_variables: Sequence[int], variable_count: int) -> list[tuple[int, ...]]:
+    """Return the complete, disjoint Boolean partition over selected variables."""
+    if type(variable_count) is not int or variable_count < 0:
+        raise ValueError("variable_count must be a non-negative integer")
+    variables = tuple(split_variables)
+    if len(set(variables)) != len(variables):
+        raise ValueError("split variables must be unique")
+    if any(type(v) is not int or v < 1 or v > variable_count for v in variables):
+        raise ValueError("split variables must be valid positive DIMACS variables")
+    if len(variables) > 20:
+        raise ValueError("refusing to materialize more than 2^20 cubes")
+    return [
+        tuple(v if bit else -v for v, bit in zip(variables, bits, strict=True))
+        for bits in itertools.product((False, True), repeat=len(variables))
+    ]
+
+
+def write_child_cnf(
+    parent_cnf: str | Path, assumptions: Sequence[int], output_cnf: str | Path
+) -> str:
+    """Write parent CNF plus cube assumptions as unit clauses; return its SHA-256."""
+    variable_count, clauses = read_dimacs(parent_cnf)
+    if any(type(lit) is not int or lit == 0 or abs(lit) > variable_count for lit in assumptions):
+        raise ValueError("cube contains an invalid DIMACS literal")
+    if len({abs(lit) for lit in assumptions}) != len(assumptions):
+        raise ValueError("cube assigns a variable more than once")
+    target = Path(output_cnf)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("w", encoding="ascii", newline="\n") as stream:
+        stream.write(f"p cnf {variable_count} {len(clauses) + len(assumptions)}\n")
+        for clause in clauses:
+            stream.write(" ".join(map(str, clause)) + " 0\n")
+        for literal in assumptions:
+            stream.write(f"{literal} 0\n")
+    return sha256_file(target)
+
+
+def verify_cube_campaign(
+    manifest_path: str | Path,
+    *,
+    drat_trim_checker: str | Path,
+    timeout_seconds: float = 3600.0,
+) -> dict[str, Any]:
+    """Verify exhaustive cube coverage and every child DRAT proof independently.
+
+    Manifest paths are relative to the manifest directory. Each cube record
+    contains assumptions, child_cnf, child_sha256, proof, and proof_sha256.
+    """
+    manifest_file = Path(manifest_path)
+    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    if manifest.get("schema") != "rre.cube-campaign" or manifest.get("schema_version") != 1:
+        raise ValueError("unsupported cube campaign manifest schema")
+    parent = (manifest_file.parent / manifest["parent_cnf"]).resolve()
+    if not parent.is_file() or sha256_file(parent) != manifest.get("parent_sha256"):
+        raise ValueError("parent CNF is missing or its SHA-256 does not match")
+    variable_count, _ = read_dimacs(parent)
+    expected = enumerate_cubes(manifest.get("split_variables", []), variable_count)
+    records = manifest.get("cubes")
+    if not isinstance(records, list) or len(records) != len(expected):
+        raise ValueError("cube manifest does not contain the complete expected partition")
+
+    by_cube: dict[tuple[int, ...], dict[str, Any]] = {}
+    for record in records:
+        assumptions = tuple(record.get("assumptions", []))
+        if assumptions in by_cube:
+            raise ValueError("duplicate cube assignment")
+        by_cube[assumptions] = record
+    if set(by_cube) != set(expected):
+        raise ValueError("cube assignments are not an exhaustive disjoint partition")
+
+    results: list[dict[str, Any]] = []
+    for assumptions in expected:
+        record = by_cube[assumptions]
+        child = (manifest_file.parent / record["child_cnf"]).resolve()
+        proof = (manifest_file.parent / record["proof"]).resolve()
+        if not child.is_file() or not proof.is_file():
+            raise FileNotFoundError("child CNF or proof file is missing")
+        if sha256_file(child) != record.get("child_sha256"):
+            raise ValueError("child CNF SHA-256 mismatch")
+        if sha256_file(proof) != record.get("proof_sha256"):
+            raise ValueError("proof SHA-256 mismatch")
+        import tempfile
+
+        with tempfile.TemporaryDirectory(prefix="rre-cube-check-") as temporary:
+            rebuilt = Path(temporary) / "rebuilt.cnf"
+            rebuilt_hash = write_child_cnf(parent, assumptions, rebuilt)
+            if rebuilt_hash != sha256_file(child):
+                raise ValueError("child CNF is not exactly parent CNF plus cube assumptions")
+        checked = verify_with_drat_trim(
+            child, proof, drat_trim_checker, timeout_seconds=timeout_seconds
+        )
+        results.append({
+            "assumptions": list(assumptions),
+            "status": checked["status"],
+            "verified": checked["verified"],
+            "child_cnf_sha256": checked["cnf_sha256"],
+            "proof_sha256": checked["proof_sha256"],
+            "checker_commit": checked["checker_commit"],
+            "elapsed_seconds": checked["elapsed_seconds"],
+        })
+
+    all_verified = len(results) == len(expected) and all(item["verified"] for item in results)
+    return {
+        "schema": "rre.cube-campaign-result",
+        "schema_version": 1,
+        "status": "verified" if all_verified else "inconclusive",
+        "verified": all_verified,
+        "parent_cnf_sha256": manifest["parent_sha256"],
+        "split_variables": list(manifest.get("split_variables", [])),
+        "expected_cubes": len(expected),
+        "verified_cubes": sum(item["verified"] for item in results),
+        "platform": platform.platform(),
+        "cubes": results,
+        "interpretation": (
+            "Every assignment to the split variables is covered exactly once, "
+            "and every child DRAT proof was accepted against its exact parent-plus-assumptions CNF."
+            if all_verified else
+            "At least one child proof was not independently accepted; no parent UNSAT conclusion follows."
+        ),
+    }
+
+
+def _run_template_command(
+    command: Sequence[str],
+    substitutions: dict[str, str],
+    *,
+    timeout_seconds: float,
+) -> dict[str, Any]:
+    if not command or not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
+        raise ValueError("a command and positive finite timeout are required")
+    argv = [part.format(**substitutions) for part in command]
+    started = time.perf_counter()
+    try:
+        completed = subprocess.run(
+            argv, check=False, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=timeout_seconds,
+        )
+        timed_out = False
+        return_code: int | None = completed.returncode
+        stdout, stderr = completed.stdout or "", completed.stderr or ""
+    except subprocess.TimeoutExpired as exc:
+        timed_out = True
+        return_code = None
+        stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+        stderr = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+    return {
+        "argv": argv, "return_code": return_code, "timed_out": timed_out,
+        "elapsed_seconds": time.perf_counter() - started,
+        "stdout": stdout, "stderr": stderr,
+    }
+
+
+def convert_drat_to_lrat(
+    cnf_path: str | Path,
+    drat_path: str | Path,
+    lrat_path: str | Path,
+    *,
+    converter_command: Sequence[str],
+    timeout_seconds: float = 3600.0,
+) -> dict[str, Any]:
+    """Run a caller-pinned converter command using {cnf}, {drat}, {lrat} placeholders."""
+    cnf, drat, lrat = Path(cnf_path), Path(drat_path), Path(lrat_path)
+    if not cnf.is_file() or not drat.is_file():
+        raise FileNotFoundError("CNF and DRAT input files must exist")
+    lrat.parent.mkdir(parents=True, exist_ok=True)
+    run = _run_template_command(
+        converter_command,
+        {"cnf": str(cnf), "drat": str(drat), "lrat": str(lrat)},
+        timeout_seconds=timeout_seconds,
+    )
+    converted = not run["timed_out"] and run["return_code"] == 0 and lrat.is_file()
+    return {
+        "schema": "rre.drat-to-lrat-conversion",
+        "schema_version": 1,
+        "status": "converted" if converted else ("timeout" if run["timed_out"] else "failed"),
+        "converted": converted,
+        "cnf_sha256": sha256_file(cnf),
+        "drat_sha256": sha256_file(drat),
+        "lrat_sha256": sha256_file(lrat) if converted else None,
+        **run,
+        "interpretation": "Conversion is not proof verification; independently check the LRAT output.",
+    }
+
+
+def verify_lrat_with_checker(
+    cnf_path: str | Path,
+    lrat_path: str | Path,
+    *,
+    checker_command: Sequence[str],
+    success_marker: str,
+    timeout_seconds: float = 3600.0,
+) -> dict[str, Any]:
+    """Run an explicitly configured LRAT checker; require exit 0 and its exact marker."""
+    cnf, lrat = Path(cnf_path), Path(lrat_path)
+    if not cnf.is_file() or not lrat.is_file():
+        raise FileNotFoundError("CNF and LRAT input files must exist")
+    if not success_marker.strip():
+        raise ValueError("success_marker must be explicit and non-empty")
+    run = _run_template_command(
+        checker_command,
+        {"cnf": str(cnf), "lrat": str(lrat)},
+        timeout_seconds=timeout_seconds,
+    )
+    accepted = (
+        not run["timed_out"] and run["return_code"] == 0
+        and success_marker in run["stdout"].splitlines()
+    )
+    return {
+        "schema": "rre.external-lrat-check",
+        "schema_version": 1,
+        "status": "verified" if accepted else ("timeout" if run["timed_out"] else "not_verified"),
+        "verified": accepted,
+        "cnf_sha256": sha256_file(cnf),
+        "lrat_sha256": sha256_file(lrat),
+        "success_marker": success_marker,
+        **run,
+        "interpretation": (
+            "The configured external checker accepted the LRAT proof against this exact CNF."
+            if accepted else "No independently accepted LRAT proof result was obtained."
+        ),
+    }
