@@ -8,7 +8,7 @@ For any valid (5,5,43)-colouring, every vertex has red and blue degree between 1
 
 A circulant is vertex-transitive. If any monochromatic K5 exists, a cyclic shift sends one of its vertices to vertex 0. Therefore it is enough to find a monochromatic K4 in the red or blue neighbourhood of vertex 0. The C++20 enumerator stores one such K4 for every degree-feasible representative. The Python checker independently verifies the exact colour of all ten edges of every recorded five-vertex set and checks complete mask coverage.
 
-## Local prototype result (to be confirmed by the pinned GitHub Actions run)
+## Locally reproduced result (GitHub Actions rerun pending)
 
 - Colour-complement representatives: 1,048,576.
 - Excluded immediately by the necessary degree bound: 401,930.
@@ -17,7 +17,7 @@ A circulant is vertex-transitive. If any monochromatic K5 exists, a cyclic shift
 - Blue K5 witnesses: 94,838.
 - Representatives without a monochromatic K5 witness: 0.
 
-This is a complete exclusion of the 43-vertex circulant family, not a proof that no K43 graph exists. The certificate is a per-mask witness list; its SHA-256 is computed in CI and independently checked.
+This is a complete exclusion of the 43-vertex circulant family, not a proof that no K43 graph exists. The local C++20 run completed in 1.44516 seconds. A separate Python direct-edge checker independently verified all 646,646 witnesses and complete mask coverage in 2.55 seconds. The witness CSV is 12,066,613 bytes with SHA-256 `3eb6efb17a964b56cd1a83222bf4ac339ec232b576a0e4c24494f57b8d24a93a`. The complete local archive SHA-256 is `036af741426101d54fcc544259226faee477b5b0b07629e1ae1d0882ff875753`. The branch-specific GitHub Actions workflow is authored but has not yet produced a hosted run artifact.
 
 ## Reproduction
 
