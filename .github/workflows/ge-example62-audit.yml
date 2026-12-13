@@ -1,25 +1,31 @@
-name: Ge et al. Example 6.2 independent bitset certificate
+name: Ge et al. Example 6.2 independent exhaustive certificates
 
 on:
   pull_request:
     branches: [main]
     paths:
       - "scripts/audit_ge_2022_example_6_2_bitset.py"
+      - "scripts/audit_ge_2022_example_6_2_matrix.py"
       - "tests/test_ge_2022_example_6_2_bitset_audit.py"
+      - "tests/test_ge_2022_example_6_2_matrix_audit.py"
+      - "docs/GE_2022_EXAMPLE_6_2_INDEPENDENT_AUDIT.md"
       - ".github/workflows/ge-example62-audit.yml"
   push:
     branches:
       - research/ge-example62-independent-bitset-audit-20261212
     paths:
       - "scripts/audit_ge_2022_example_6_2_bitset.py"
+      - "scripts/audit_ge_2022_example_6_2_matrix.py"
       - "tests/test_ge_2022_example_6_2_bitset_audit.py"
+      - "tests/test_ge_2022_example_6_2_matrix_audit.py"
+      - "docs/GE_2022_EXAMPLE_6_2_INDEPENDENT_AUDIT.md"
       - ".github/workflows/ge-example62-audit.yml"
 
 permissions:
   contents: read
 
 jobs:
-  independent-bitset-certificate:
+  independent-exhaustive-certificates:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -31,18 +37,24 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,research]"
-      - name: Run independent exhaustive bitset audit
+      - name: Run bitset exhaustive audit
         run: |
-          mkdir -p artifacts/ge-example62-bitset-audit
-          python scripts/audit_ge_2022_example_6_2_bitset.py > artifacts/ge-example62-bitset-audit/result.json
+          mkdir -p artifacts/ge-example62-audit
+          python scripts/audit_ge_2022_example_6_2_bitset.py > artifacts/ge-example62-audit/bitset-result.json
+      - name: Run explicit-matrix exhaustive audit
+        run: |
+          python scripts/audit_ge_2022_example_6_2_matrix.py > artifacts/ge-example62-audit/matrix-result.json
       - name: Run exact regression assertions
-        run: python -m pytest -q tests/test_ge_2022_example_6_2_bitset_audit.py
-      - name: Hash raw audit certificate
-        run: sha256sum artifacts/ge-example62-bitset-audit/result.json
-      - name: Upload raw audit certificate
+        run: |
+          python -m pytest -q tests/test_ge_2022_example_6_2_bitset_audit.py tests/test_ge_2022_example_6_2_matrix_audit.py
+      - name: Hash raw audit certificates and source note
+        run: |
+          sha256sum artifacts/ge-example62-audit/*.json
+          sha256sum docs/GE_2022_EXAMPLE_6_2_INDEPENDENT_AUDIT.md
+      - name: Upload raw independent audit certificates
         uses: actions/upload-artifact@v4
         with:
-          name: ge-example62-independent-bitset-certificate
-          path: artifacts/ge-example62-bitset-audit/
+          name: ge-example62-two-implementation-certificates
+          path: artifacts/ge-example62-audit/
           if-no-files-found: error
           retention-days: 90
