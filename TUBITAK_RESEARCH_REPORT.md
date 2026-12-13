@@ -69,6 +69,18 @@ RRE (Ramsey Research Engine) aşağıdaki aşamalardan oluşur:
 
 Glucose4, Boolean CNF uzatma formüllerinde SAT çözümü için kullanılır. Z3 ve cvc5 gibi SMT çözücüleri farklı formülasyonları ve karşılaştırmalı deneyleri incelemek için yararlıdır; ancak her çözücünün rolü, çıktı biçimi ve kanıt desteği ayrı kaydedilmelidir. Bir çözücünün UNKNOWN veya zaman aşımı sonucu matematiksel bir eleme değildir.
 
+## 4.1. Çalışma takvimi
+
+Aşağıdaki aşamalar proje kayıtlarıyla eşleştirilmelidir. Kesin başlangıç/bitiş tarihleri GitHub commit geçmişi ve öğrencinin çalışma kayıtlarından alınmalı; tahminî tarih yazılmamalıdır.
+
+| Aşama | Yapılan çalışma | Gerçek tarih aralığı |
+|---|---|---|
+| Problem ve kaynak incelemesi | Ramsey problemi, Exoo ve Ge et al. çalışmaları, 42 düğümlü kaynak verisinin incelenmesi | [Gerçek tarihler eklenecek] |
+| Matematiksel model | K5 doğrulama, 42→43 uzatma, K4 tabanlı SAT maddeleri, renk tümleyeni simetrisi | [Gerçek tarihler eklenecek] |
+| Araştırma motoru | Python/C++20 doğrulayıcıları, SAT arayüzleri, deney manifestleri ve testler | [Gerçek tarihler eklenecek] |
+| Deney ve kanıt denetimi | 328 çekirdek, yerel onarım, circulant taraması, DRAT ve bağımsız sayım | [Gerçek tarihler eklenecek] |
+| Raporlama | Bulguların sınıflandırılması, sınırlılıkların yazılması ve sunum hazırlığı | [Gerçek tarihler eklenecek] |
+
 ## 5. Deneyler ve doğrulanmış bulgular
 
 ### 5.1. McKay 328 çekirdek uzatma deneyi
@@ -168,6 +180,14 @@ Bu çalışmada 328 temsilci 42 düğümlü çekirdeğin bir düğümle uzatma f
 ## 8. Öğrencinin katkısı ve yapay zekâ kullanımı
 
 Öğrenci araştırma sorusunu, ana araştırma yönünü, yapısal arama stratejilerinin önceliklendirilmesini ve deneylerden beklenen doğrulama koşullarını belirlemiştir. Kod taslağı oluşturma, sözdizimi, hata ayıklama ve dokümantasyon süreçlerinde yapay zekâ destekli geliştirme asistanından yararlanılmıştır. Bu nedenle projenin tüm kodlarının öğrenci tarafından tek başına yazıldığı iddia edilmemektedir. Öğrenci, başvuruya koyduğu her matematiksel iddiayı, kod parçasını, deney parametresini ve sonucu anlayabilmeli ve jüriye açıklayabilmelidir. Glucose4, Z3, cvc5, CaDiCaL, Kissat, DRAT-trim, CakeLPR ve nauty gibi üçüncü taraf araçlar kendi lisansları ve katkılarıyla anılmalıdır.
+
+## 8.1. Öneriler
+
+1. 328 temsilcinin dışındaki 42 düğümlü çekirdekleri kapsamak için izomorfizmden arındırılmış tam üretim (canonical augmentation) yöntemi araştırılmalıdır.
+2. Bağımsız açık kaynak çalışmada raporlanan iki-kenar-değişimi ailesi RRE içinde yeniden uygulanmalı; her son çizge tam K5 doğrulamasından geçirilmeli ve uzatma UNSAT kapsamı ayrı belgelenmelidir.
+3. Ge et al. Example 6.2 sayım farkı, ham sertifika ve iki uygulamayla birlikte bağımsız bir uzman veya makale yazarı tarafından incelenmelidir.
+4. Angeltveit–McKay çalışmasının tam LP ve gluing ispatı küçük örnekten büyük ölçeğe doğru yeniden üretilmelidir.
+5. Her yeni UNSAT iddiası için formül hash'i, kanıt hash'i ve bağımsız proof-checker çıktısı korunmalı; UNKNOWN veya zaman aşımı sonuç olarak raporlanmamalıdır.
 
 ## 9. Sınırlılıklar ve açık işler
 
