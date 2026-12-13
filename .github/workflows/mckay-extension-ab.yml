@@ -1,0 +1,69 @@
+name: McKay 328-core paired baseline-strengthened A-B
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/mckay-extension-ab.yml"
+      - "rre/extension.py"
+      - "rre/cli.py"
+      - "rre/structural.py"
+      - "data/mckay_r55_42some.graph6"
+      - "data/mckay_r55_42some.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rre-mckay-328-ab-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  paired-ab:
+    name: "328 cores / ${{ matrix.mode }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - mode: baseline-k4-only
+            extra_args: "--no-neighborhood-bounds"
+          - mode: strengthened-r45-intervals
+            extra_args: "--neighborhood-bounds"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Build pinned DRAT-trim checker
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Install pinned RRE dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers,research]"
+      - name: Run all 328 supplied cores
+        run: |
+          mkdir -p "runs/mckay-328-ab/${{ matrix.mode }}"
+          python -m rre.cli extend-mckay \
+            --output-dir "runs/mckay-328-ab/${{ matrix.mode }}" \
+            --limit 328 \
+            --no-resume \
+            --drat-trim-checker third_party/drat-trim/drat-trim \
+            --proof-timeout-seconds 1800 \
+            ${{ matrix.extra_args }} \
+            --json | tee "runs/mckay-328-ab/${{ matrix.mode }}/summary.json"
+      - name: Upload complete mode evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-mckay-328-ab-${{ matrix.mode }}-${{ github.run_id }}
+          path: runs/mckay-328-ab/${{ matrix.mode }}/
+          if-no-files-found: warn
+          retention-days: 30

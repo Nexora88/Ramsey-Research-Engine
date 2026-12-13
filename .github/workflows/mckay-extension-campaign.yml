@@ -59,6 +59,7 @@ jobs:
           python -m rre.cli extend-mckay \
             --output-dir runs/mckay-42-to-43 \
             --limit 328 \
+            --no-neighborhood-bounds \
             --drat-trim-checker third_party/drat-trim/drat-trim \
             --proof-timeout-seconds 1800 \
             --json | tee runs/mckay-42-to-43-summary.json

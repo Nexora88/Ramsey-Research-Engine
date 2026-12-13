@@ -127,8 +127,16 @@ def main() -> None:
     extension.add_argument("--no-resume", action="store_true")
     extension.add_argument("--drat-trim-checker", default=None)
     extension.add_argument("--proof-timeout-seconds", type=float, default=600.0)
-    extension.add_argument("--no-neighborhood-bounds", action="store_true",
-                           help="disable R(4,5,n) degree/edge-interval constraints for A/B comparison")
+    neighborhood_group = extension.add_mutually_exclusive_group()
+    neighborhood_group.add_argument(
+        "--neighborhood-bounds", dest="neighborhood_bounds", action="store_true",
+        help="enable R(4,5,n) degree/edge-interval constraints (benchmark global searches)",
+    )
+    neighborhood_group.add_argument(
+        "--no-neighborhood-bounds", dest="neighborhood_bounds", action="store_false",
+        help="use the K4-only fixed-core extension encoding (default)",
+    )
+    extension.set_defaults(neighborhood_bounds=False)
     extension.add_argument("--json", action="store_true")
     verify_drup_cmd = sub.add_parser("verify-drup")
     verify_drup_cmd.add_argument("--cnf", required=True)
@@ -170,7 +178,7 @@ def main() -> None:
             args.output_dir, limit=args.limit, resume=not args.no_resume,
             drat_trim_checker=args.drat_trim_checker,
             proof_timeout_seconds=args.proof_timeout_seconds,
-            neighborhood_bounds=not args.no_neighborhood_bounds,
+            neighborhood_bounds=args.neighborhood_bounds,
         )
         _emit(result, args.json)
     elif args.command == "verify-drat-external":
