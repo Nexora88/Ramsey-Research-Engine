@@ -14,11 +14,12 @@ import math
 import platform
 import subprocess
 import time
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
-from .proof import read_dimacs
 from .external_proof import verify_with_drat_trim
+from .proof import read_dimacs
 
 
 def sha256_file(path: str | Path) -> str:
