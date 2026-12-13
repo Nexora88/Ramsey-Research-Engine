@@ -113,7 +113,7 @@ def test_local_neighborhood_edge_claims_are_not_applied_to_invalid_graphs():
 def test_verified_premise_activates_lower_and_upper_local_checks(monkeypatch):
     # Synthetic plumbing test: the verifier is stubbed so this deliberately
     # non-Ramsey graph exercises the conditional interval-reporting branch.
-    import rre.structural as structural
+    from rre import structural
 
     edges = [(0, vertex) for vertex in range(1, 19)]
     graph = Graph.from_edges(43, edges)
