@@ -25,6 +25,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--march-cu", required=True)
     parser.add_argument("--cadical", required=True)
+    parser.add_argument("--kissat", required=True)
     parser.add_argument("--drat-trim", required=True)
     parser.add_argument("--cake-lpr", required=True)
     parser.add_argument("--output-dir", required=True)
@@ -63,13 +64,41 @@ def main() -> int:
         drat = out / f"child-{index:04d}.drat"
         lrat = out / f"child-{index:04d}.lrat"
         child_hash = write_child_cnf(parent, assumptions, child)
-        solved = run([args.cadical, str(child), str(drat)], timeout=180)
-        (out / f"cadical-{index:04d}.stdout.txt").write_text(solved.stdout, encoding="utf-8")
-        (out / f"cadical-{index:04d}.stderr.txt").write_text(solved.stderr, encoding="utf-8")
-        if solved.returncode != 20 or not drat.is_file() or drat.stat().st_size == 0:
+        cadical_process = subprocess.Popen(
+            [args.cadical, str(child), str(drat)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            encoding="utf-8", errors="replace",
+        )
+        kissat_process = subprocess.Popen(
+            [args.kissat, str(child)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            encoding="utf-8", errors="replace",
+        )
+        try:
+            cadical_stdout, cadical_stderr = cadical_process.communicate(timeout=180)
+            kissat_stdout, kissat_stderr = kissat_process.communicate(timeout=180)
+        except subprocess.TimeoutExpired:
+            cadical_process.kill()
+            kissat_process.kill()
+            cadical_process.communicate()
+            kissat_process.communicate()
+            raise RuntimeError(f"CaDiCaL/Kissat timeout on cube {index}")
+        (out / f"cadical-{index:04d}.stdout.txt").write_text(cadical_stdout, encoding="utf-8")
+        (out / f"cadical-{index:04d}.stderr.txt").write_text(cadical_stderr, encoding="utf-8")
+        (out / f"kissat-{index:04d}.stdout.txt").write_text(kissat_stdout, encoding="utf-8")
+        (out / f"kissat-{index:04d}.stderr.txt").write_text(kissat_stderr, encoding="utf-8")
+        if (
+            cadical_process.returncode != 20
+            or kissat_process.returncode != 20
+            or "s UNSATISFIABLE" not in cadical_stdout
+            or "s UNSATISFIABLE" not in kissat_stdout
+            or not drat.is_file()
+            or drat.stat().st_size == 0
+        ):
             raise RuntimeError(
-                f"CaDiCaL did not produce an UNSAT DRAT proof for cube {index}: "
-                f"exit={solved.returncode}, proof_exists={drat.is_file()}"
+                f"CaDiCaL/Kissat did not agree on UNSAT or CaDiCaL proof missing for cube {index}: "
+                f"cadical_exit={cadical_process.returncode}, kissat_exit={kissat_process.returncode}, "
+                f"proof_exists={drat.is_file()}"
             )
         records.append({
             "assumptions": list(assumptions),
@@ -95,6 +124,7 @@ def main() -> int:
         "toolchain": {
             "march_cu_source_commit": "705b60c6491ef2b61988b3ce6ac674be1b90571d",
             "cadical_source_commit": "e4d9bd93af444c6575a908a24da2c4130cb2a1c7",
+            "kissat_source_commit": "8af8e56f174b778aef3aa45af9f739b2a5f492c2",
             "drat_trim_source_commit": "2e3b2dc0ecf938addbd779d42877b6ed69d9a985",
             "cake_lpr_source_commit": "033aad53d1733bd4b8ca41cf6f1b5fb5d84f8de2",
         },
