@@ -147,11 +147,11 @@ def test_variable_depth_partition_rejects_invalid_coverage(cubes):
 def test_parse_march_cu_inccnf_cube_records(tmp_path):
     cube_file = tmp_path / "cubes.icnf"
     cube_file.write_text(
-        "c March_cu cube output\\n"
-        "a 1 0\\n"
-        "a -1 2 0\\n"
-        "a -1 -2 3 0\\n"
-        "a -1 -2 -3 0\\n",
+        "c March_cu cube output\n"
+        "a 1 0\n"
+        "a -1 2 0\n"
+        "a -1 -2 3 0\n"
+        "a -1 -2 -3 0\n",
         encoding="ascii",
     )
     cubes = cc.parse_march_cu_cubes(cube_file, variable_count=3)
@@ -161,7 +161,7 @@ def test_parse_march_cu_inccnf_cube_records(tmp_path):
 
 def test_parse_march_cu_rejects_malformed_or_duplicate_literals(tmp_path):
     cube_file = tmp_path / "bad-cubes.icnf"
-    cube_file.write_text("a 1 -1 0\\n", encoding="ascii")
+    cube_file.write_text("a 1 -1 0\n", encoding="ascii")
     with pytest.raises(ValueError, match="more than once"):
         cc.parse_march_cu_cubes(cube_file, variable_count=2)
 
@@ -170,9 +170,9 @@ def test_march_cu_lrat_campaign_rebuilds_children_and_requires_cake_acceptance(
     tmp_path, monkeypatch
 ):
     parent = tmp_path / "parent.cnf"
-    parent.write_text("p cnf 1 2\\n1 0\\n-1 0\\n", encoding="ascii")
+    parent.write_text("p cnf 1 2\n1 0\n-1 0\n", encoding="ascii")
     partition = tmp_path / "cubes.icnf"
-    partition.write_text("a 0\\n", encoding="ascii")
+    partition.write_text("a 0\n", encoding="ascii")
     child = tmp_path / "child.cnf"
     cc.write_child_cnf(parent, [], child)
     drat = tmp_path / "child.drat"
