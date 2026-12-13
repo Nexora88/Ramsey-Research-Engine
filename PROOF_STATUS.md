@@ -1,7 +1,7 @@
 # Proof and Evidence Status
 
 **Researcher:** Ahmet Eymen Bakraç  
-**Last recorded status:** 2026-12-12 (UTC)
+**Last recorded status:** 2026-12-13 (UTC)
 
 ## Mathematical status
 RRE has not solved R(5,5). The project baseline is 43 ≤ R(5,5) ≤ 46. No verified K43 witness is recorded in the evidence summarized here. No new global upper-bound proof is recorded here.
@@ -14,15 +14,21 @@ RRE has not solved R(5,5). The project baseline is 43 ≤ R(5,5) ≤ 46. No veri
 
 ## Restricted proof-backed results
 - The earlier 10-core 42→43 pilot reported 10 UNSAT CNFs accepted by DRAT-trim. This excludes those exact encoded extension instances only, assuming archived formulas, proofs, and manifests match.
-- Later 328-core rebuild/proof-audit jobs reported success. Before claiming every core is proof-backed excluded, inspect per-core manifest, formula hash, proof hash, and checker output.
+- Full paired 328-core campaign (run 49092036977; artifact 16666713849): baseline and strengthened arms each recorded 328 UNSAT, 0 SAT, 0 inconclusive; all 328 per-core DRAT-trim checks were accepted. Independent rebuild matched all 328 CNFs and fresh DRAT-trim accepted all 328 proofs. Archive SHA-256 cdba1a6b81512b3343525980b6481b98aaf3b9849bafe7c9ef5d0241284b7787. This is a finite proof-backed exclusion for the exact one-vertex extension encodings of the 328 supplied cores only.
 - Compact repair UNSAT results, if validated, exclude only the exact fixed-edge neighbourhood encoded.
 
+- PR #84 Cube-and-Conquer prototype: toy fixture with 3 variables and 8 clauses had one exhaustive cube; CaDiCaL/Kissat returned UNSAT, DRAT-trim converted to LRAT, and CakeLPR accepted the exact LRAT. This verifies only a tiny smoke fixture, not K43-scale proof readiness.
+- A 656-record oriented McKay inventory represents 328 supplied graphs plus 328 colour complements; it passed graph6 round-trip and independent/RRE checks. It does not mean 656 distinct isomorphism classes.
+
 ## Inconclusive
-- K43, K44, K45 campaign run 48963988170 reported UNKNOWN for DFS, SAT, SMT, cvc5, and native DFS. No DRUP/Alethe artifacts were emitted in recorded logs. Neither SAT nor UNSAT follows.
+- K43 campaign run 48993014895 completed with UNKNOWN/timeouts and no verified witness or proof-backed UNSAT. Its artifact is 16629938940 (64,992,844 bytes; SHA-256 34dbd0b1f81e7a6aa6fb51b5de6dda7b4d09ff7616545a474247fc2bb4f2b6da). The older K43–K45 campaign run 48963988170 also reported UNKNOWN across its recorded solver paths.
 - Successful workflow conclusion means the experiment job completed, not a mathematical success.
 - K24 seed campaign failed with graph6 decoding error: need 276 bits, got 264. The offending record is not diagnosed in this snapshot.
-- Ge et al. Example 6.2 discrepancy in PR #76 remains under review.
+- Ge et al. Example 6.2: the second bitset implementation and regression tests passed CI, examining all 962,598 five-vertex subsets and reproducing 1 red / 11 blue K5s. The raw-certificate upload workflow was added on 2026-12-13 and remains to be observed; external expert/author review is not yet recorded. Treat as a provisional example-level discrepancy only.
 - Timeout, budget exhaustion, memory limit, missing proof, nonzero checker exit, or unverified model is inconclusive.
+
+- PR #84's new K43 campaign and two repair workflows were still pending at the latest inspection; their eventual status is OPEN until terminal and audited.
+- Angeltveit–McKay (2026) LP and gluing reproduction is still OPEN. The finite excess-identity test is not a substitute for that proof.
 
 ## Evidence needed
 A K43 lower-bound witness requires a complete 903-edge graph encoding, stable certificate, SHA-256, independent reconstruction, and exact confirmation that both graph and complement are K5-free.
