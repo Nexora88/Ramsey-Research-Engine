@@ -197,7 +197,7 @@ def _append_k43_neighborhood_constraints(
 
 
 def build_extension_cnf(
-    core: Graph, *, neighborhood_bounds: bool = True
+    core: Graph, *, neighborhood_bounds: bool = False
 ) -> ExtensionCNF:
     """Encode a fixed-core extension with optional R(4,5,n) local pruning.
 
@@ -262,7 +262,7 @@ def run_extension_campaign(
     resume: bool = True,
     drat_trim_checker: str | Path | None = None,
     proof_timeout_seconds: float = 600.0,
-    neighborhood_bounds: bool = True,
+    neighborhood_bounds: bool = False,
 ) -> dict[str, object]:
     """Run resumable Glucose4 fixed-core extension jobs with proof/model checks."""
     import json
