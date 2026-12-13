@@ -118,3 +118,49 @@ def test_drat_lrat_conversion_is_not_reported_as_verification(tmp_path, monkeypa
     assert result["converted"] is True
     assert result["status"] == "converted"
     assert "not proof verification" in result["interpretation"]
+
+
+def test_variable_depth_partition_is_disjoint_and_exhaustive():
+    cubes = [(1,), (-1, 2), (-1, -2, 3), (-1, -2, -3)]
+    result = cc.verify_cube_partition(cubes, variable_count=3)
+    assert result["verified"] is True
+    assert result["cube_count"] == 4
+    assert result["covered_assignments"] == 8
+    assert result["partition_kind"] == "variable-depth-disjoint-exhaustive"
+
+
+@pytest.mark.parametrize(
+    "cubes",
+    [
+        [(1,)],                         # leaves half the assignment space uncovered
+        [(1,), (2,)],                   # overlapping cubes
+        [(1,), (1,)],                   # duplicate cube
+        [(1, -1)],                      # contradictory duplicate variable
+        [(4,)],                         # literal outside the parent formula
+    ],
+)
+def test_variable_depth_partition_rejects_invalid_coverage(cubes):
+    with pytest.raises(ValueError):
+        cc.verify_cube_partition(cubes, variable_count=3)
+
+
+def test_parse_march_cu_inccnf_cube_records(tmp_path):
+    cube_file = tmp_path / "cubes.icnf"
+    cube_file.write_text(
+        "c March_cu cube output\\n"
+        "a 1 0\\n"
+        "a -1 2 0\\n"
+        "a -1 -2 3 0\\n"
+        "a -1 -2 -3 0\\n",
+        encoding="ascii",
+    )
+    cubes = cc.parse_march_cu_cubes(cube_file, variable_count=3)
+    assert cubes == [(1,), (-1, 2), (-1, -2, 3), (-1, -2, -3)]
+    assert cc.verify_cube_partition(cubes, variable_count=3)["verified"] is True
+
+
+def test_parse_march_cu_rejects_malformed_or_duplicate_literals(tmp_path):
+    cube_file = tmp_path / "bad-cubes.icnf"
+    cube_file.write_text("a 1 -1 0\\n", encoding="ascii")
+    with pytest.raises(ValueError, match="more than once"):
+        cc.parse_march_cu_cubes(cube_file, variable_count=2)
