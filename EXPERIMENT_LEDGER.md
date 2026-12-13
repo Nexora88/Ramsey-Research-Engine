@@ -53,3 +53,31 @@ Store immutable records, inputs, formulas, artifacts, and an index mapping exact
 7. Only then finalise the report, poster, and oral-presentation materials.
 
 Never delete failed runs. Append a superseding record and explain corrections.
+
+
+## Current audit snapshot — 2026-12-13
+
+| Experiment | Run / artifact | Re-audited result | Scope / interpretation |
+|---|---|---|---|
+| Paired 328-core baseline | Run 49083514920; artifact 16663644457 | 328 UNSAT, 0 SAT, 0 inconclusive; 328 DRAT-trim accepted; all manifest CNF/proof hashes match. ZIP SHA-256 `06c3570573bfc6f7410b153d5e3395dd82ff76e4da4af1f17b86f919fbbec111`. | Exact one-vertex extensions of the 328 supplied representatives only. |
+| Paired 328-core strengthened | Run 49083514920; artifact 16664187941 | 328 UNSAT, 0 SAT, 0 inconclusive; 328 DRAT-trim accepted; 84 neighborhood interval constraints per core. ZIP SHA-256 `4880b322e43ad878ac7191f18ade29ed6e4eaf48986054a54db326a13ced6d27`. | Same 328 core identities as baseline; strengthened encoding only. |
+| Independent 328 rebuild | Run 49094543977; artifact 16667749126 | 328/328 core hashes, CNF rebuild checks, proof hashes, and fresh DRAT-trim checks; zero failures. ZIP SHA-256 `e2107f750d76589689083ae96e357e4856e2ceb055fa3f2e3ac96e1dcef0ca50`. | Newer baseline DIMACS comment metadata differs; non-comment clauses and proof bytes match 328/328. |
+| K42 single-vertex cut discovery | Run 49083514915; artifact 16664276954 | 13,776 attempts; 13,776 exact-K5 rejections; 0 valid candidates; 0 new representatives. ZIP SHA-256 `c8ff9d2553608705947322ed43310edc181e51f52dcdc03e8f3a2af566c5b972`. | Only the documented cut-{v} toggle family. |
+| K43 multi-candidate repair | Run 49083514905; artifact 16666133781 | 12 unique candidates; 8 attempts; 6 verified local UNSAT; 2 UNKNOWN; 4 skipped. ZIP SHA-256 `b45d4368499ea3796c6028bbce57652073ee41c1f426f03950ba9c25d258c48a`. | The six UNSAT results exclude only their candidate-specific repair neighbourhoods. Do not rerun unchanged neighbourhoods. |
+| Ge et al. Example 6.2, two implementations | Run 49095201041; artifact 16668282819 | Both bitset and explicit-matrix implementations enumerate 962,598 five-sets; Example 6.2 = 1 red / 11 blue K5. ZIP SHA-256 `a777afbfecd79e3368f01e99595943ac533f9178c924543308a70aa32065ac5f`. | Example-level discrepancy only; external author/expert review pending. |
+| Cube-and-Conquer/LRAT smoke | Run 49093263844; artifact 16667860699 | One exhaustive cube, 3 variables, 8 clauses; CaDiCaL/Kissat UNSAT; DRAT→LRAT; CakeLPR accepted. ZIP SHA-256 `70460fbee49869918428fdc49a7074ceb49207455aa888ed31953a7c783d32f1`. | Toy toolchain test, not K43-scale. |
+| K43 circulant census | Local C++20 + independent Python run; branch `research/circulant-census-20261213` | 1,048,576 colour-complement representatives; 401,930 degree-excluded; 646,646 K5 witnesses (551,808 red / 94,838 blue); 0 unexcluded. CSV SHA-256 `3eb6efb17a964b56cd1a83222bf4ac339ec232b576a0e4c24494f57b8d24a93a`; local archive SHA-256 `036af741426101d54fcc544259226faee477b5b0b07629e1ae1d0882ff875753`. | Complete exclusion of the circulant family only. Hosted Actions run not yet observed. |
+| K43 full order-43 cross-solver | Run 48993014895; artifact 16629938940 | DFS/native DFS 50M nodes; SAT 3,600s timeout; Z3/cvc5 UNKNOWN at 1,800s; no proof/witness. ZIP SHA-256 `34dbd0b1f81e7a6aa6fb51b5de6dda7b4d09ff7616545a474247fc2bb4f2b6da`. | Inconclusive; no global conclusion. |
+| Current order-43 campaign | Run 49083514969 | In progress at 2026-12-13 latest poll. | Await terminal status and artifact; do not infer a result. |
+
+### Repeat-control rule
+
+The six proof-checked K43 repair neighbourhoods from run 49083514905 are closed for the current formula. Re-run only if the graph candidate, movable set, constraints, or mathematical rationale changes and the new formula hash is recorded. The two UNKNOWN cases are not exclusions; any continuation must be a new budget/configuration linked to the old manifest, not an overwrite. The four skipped candidates remain untested but lower priority than the two UNKNOWN cases and the newly completed circulant-family exclusion.
+
+### External research leads (not yet RRE-verified)
+
+- The public Ramsey Graph Repository lists 656 known order-42 (5,5)-graphs, described as 328 complementary pairs; it explicitly says completeness is conjectured, not proved.
+- An independent open-source project reports a two-edge-toggle scan over 242,870,880 unordered edge pairs around 656 colourings, with 11,136 valid endpoints and no one-vertex extension. RRE has inspected the source outline but has not independently reproduced the run or its proof scope.
+- The same project reports DRAT-certified restrictions on several automorphism classes. RRE has not independently checked those certificates.
+- A separate project reports a complete circulant census. RRE has now independently reproduced the restricted-family exclusion with its own C++20 enumerator and direct Python witness checker; this does not validate every additional claim made by that project.
+- Reddit searches did not surface a new, independently checkable mathematical result. Informal discussions are not used as evidence.
