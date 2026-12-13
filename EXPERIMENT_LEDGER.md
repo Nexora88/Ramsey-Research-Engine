@@ -36,7 +36,7 @@ Recorded limits included 100,000,000 SAT conflicts, 1,800,000 ms SMT timeout, 3,
 
 ## Ge et al. Example 6.2 audit
 
-PR #76's second implementation uses integer adjacency bitsets rather than the original colour-matrix enumeration. Its regression suite examined all 962,598 five-vertex subsets and recorded Example 6.2 as 1 red K5 and 11 blue K5s, with two additional blue tuples pinned. CI and related PR checks passed. A separate workflow now persists the raw JSON result and hash; do not call the raw certificate archived until that workflow uploads it. No independent external graph theorist or paper author review is recorded yet. The discrepancy is limited to the finite example count, not the paper's main theorem.
+PR #76's second implementation uses integer adjacency bitsets rather than the original colour-matrix enumeration. Its regression suite examined all 962,598 five-vertex subsets and recorded Example 6.2 as 1 red K5 and 11 blue K5s, with two additional blue tuples pinned. CI and related PR checks passed. Raw JSON certificate uploaded as artifact 16667788349. Archive SHA-256 5664a2f7ff4648cf1012afdc659388f34812fa3b2ec6d575429ab26affe82623; JSON SHA-256 ad5ff1382a664b309767d74a695bc2e621b13644ca28137d9267a6f51be5ff02; Example 6.2 payload hash 92caa3099cd04e12eddb8bad2ecbea066b2de746e14c772fa8bec691ec387198. No independent external graph theorist or paper author review is recorded yet. The discrepancy is limited to the finite example count, not the paper's main theorem.
 
 ## Content-addressed experiment cache
 Recommended key: SHA-256 of schema version, source graph hash, generator/version, normalized parameters, seed, canonicalizer identity, formula-builder version, and formula hash.
