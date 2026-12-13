@@ -121,7 +121,7 @@ C++20 sayımı yaklaşık 1,45 saniyede tamamlanmıştır. Ayrı Python denetley
 
 ### 5.4. K43 genel araştırma iş akışları
 
-Önceki K43–K45 çözücü kampanyalarında DFS, SAT ve SMT yolları UNKNOWN/zaman aşımı sonuçları vermiştir. 13 Aralık 2026 tarihli ana order-43 araştırma iş akışı (run 49083514969) son denetimde hâlâ çalışıyordu. PR #76, #78 ve #84 üzerindeki bazı K43 iş akışları da beklemede veya kuyruktadır. Bunlar terminal duruma ulaşıp artifact'ları incelenmeden rapora yeni matematiksel sonuç olarak eklenmemelidir.
+Önceki doğrudan order-43 modelinde 903 kenar değişkeni ve 1.925.196 SAT maddesi bulunuyordu. DFS ve native DFS 50.000.000 düğümlük bütçeyi tüketmiş; Glucose4 3.600 saniyede zaman aşımına uğramış; Z3 ve cvc5 yaklaşık 1.800 saniyede UNKNOWN dönmüştür. Bu deneyde doğrulanmış SAT tanığı veya UNSAT kanıtı oluşmamıştır. Bu sonuç çözüm yokluğunu göstermez; yapısal daraltmanın neden gerekli olduğunu gösterir. 13 Aralık 2026 tarihli ana order-43 araştırma iş akışı (run 49083514969) son denetimde hâlâ çalışıyordu. PR #76, #78 ve #84 üzerindeki bazı K43 iş akışları da beklemede veya kuyruktadır. Bunlar terminal duruma ulaşıp artifact'ları incelenmeden rapora yeni matematiksel sonuç olarak eklenmemelidir.
 
 ### 5.5. Ge ve arkadaşlarının (2022) Example 6.2 sayım denetimi
 
