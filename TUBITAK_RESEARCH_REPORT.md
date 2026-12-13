@@ -11,7 +11,7 @@
 
 ## Özet
 
-Bu çalışma, iki renkli Ramsey problemi R(5,5) için 43 düğümlü ve tek renkli K5 içermeyen bir çizge bulunup bulunamayacağını yapısal çizge araması ve hesaplamalı doğrulama yoluyla inceler. Ramsey sayısı R(5,5), tam bir çizgenin kenarları kırmızı veya mavi renklendirildiğinde tek renkli beş düğümlü tam çizge oluşmasını zorunlu kılan en küçük düğüm sayısıdır. Araştırmanın amacı, bütün kenar renklemelerini gelişigüzel taramak yerine matematiksel yapıyı kullanarak arama alanını daraltmaktır. 43 düğümlü tam çizgede 903 kenar bulunmasına rağmen, bilinen 42 düğümlü Ramsey çekirdekleri sabitlenerek yeni düğüm için yalnızca 42 kenarlık uzatma problemi SAT biçiminde kurulmuştur. McKay kaynaklı 328 temsilci çekirdek temel ve güçlendirilmiş iki kodlamayla incelenmiş; her iki deney kolunda da 328 UNSAT sonucu elde edilmiş ve DRAT-trim ile doğrulanmıştır. Bağımsız yeniden kurulum da 328 formül ve kanıtı denetlemiştir. Ayrıca Ge ve arkadaşlarının 2022 tarihli çalışmasındaki Example 6.2 iki ayrı sayım uygulamasıyla yeniden incelenmiş ve yayımlanmış mavi K5 sayımıyla uyuşmayan 11 sonuç elde edilmiştir. Bu bulgular belirli çekirdek uzatmalarını ve sınırlı arama ailelerini eler; 328 çekirdeğin bütün olasılıkları kapsadığını veya R(5,5)'in kesin değerini kanıtlamaz.
+Bu çalışma, iki renkli Ramsey problemi R(5,5) için 43 düğümlü ve tek renkli K5 içermeyen bir çizge bulunup bulunamayacağını yapısal çizge araması ve hesaplamalı doğrulama yoluyla inceler. Ramsey sayısı R(5,5), tam bir çizgenin kenarları kırmızı veya mavi renklendirildiğinde tek renkli beş düğümlü tam çizge oluşmasını zorunlu kılan en küçük düğüm sayısıdır. Araştırmanın amacı, bütün kenar renklemelerini gelişigüzel taramak yerine matematiksel yapıyı kullanarak arama alanını daraltmaktır. 43 düğümlü tam çizgede 903 kenar bulunmasına rağmen, bilinen 42 düğümlü Ramsey çekirdekleri sabitlenerek yeni düğüm için yalnızca 42 kenarlık uzatma problemi SAT biçiminde kurulmuştur. McKay kaynaklı 328 temsilci çekirdek temel ve güçlendirilmiş iki kodlamayla incelenmiş; her iki deney kolunda da 328 UNSAT sonucu elde edilmiş ve DRAT-trim ile doğrulanmıştır. Bağımsız yeniden kurulum da 328 formül ve kanıtı denetlemiştir. Ayrıca Ge ve arkadaşlarının 2022 tarihli çalışmasındaki Example 6.2 iki ayrı sayım uygulamasıyla yeniden incelenmiş ve yayımlanmış mavi K5 sayımıyla uyuşmayan 11 sonuç elde edilmiştir. Ek olarak, 43 düğümlü tüm undirected circulant renklemeler renk tümleyeni simetrisiyle 1.048.576 temsilciye indirgenmiş; derece sınırını sağlayan 646.646 temsilcinin her biri için tek renkli K5 tanığı üretilmiş ve ayrı bir Python denetleyicisi bütün sertifikayı kontrol etmiştir. Bu bulgular belirli çekirdek uzatmalarını ve circulant aileyi eler; 328 çekirdeğin bütün olasılıkları kapsadığını veya R(5,5)'in kesin değerini kanıtlamaz.
 
 **Anahtar kelimeler:** Ramsey kuramı, çizge kuramı, SAT, simetri, hesaplamalı doğrulama.
 
@@ -100,6 +100,25 @@ Bağımsız yeniden kurulum deneyi, 328 çekirdeğin tamamı için CNF maddeleri
 
 Doğrulanmış UNSAT sonuçları yalnızca ilgili adayların belirli hitting-set/onarma komşuluklarını eler; tüm K43 olasılıklarını değil. Aynı alt problemler, formül veya matematiksel gerekçe değişmeden tekrar çalıştırılmamalıdır.
 
+### 5.3.1. 43 düğümlü circulant aile tam taraması
+
+13 Aralık 2026'da RRE dışında geliştirilen bağımsız bir C++20 prototipiyle, 43 düğümlü bütün undirected circulant iki-renkli çizgeler incelenmiştir. Her çizge 21 döngüsel uzaklık sınıfıyla belirlenir. Renk tümleyeni simetrisi kullanılarak 21. uzaklık mavi sabitlenmiş ve 2^20 = 1.048.576 temsilci taranmıştır.
+
+R(4,5)=25 ve renk simetrisi, geçerli bir (5,5,43) çizgesinde her rengin derece değerinin 18–24 arasında olmasını gerektirir. Bu gerekli sınırla 401.930 temsilci doğrudan elenmiş; kalan 646.646 temsilcinin her biri için 0 düğümünün kırmızı veya mavi komşuluğunda bir K4 bulunarak tek renkli K5 tanığı üretilmiştir:
+
+| Ölçüm | Sonuç |
+|---|---:|
+| Renk tümleyeni temsilcisi | 1.048.576 |
+| Derece koşuluyla elenen | 401.930 |
+| K4 tanığı üretilen derece-uyumlu temsilci | 646.646 |
+| Kırmızı K5 tanığı | 551.808 |
+| Mavi K5 tanığı | 94.838 |
+| Tanıksız temsilci | 0 |
+
+C++20 sayımı yaklaşık 1,45 saniyede tamamlanmıştır. Ayrı Python denetleyicisi 646.646 kaydın tamamında maskelerin eksiksiz ve sıralı olduğunu, her beşli içindeki on kenarın belirtilen renkte bulunduğunu doğrulamıştır. Tanık CSV dosyası 12.066.613 bayttır; SHA-256: `3eb6efb17a964b56cd1a83222bf4ac339ec232b576a0e4c24494f57b8d24a93a`. Kaynak kod ve iş akışı `research/circulant-census-20261213` dalındadır. Bu yerel çalışmanın GitHub Actions tekrarı henüz gözlenmemiştir.
+
+**Yorum:** 43 düğümlü circulant ailede K43 tanığı yoktur. Bu, circulant olmayan çizgeler hakkında sonuç vermez ve genel K43 imkânsızlık kanıtı değildir.
+
 ### 5.4. K43 genel araştırma iş akışları
 
 Önceki K43–K45 çözücü kampanyalarında DFS, SAT ve SMT yolları UNKNOWN/zaman aşımı sonuçları vermiştir. 13 Aralık 2026 tarihli ana order-43 araştırma iş akışı (run 49083514969) son denetimde hâlâ çalışıyordu. PR #76, #78 ve #84 üzerindeki bazı K43 iş akışları da beklemede veya kuyruktadır. Bunlar terminal duruma ulaşıp artifact'ları incelenmeden rapora yeni matematiksel sonuç olarak eklenmemelidir.
@@ -138,11 +157,11 @@ Araştırmanın temel katkısı R(5,5)'i çözmek değil, belirli matematiksel a
 
 Katalog dışı çekirdekleri kapsamak için iki ayrı mesele çözülmelidir: (i) 328 temsilcinin tamamlayıcılarıyla birlikte bilinen kayıtları temsil ettiğinin sınıf bazında doğrulanması; (ii) bu listenin bütün olası (5,5,42) izomorfizm sınıflarını kapsadığını kanıtlayacak tam üretim veya yapısal indirgeme yöntemi. İkinci mesele çözülmeden 328 UNSAT sonucu genel K43 imkânsızlığına dönüştürülemez.
 
-İnternet araştırmasında bağımsız bir açık kaynak çalışma, bilinen 656 renkli çekirdeğin iki kenar değiştirmelik komşuluklarını ve otomorfizm sınıflarını incelemektedir. Bu çalışma RRE tarafından henüz bağımsız olarak doğrulanmamıştır; yeni bir deney sonucu değil, kaynak kodu ve lisansıyla birlikte incelenmesi gereken bir araştırma ipucudur. Benzer şekilde circulant aile için bildirilen tam tarama RRE tarafından henüz kendi doğrulayıcısıyla tekrar edilmemiştir.
+Circulant aile artık RRE'nin bağımsız C++20 sayımı ve Python tanık denetimiyle kapatılmıştır. Bundan sonraki hedef, bilinen 656 renkli çekirdeğin iki kenar değiştirmelik komşuluklarını inceleyen bağımsız açık kaynak çalışmanın sonuçlarını RRE içinde yeniden üretmektir. Bu çalışma RRE tarafından henüz bağımsız olarak doğrulanmamıştır; yeni bir deney sonucu değil, kaynak kodu ve lisansıyla birlikte incelenmesi gereken bir araştırma ipucudur. Benzer şekilde circulant aile için bildirilen tam tarama RRE tarafından henüz kendi doğrulayıcısıyla tekrar edilmemiştir.
 
 ## 7. Sonuç
 
-Bu çalışmada 328 temsilci 42 düğümlü çekirdeğin bir düğümle uzatma formülleri iki kodlamayla UNSAT bulunmuş ve DRAT kanıtları doğrulanmıştır. Bağımsız yeniden kurulum da 328 çekirdek için kanıt denetimini tekrarlamıştır. Sınırlı kesit dönüşümü ailesinde 13.776 denemede yeni geçerli çekirdek bulunmamış; çok adaylı onarımda altı yerel komşuluk kanıtlı biçimde elenmiş, iki deneme UNKNOWN kalmış ve dört aday bütçe nedeniyle işlenmemiştir. Ge et al. Example 6.2 sayımı iki farklı uygulamada 1 kırmızı / 11 mavi K5 olarak yeniden üretilmiştir.
+Bu çalışmada 328 temsilci 42 düğümlü çekirdeğin bir düğümle uzatma formülleri iki kodlamayla UNSAT bulunmuş ve DRAT kanıtları doğrulanmıştır. Ayrıca 43 düğümlü circulant ailedeki 1.048.576 renk-tümleyeni temsilcisinin tamamı kapsanmış, 646.646 derece-uyumlu temsilcinin her biri için bağımsız denetlenen K5 tanığı üretilmiştir. Bağımsız yeniden kurulum da 328 çekirdek için kanıt denetimini tekrarlamıştır. Sınırlı kesit dönüşümü ailesinde 13.776 denemede yeni geçerli çekirdek bulunmamış; çok adaylı onarımda altı yerel komşuluk kanıtlı biçimde elenmiş, iki deneme UNKNOWN kalmış ve dört aday bütçe nedeniyle işlenmemiştir. Ge et al. Example 6.2 sayımı iki farklı uygulamada 1 kırmızı / 11 mavi K5 olarak yeniden üretilmiştir.
 
 **Projenin şu anki bilimsel sonucu:** RRE, belirli çekirdekleri ve belirli aday komşuluklarını kanıt destekli biçimde elemiştir. Henüz K43 tanığı bulunmamış, 328 çekirdeğin tamlığı kanıtlanmamış ve R(5,5)'in kesin değeri belirlenmemiştir.
 
@@ -153,12 +172,14 @@ Bu çalışmada 328 temsilci 42 düğümlü çekirdeğin bir düğümle uzatma f
 ## 9. Sınırlılıklar ve açık işler
 
 1. 328 kayıtlık 42 düğümlü kaynak listesinin eksiksiz olduğu kanıtlanmamıştır.
-2. Ge et al. Example 6.2 uyuşmazlığı için dış uzman/yazar incelemesi beklenmektedir.
-3. K24 graph6 kaydındaki 264/276 bit uyuşmazlığının tarihsel kaynak nedeni bulunmamıştır; bozuk veri sessizce düzeltilmemelidir.
-4. 13 Aralık order-43 araştırma kampanyası ve PR #76/#78/#84 üzerindeki bekleyen iş akışları terminal duruma ulaşmalı, artifact'ları denetlenmelidir.
-5. Cube-and-Conquer/LRAT zinciri yalnızca küçük bir örnekte denenmiştir.
-6. Angeltveit–McKay makalesinin tam LP ve gluing ispatı yeniden üretilmemiştir.
-7. Katalog dışı 42 düğümlü çekirdekler için matematiksel kapsama yöntemi geliştirilmelidir.
+2. Circulant aile elenmiştir; circulant olmayan K43 adayları açık kalır.
+3. Ge et al. Example 6.2 uyuşmazlığı için dış uzman/yazar incelemesi beklenmektedir.
+4. K24 graph6 kaydındaki 264/276 bit uyuşmazlığının tarihsel kaynak nedeni bulunmamıştır; bozuk veri sessizce düzeltilmemelidir.
+5. 13 Aralık order-43 araştırma kampanyası ve PR #76/#78/#84 üzerindeki bekleyen iş akışları terminal duruma ulaşmalı, artifact'ları denetlenmelidir.
+6. Cube-and-Conquer/LRAT zinciri yalnızca küçük bir örnekte denenmiştir.
+7. Angeltveit–McKay makalesinin tam LP ve gluing ispatı yeniden üretilmemiştir.
+8. Katalog dışı 42 düğümlü çekirdekler için matematiksel kapsama yöntemi geliştirilmelidir.
+9. Bilinen 656 renkli çekirdeğin tüm iki-kenar-değişimi komşulukları ve dış otomorfizm sertifikaları bağımsız olarak denetlenmelidir.
 
 ## 10. Kaynakça
 
