@@ -57,7 +57,7 @@ jobs:
         run: |
           git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
           git -C third_party/drat-trim checkout 2e3b2dc0ecf938addbd779d42877b6ed69d9a985
-          make -C third_party/drat-trim drat-trim
+          make -C third_party/drat-trim drat-trim CFLAGS='-O2 -std=c99 -D_GNU_SOURCE'
           third_party/drat-trim/drat-trim -h
           sha256sum third_party/drat-trim/drat-trim
       - name: Build pinned CakeLPR checker
