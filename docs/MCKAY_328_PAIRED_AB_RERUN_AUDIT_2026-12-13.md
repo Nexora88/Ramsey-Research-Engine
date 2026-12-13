@@ -49,3 +49,15 @@ All timings and sampled RSS values are specific to this GitHub runner, pinned so
 ## Scientific scope
 
 This paired experiment excludes extensions of the 328 supplied labelled K42 cores under these two encodings only. It does not prove the McKay catalogue complete, does not exclude catalogue-external K42 graphs, and does not prove that no K43 witness exists. No K43 witness was found in this campaign.
+
+
+## Default behavior applied in RRE
+
+The measured rule is now reflected in the implementation:
+- `build_extension_cnf(...)` and `run_extension_campaign(...)` default to `neighborhood_bounds=False`.
+- The CLI defaults to K4-only and exposes explicit mutually exclusive `--neighborhood-bounds` / `--no-neighborhood-bounds` flags.
+- The resumable fixed-core 328 campaign explicitly selects K4-only.
+- The paired A/B workflow explicitly selects both modes, so the strengthened arm cannot silently inherit the default.
+- The 42→43 pilot explicitly opts in to strengthened constraints only for its strengthened arm.
+
+This prevents future fixed-core runs from silently using the slower strengthened encoding while preserving an explicit path for global-search benchmarking.
