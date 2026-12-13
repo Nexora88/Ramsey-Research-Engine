@@ -72,7 +72,13 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          python scripts/cube_conquer_lrat_toolchain_smoke.py             --march-cu "$PWD/third_party/CnC/march_cu/march_cu"             --cadical "$PWD/third_party/cadical/build/cadical"             --drat-trim "$PWD/third_party/drat-trim/drat-trim"             --cake-lpr "$PWD/third_party/cake_lpr/cake_lpr"             --output-dir artifacts/cube-conquer-lrat-smoke
+          python scripts/cube_conquer_lrat_toolchain_smoke.py \
+            --march-cu "$PWD/third_party/CnC/march_cu/march_cu" \
+            --cadical "$PWD/third_party/cadical/build/cadical" \
+            --kissat "$PWD/third_party/kissat/build/kissat" \
+            --drat-trim "$PWD/third_party/drat-trim/drat-trim" \
+            --cake-lpr "$PWD/third_party/cake_lpr/cake_lpr" \
+            --output-dir artifacts/cube-conquer-lrat-smoke
       - name: Upload toolchain evidence
         if: always()
         uses: actions/upload-artifact@v4
