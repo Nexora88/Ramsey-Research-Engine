@@ -1,0 +1,62 @@
+name: Exhaustive K43 circulant-family census
+
+on:
+  push:
+    branches:
+      - research/circulant-census-20261213
+    paths:
+      - "research/circulant_k43/circulant_census.cpp"
+      - "scripts/verify_circulant_k43_certificate.py"
+      - "docs/CIRCULANT_K43_CENSUS.md"
+      - ".github/workflows/circulant-k43-exhaustive.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exhaustive-census:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Record toolchain
+        run: |
+          mkdir -p artifacts/circulant-k43
+          {
+            echo "git_commit=$(git rev-parse HEAD)"
+            echo "compiler=$(g++ --version | head -n 1)"
+            echo "python=$(python --version)"
+            echo "platform=$(uname -a)"
+          } > artifacts/circulant-k43/toolchain.txt
+      - name: Compile deterministic C++20 enumerator
+        run: |
+          g++ -O3 -std=c++20 -Wall -Wextra -Werror \
+            research/circulant_k43/circulant_census.cpp \
+            -o artifacts/circulant-k43/circulant_census
+      - name: Enumerate every colour-complement representative
+        run: |
+          artifacts/circulant-k43/circulant_census \
+            artifacts/circulant-k43/circulant-witnesses.csv \
+            artifacts/circulant-k43/circulant-summary.json
+      - name: Independently verify every K5 witness and mask
+        run: |
+          python scripts/verify_circulant_k43_certificate.py \
+            --witnesses artifacts/circulant-k43/circulant-witnesses.csv \
+            --summary artifacts/circulant-k43/circulant-summary.json \
+            --output artifacts/circulant-k43/circulant-verification.json
+      - name: Hash every archive component
+        run: |
+          sha256sum artifacts/circulant-k43/* > artifacts/circulant-k43/SHA256SUMS
+          cat artifacts/circulant-k43/circulant-summary.json
+          cat artifacts/circulant-k43/circulant-verification.json
+      - name: Upload exhaustive witness certificate
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-k43-circulant-exhaustive-certificate
+          path: artifacts/circulant-k43/
+          if-no-files-found: error
+          retention-days: 90
