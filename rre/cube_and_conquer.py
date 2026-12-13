@@ -374,3 +374,116 @@ def verify_lrat_with_checker(
             if accepted else "No independently accepted LRAT proof result was obtained."
         ),
     }
+
+
+def verify_march_cu_lrat_campaign(
+    manifest_path: str | Path,
+    *,
+    converter_command: Sequence[str],
+    checker_command: Sequence[str],
+    success_marker: str = "s VERIFIED UNSAT",
+    timeout_seconds: float = 3600.0,
+) -> dict[str, Any]:
+    """Verify March_cu's variable-depth partition and DRAT→LRAT→CakeLPR chain.
+
+    Manifest paths are relative to the manifest directory. Required top-level
+    fields: parent_cnf, parent_sha256, partition_file, partition_sha256, cubes.
+    Each cube record contains assumptions, child_cnf, child_sha256, drat,
+    drat_sha256, and lrat (the generated LRAT output path).
+    """
+    manifest_file = Path(manifest_path)
+    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    if (
+        manifest.get("schema") != "rre.march-cu-lrat-campaign"
+        or manifest.get("schema_version") != 1
+    ):
+        raise ValueError("unsupported March_cu LRAT campaign manifest schema")
+
+    parent = (manifest_file.parent / manifest["parent_cnf"]).resolve()
+    if not parent.is_file() or sha256_file(parent) != manifest.get("parent_sha256"):
+        raise ValueError("parent CNF is missing or its SHA-256 does not match")
+    variable_count, _ = read_dimacs(parent)
+
+    partition_file = (manifest_file.parent / manifest["partition_file"]).resolve()
+    if (
+        not partition_file.is_file()
+        or sha256_file(partition_file) != manifest.get("partition_sha256")
+    ):
+        raise ValueError("March_cu partition file is missing or its SHA-256 does not match")
+    parsed_cubes = parse_march_cu_cubes(partition_file, variable_count)
+    partition_result = verify_cube_partition(parsed_cubes, variable_count)
+
+    records = manifest.get("cubes")
+    if not isinstance(records, list) or len(records) != len(parsed_cubes):
+        raise ValueError("manifest cube count does not match the March_cu partition")
+    for index, (record, assumptions) in enumerate(zip(records, parsed_cubes, strict=True)):
+        if tuple(record.get("assumptions", [])) != assumptions:
+            raise ValueError(f"manifest assumptions differ from March_cu cube {index}")
+
+    results: list[dict[str, Any]] = []
+    for index, (record, assumptions) in enumerate(zip(records, parsed_cubes, strict=True)):
+        child = (manifest_file.parent / record["child_cnf"]).resolve()
+        drat = (manifest_file.parent / record["drat"]).resolve()
+        lrat = (manifest_file.parent / record["lrat"]).resolve()
+        if not child.is_file() or not drat.is_file():
+            raise FileNotFoundError(f"child CNF or DRAT proof is missing for cube {index}")
+        if sha256_file(child) != record.get("child_sha256"):
+            raise ValueError(f"child CNF SHA-256 mismatch for cube {index}")
+        if sha256_file(drat) != record.get("drat_sha256"):
+            raise ValueError(f"DRAT proof SHA-256 mismatch for cube {index}")
+
+        import tempfile
+
+        with tempfile.TemporaryDirectory(prefix="rre-march-cube-") as temporary:
+            rebuilt = Path(temporary) / "rebuilt.cnf"
+            rebuilt_hash = write_child_cnf(parent, assumptions, rebuilt)
+            if rebuilt_hash != sha256_file(child):
+                raise ValueError(f"child CNF is not parent plus this cube for cube {index}")
+
+        converted = convert_drat_to_lrat(
+            child, drat, lrat,
+            converter_command=converter_command,
+            timeout_seconds=timeout_seconds,
+        )
+        checked = None
+        if converted["converted"]:
+            checked = verify_lrat_with_checker(
+                child, lrat,
+                checker_command=checker_command,
+                success_marker=success_marker,
+                timeout_seconds=timeout_seconds,
+            )
+        results.append({
+            "cube_index": index,
+            "assumptions": list(assumptions),
+            "child_cnf_sha256": sha256_file(child),
+            "drat_sha256": sha256_file(drat),
+            "lrat_sha256": sha256_file(lrat) if lrat.is_file() else None,
+            "drat_to_lrat": converted,
+            "cake_lpr": checked,
+            "verified": bool(converted["converted"] and checked and checked["verified"]),
+        })
+
+    all_verified = len(results) == len(parsed_cubes) and all(
+        item["verified"] for item in results
+    )
+    return {
+        "schema": "rre.march-cu-lrat-campaign-result",
+        "schema_version": 1,
+        "status": "verified" if all_verified else "inconclusive",
+        "verified": all_verified,
+        "parent_cnf_sha256": manifest["parent_sha256"],
+        "partition_sha256": manifest["partition_sha256"],
+        "partition": partition_result,
+        "expected_cubes": len(parsed_cubes),
+        "verified_cubes": sum(item["verified"] for item in results),
+        "cubes": results,
+        "interpretation": (
+            "March_cu cubes form a complete disjoint partition; every child CNF "
+            "is exactly parent plus its assumptions; DRAT-trim converted each "
+            "child proof to LRAT and CakeLPR independently accepted every LRAT proof."
+            if all_verified else
+            "At least one child conversion or independent CakeLPR check failed; "
+            "no parent UNSAT conclusion follows."
+        ),
+    }
