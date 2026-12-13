@@ -81,3 +81,22 @@ The six proof-checked K43 repair neighbourhoods from run 49083514905 are closed 
 - The same project reports DRAT-certified restrictions on several automorphism classes. RRE has not independently checked those certificates.
 - A separate project reports a complete circulant census. RRE has now independently reproduced the restricted-family exclusion with its own C++20 enumerator and direct Python witness checker; this does not validate every additional claim made by that project.
 - Reddit searches did not surface a new, independently checkable mathematical result. Informal discussions are not used as evidence.
+
+
+### Latest workflow poll — 2026-12-13 10:17 UTC
+
+| PR / run | State | Interpretation |
+|---|---|---|
+| PR #76 CI 49095201031 | Success | Independent 328-core rebuild + fresh DRAT-trim and Ubuntu/Windows Python 3.11/3.12 test matrix passed. |
+| PR #76 solver integration 49095201075 | Success | OS/Python solver matrix and external Alethe/DRAT-trim checks passed. |
+| PR #76 Ge audit 49095201041 | Success | Both exhaustive implementations and raw certificate artifact passed. |
+| PR #76 switch discovery 49095201050 | Success | Repeated 13,776-attempt family; manifest is byte-identical to earlier run, so duplicate only. |
+| PR #76 extension pilot 49095200986 | Success | 10 baseline + 10 strengthened cases, all 20 UNSAT/proof-verified; small pilot only. |
+| PR #76 exact hitting-set repair 49095201064 | In progress | Auto-triggered after unrelated PR change; compare candidate/formula hashes to closed neighbourhoods before accepting any output. |
+| PR #76 multi-candidate repair 49095201030 | Pending | No job output yet; avoid treating as a new experiment unless candidate/formula hashes differ. |
+| PR #76 general research campaign 49095201018 | Pending | No result. |
+| PR #84 multi-candidate repair 49093263905 | In progress | Auto-triggered; candidate/hash comparison required. |
+| PR #84 general research campaign 49093263927 | Pending | No result. |
+| Main order-43 research campaign 49083514969 | In progress | No terminal result/artifact yet. |
+
+**Workflow hygiene:** Broad PR triggers caused unintended K43 reruns. Once the current runs finish, add path filters or manual dispatch to prevent documentation/Ge-audit commits from re-running closed hitting-set neighbourhoods.
