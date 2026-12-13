@@ -59,6 +59,7 @@ jobs:
           python -m rre.cli extend-mckay
           --limit "${{ inputs.limit || '10' }}"
           --output-dir runs/mckay-42-to-43/r45-intervals
+          --neighborhood-bounds
           --drat-trim-checker third_party/drat-trim/drat-trim
           --proof-timeout-seconds 600 --json
       - name: Upload reproducible campaign artifacts
