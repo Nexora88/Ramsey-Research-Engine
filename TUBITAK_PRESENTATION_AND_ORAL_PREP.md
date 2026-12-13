@@ -97,6 +97,9 @@
 ### 3. “UNSAT ne demek?”
 **Yanıt çerçevesi:** “Yalnızca kurduğum tam formülün çözümü olmadığını söyler. Formülün doğru kurulduğunu ve kapsamının ne olduğunu ayrıca kanıtlamam gerekir. Bu yüzden CNF hash'i, DRAT kanıtı ve bağımsız DRAT-trim denetimi saklanır.”
 
+### 4. “Derece sınırı 18–24 nereden geliyor?”
+**Yanıt çerçevesi:** “R(4,5)=25 bilinen sonucunu kullanıyorum. Bir düğümün 25 veya daha fazla kırmızı komşusu olsaydı, bu 25 komşu içinde ya kırmızı K4 ya da mavi K5 bulunurdu. Kırmızı K4, merkez düğümle birleşince kırmızı K5 oluşturur; mavi K5 ise zaten yasaktır. Bu nedenle kırmızı derece en fazla 24'tür. Aynı argüman mavi için de geçerlidir. İki derece toplamı 42 olduğundan her biri en az 18 olmalıdır.”
+
 ### 4. “DRAT-trim neyi doğruluyor?”
 **Yanıt çerçevesi:** “SAT çözücüsünün ürettiği DRAT kanıtının, belirtilen CNF formülünün UNSAT olduğunu gerçekten gösterip göstermediğini denetler. Çekirdek kataloğunun eksiksizliğini veya matematiksel modelin yanlışsız kurulduğunu tek başına doğrulamaz.”
 
