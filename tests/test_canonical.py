@@ -98,3 +98,52 @@ def test_extended_graph6_round_trips_marked_graph_sizes():
     assert encoded.startswith(b"~")
     decoded = decode_graph6_extended(encoded)
     assert decoded.digest() == graph.digest()
+
+
+def test_truncated_labelg_output_reports_exact_record_bytes(tmp_path):
+    script = tmp_path / "truncated_labelg.py"
+    script.write_text(
+        "#!" + sys.executable + "\\n"
+        "import sys\\n"
+        "sys.stdin.buffer.read()\\n"
+        "sys.stdout.buffer.write(bytes([87]) + bytes([63]) * 44 + bytes([10]))\\n",
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    graph = Graph.from_edges(24, [])
+    with pytest.raises(
+        ValueError,
+        match=r"record_index=0.*expected_order=24.*output_length=45.*output_hex=",
+    ):
+        canonicalize_graphs([graph], executable=str(script), colour_policy="fixed")
+
+
+def test_real_labelg_preserves_order24_graph6_payload_when_available():
+    if shutil.which("labelg") is None:
+        if os.environ.get("RRE_REQUIRE_LABELG") == "1":
+            pytest.fail("the canonicalization CI job must install and expose real nauty labelg")
+        pytest.skip("real nauty labelg is not installed in this workflow")
+
+    # Empty, complete, cycle, and a deterministic 11-regular circulant (132 edges).
+    empty = Graph.from_edges(24, [])
+    complete = Graph.from_edges(24, [(u, v) for u in range(24) for v in range(u + 1, 24)])
+    cycle = Graph.from_edges(24, [(i, (i + 1) % 24) for i in range(24)])
+    circulant_edges = {
+        (min(i, (i + d) % 24), max(i, (i + d) % 24))
+        for i in range(24) for d in (1, 2, 3, 4, 5, 12)
+    }
+    circulant = Graph.from_edges(24, sorted(circulant_edges))
+    assert len(circulant.edges()) == 132
+
+    for graph in (empty, complete, cycle, circulant):
+        encoded = encode_graph6_extended(graph)
+        assert len(encoded) == 47  # one order byte + 46 six-bit payload bytes
+        decoded = decode_graph6_extended(encoded)
+        assert decoded.digest() == graph.digest()
+
+    records = canonicalize_graphs([empty, complete, cycle, circulant])
+    assert len(records) == 4
+    for record in records:
+        raw = record.canonical_graph6.encode("ascii")
+        assert len(raw) == 47
+        assert decode_graph6_extended(raw).n == 24
