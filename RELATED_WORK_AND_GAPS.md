@@ -14,6 +14,8 @@ RRE stores 328 42-vertex representatives (47,888 bytes; SHA-256 067902e853d87b49
 
 RRE independently checks the supplied records and pins file identity. The source warns that additional graphs may exist; no completeness proof for the 328 records is claimed. A no-match against this finite list is not proof of novelty. Research direction: derive structural restrictions or a completeness argument for 42-vertex cores; separately test induced subgraphs and one-vertex extensions.
 
+A cross-check of the public Ramsey Graph Repository (https://www.ramseygraphs.org/cell/5/5) lists 656 order-42 (5,5)-graphs. This count is consistent with taking the 328 supplied records together with their 328 colour-complements. RRE has verified the 656 oriented input records but has not yet independently established a one-to-one isomorphism-class match to the repository's 656 entries or proved that either listing is exhaustive. Do not infer completeness from equal counts.
+
 ## Exoo constructions and K43 repair
 Exoo constructions are published reference inputs, not RRE-originated discoveries. RRE records provenance, validates graph properties, and investigates specified modifications.
 
@@ -41,3 +43,7 @@ Research direction: obtain exact LP instances/certificates; rebuild a small trac
 | Duplicate experiments | Content-addressed registry and cache policy |
 
 Final bibliography must include complete author lists, exact titles, venue, year, pages, DOI/URL, and access date. Verify metadata from publisher or primary author sources. Attribute datasets, solvers, canonicalizers, and proof checkers separately.
+
+
+## Small exact reproduction added 2026-12-13
+The repository now includes `scripts/reproduce_angeltveit_mckay_toy.py`, tests, and `ANGELTVEIT_MCKAY_TOY_REPRODUCTION.md`. It checks the four local degree-class excess lower bounds with exact rational arithmetic and enumerates a toy pointed-graph gluing instance. This is a deliberately small pedagogical subproblem, not a reproduction of the paper's complete LP, catalogues, or proof-producing computations.
