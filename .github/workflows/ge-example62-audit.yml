@@ -1,0 +1,48 @@
+name: Ge et al. Example 6.2 independent bitset certificate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/audit_ge_2022_example_6_2_bitset.py"
+      - "tests/test_ge_2022_example_6_2_bitset.py"
+      - ".github/workflows/ge-example62-audit.yml"
+  push:
+    branches:
+      - research/ge-example62-independent-bitset-audit-20261212
+    paths:
+      - "scripts/audit_ge_2022_example_6_2_bitset.py"
+      - "tests/test_ge_2022_example_6_2_bitset.py"
+      - ".github/workflows/ge-example62-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  independent-bitset-certificate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,research]"
+      - name: Run independent exhaustive bitset audit
+        run: |
+          mkdir -p artifacts/ge-example62-bitset-audit
+          python scripts/audit_ge_2022_example_6_2_bitset.py > artifacts/ge-example62-bitset-audit/result.json
+      - name: Run exact regression assertions
+        run: python -m pytest -q tests/test_ge_2022_example_6_2_bitset.py
+      - name: Hash raw audit certificate
+        run: sha256sum artifacts/ge-example62-bitset-audit/result.json
+      - name: Upload raw audit certificate
+        uses: actions/upload-artifact@v4
+        with:
+          name: ge-example62-independent-bitset-certificate
+          path: artifacts/ge-example62-bitset-audit/
+          if-no-files-found: error
+          retention-days: 90
