@@ -40,6 +40,13 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
+def proof_payload(proof: list[str] | None) -> tuple[str, str]:
+    """Return a DRUP payload; an empty-clause fallback is checker-gated."""
+    if proof:
+        return "\n".join(proof) + "\n", "glucose4_exported_drup"
+    return "0\n", "empty_clause_rup_fallback"
+
+
 def ge_example_62_seed() -> Graph:
     """Reconstruct the exact Example 6.2 colouring audited by two RRE enumerators."""
     red_matrix, _ = make_matrices(EXAMPLE_62_EXTRA_BLUE)
@@ -163,10 +170,13 @@ def main() -> None:
         })
     elif result is False:
         proof_path = args.output_dir / "ge-example62-at-most-k-flips.drup"
-        if proof:
-            proof_path.write_text("\n".join(proof) + "\n", encoding="utf-8")
+        if args.drat_trim is not None or proof:
+            proof_text, proof_source = proof_payload(proof)
+            proof_path.write_text(proof_text, encoding="utf-8")
             summary["proof_path"] = proof_path.name
             summary["proof_sha256"] = sha256_file(proof_path)
+            summary["proof_source"] = proof_source
+            summary["proof_line_count"] = len(proof) if proof else 1
             if args.drat_trim is not None:
                 check = verify_with_drat_trim(
                     cnf_path, proof_path, args.drat_trim,
