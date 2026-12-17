@@ -1,0 +1,62 @@
+name: Two-block circulant K44 SAT pilot
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "rre/two_block_circulant.py"
+      - "scripts/run_two_block_circulant.py"
+      - "tests/test_two_block_circulant.py"
+      - "docs/TWO_BLOCK_CIRCULANT_K44_PLAN.md"
+      - ".github/workflows/two-block-circulant-k44.yml"
+  push:
+    branches:
+      - research/two-block-circulant-k44-20261217
+    paths:
+      - "rre/two_block_circulant.py"
+      - "scripts/run_two_block_circulant.py"
+      - "tests/test_two_block_circulant.py"
+      - "docs/TWO_BLOCK_CIRCULANT_K44_PLAN.md"
+      - ".github/workflows/two-block-circulant-k44.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  two-block-k44:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install RRE solver and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers,research]"
+      - name: Run focused exact-encoding tests
+        run: python -m pytest -q tests/test_two_block_circulant.py
+      - name: Build pinned DRAT-trim checker
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+          sha256sum third_party/drat-trim/drat-trim
+      - name: Run K44 two-block circulant SAT pilot
+        run: |
+          python scripts/run_two_block_circulant.py             --m 22             --output-dir artifacts/two-block-circulant             --conflict-budget 5000000             --drat-trim third_party/drat-trim/drat-trim             --proof-timeout-seconds 900
+      - name: Hash research outputs
+        if: always()
+        run: |
+          if [ -d artifacts/two-block-circulant ]; then
+            find artifacts/two-block-circulant -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum
+          fi
+      - name: Upload raw SAT and proof artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-two-block-circulant-k44
+          path: artifacts/two-block-circulant/
+          if-no-files-found: warn
+          retention-days: 90
