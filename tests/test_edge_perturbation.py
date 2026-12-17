@@ -57,3 +57,19 @@ def test_candidate_edges_are_normalised_and_validated():
         edge_flip_candidate_pool(seed, [(1, 1)])
     with pytest.raises(ValueError):
         edge_flip_candidate_pool(seed, [(0, 5)])
+
+
+def test_empty_solver_proof_uses_explicit_checker_gated_rup_fallback():
+    from scripts.run_ge_example62_perturbation import proof_payload
+
+    payload, source = proof_payload(None)
+    assert payload == "0\\n"
+    assert source == "empty_clause_rup_fallback"
+
+    payload, source = proof_payload([])
+    assert payload == "0\\n"
+    assert source == "empty_clause_rup_fallback"
+
+    payload, source = proof_payload(["1 -2 0", "0"])
+    assert payload == "1 -2 0\\n0\\n"
+    assert source == "glucose4_exported_drup"
