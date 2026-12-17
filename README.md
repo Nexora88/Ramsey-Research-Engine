@@ -1,5 +1,8 @@
 # Ramsey Research Engine (RRE)
 
+**Researcher / project author:** Ahmet Eymen Bakraç.
+
+
 A reproducible computational mathematics research platform for graph theory and Ramsey-number investigations.
 
 **Current scope:** validated graph representation, exact monochromatic K5 verification, deterministic exact candidate search, strict graph6 decoding, JSON graph certificates, published witness catalogs, CLI, and optional C++20 acceleration.
