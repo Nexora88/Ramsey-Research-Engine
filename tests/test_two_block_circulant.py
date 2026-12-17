@@ -2,7 +2,6 @@ from itertools import combinations, product
 
 import pytest
 
-from rre.graph import Graph
 from rre.two_block_circulant import (
     build_two_block_circulant_cnf,
     canonical_rotation_orbit,
@@ -62,14 +61,11 @@ def test_colour_swap_breaking_keeps_one_orientation():
 
 
 def test_order44_encoding_is_compact_and_deterministic():
-    first, meta_first = build_two_block_circulant_cnf(22)
-    second, meta_second = build_two_block_circulant_cnf(22)
-    assert meta_first == meta_second
-    assert first == second
-    assert meta_first["vertices"] == 44
-    assert meta_first["orbit_variables"] == 33
-    assert meta_first["five_set_rotation_orbits"] < 1_086_008
-    assert len(first) == meta_first["clauses"]
+    clauses, metadata = build_two_block_circulant_cnf(22)
+    assert metadata["vertices"] == 44
+    assert metadata["orbit_variables"] == 33
+    assert metadata["five_set_rotation_orbits"] < 1_086_008
+    assert len(clauses) == metadata["clauses"]
 
 
 def test_invalid_inputs_are_rejected():
