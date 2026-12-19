@@ -73,3 +73,25 @@ def test_empty_solver_proof_uses_explicit_checker_gated_rup_fallback():
     payload, source = proof_payload(["1 -2 0", "0"])
     assert payload == "1 -2 0\n0\n"
     assert source == "glucose4_exported_drup"
+
+
+def test_near_monochromatic_k5e_buffer_is_deterministic_and_overlap_scoped():
+    from rre.edge_perturbation import near_monochromatic_k5e_buffer_edges
+
+    all_edges = list(combinations(range(6), 2))
+    seed = Graph.from_edges(6, [edge for edge in all_edges if edge != (4, 5)])
+    violations = [("red", (0, 1, 2, 3, 4))]
+    edges, metadata = near_monochromatic_k5e_buffer_edges(seed, violations)
+    # Five 5-sets share exactly four vertices with the seed obstruction.
+    # Each has at least nine red edges; their union covers all of K6.
+    assert edges == all_edges
+    assert metadata["qualifying_five_sets"] == 5
+    assert metadata["buffer_edge_count"] == 15
+    assert metadata["selection_is_heuristic_not_a_constraint"] is True
+
+
+def test_near_monochromatic_k5e_buffer_rejects_invalid_threshold():
+    from rre.edge_perturbation import near_monochromatic_k5e_buffer_edges
+
+    with pytest.raises(ValueError):
+        near_monochromatic_k5e_buffer_edges(Graph.from_edges(5, []), monochromatic_edges=11)

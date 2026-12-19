@@ -1,0 +1,77 @@
+name: Full SMS K43 search
+on:
+  workflow_dispatch:
+    inputs:
+      timeout_seconds:
+        description: Search wall-clock timeout
+        required: true
+        default: "21600"
+  pull_request:
+    branches: [main]
+    paths:
+      - "rre/sms_integration.py"
+      - "scripts/run_sms_k43.py"
+      - "tests/test_sms_integration.py"
+      - ".github/workflows/sms-k43.yml"
+  push:
+    branches:
+      - research/ge-example62-buffer-symmetry-20261219
+    paths:
+      - "rre/sms_integration.py"
+      - "scripts/run_sms_k43.py"
+      - "tests/test_sms_integration.py"
+      - ".github/workflows/sms-k43.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sms-k43:
+    runs-on: ubuntu-latest
+    timeout-minutes: 390
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SMS build requirements
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libboost-program-options-dev python3-dev python3-venv
+      - name: Build pinned SMS and PySMS
+        run: |
+          git clone https://github.com/markirch/sat-modulo-symmetries.git third_party/sat-modulo-symmetries
+          git -C third_party/sat-modulo-symmetries checkout 0f53aae5aa053287bbf15adeee563fc29ce02bd9
+          git -C third_party/sat-modulo-symmetries submodule update --init --recursive
+          cd third_party/sat-modulo-symmetries
+          ./build-and-install.sh --venv
+          test -x build/src/smsg
+      - name: Build pinned DRAT-trim
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+          sha256sum third_party/drat-trim/drat-trim
+      - name: Install RRE
+        run: python -m pip install -e ".[dev,solvers,research]"
+      - name: Run actual K43 search with SMS dynamic symmetry
+        run: |
+          python scripts/run_sms_k43.py \
+            --smsg third_party/sat-modulo-symmetries/build/src/smsg \
+            --drat-trim third_party/drat-trim/drat-trim \
+            --timeout-seconds ${{ github.event.inputs.timeout_seconds || '21600' }} \
+            --output-dir artifacts/sms-k43
+      - name: Hash outputs
+        if: always()
+        run: |
+          if [ -d artifacts ]; then
+            find artifacts -type f -print0 | sort -z | xargs -0 -r sha256sum
+          fi
+      - name: Upload SMS K43 formula, logs and verification
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-sms-k43-search
+          path: artifacts/sms-k43/
+          if-no-files-found: warn
+          retention-days: 90

@@ -1,0 +1,60 @@
+name: Exoo K43 sparse LP versus annealing
+on:
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: C++20 annealing iterations per seed
+        required: true
+        default: "1000000"
+  pull_request:
+    branches: [main]
+    paths:
+      - "rre/continuous_relaxation.py"
+      - "scripts/run_exoo_lp_vs_anneal.py"
+      - "rre/exoo.py"
+      - ".github/workflows/exoo-k43-lp-vs-anneal.yml"
+  push:
+    branches:
+      - research/ge-example62-buffer-symmetry-20261219
+    paths:
+      - "rre/continuous_relaxation.py"
+      - "scripts/run_exoo_lp_vs_anneal.py"
+      - "rre/exoo.py"
+      - ".github/workflows/exoo-k43-lp-vs-anneal.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install RRE and research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,research,optimization]"
+      - name: Run controlled Exoo K43 LP versus annealing comparison
+        run: |
+          python scripts/run_exoo_lp_vs_anneal.py \
+            --iterations ${{ github.event.inputs.iterations || '1000000' }} \
+            --seed 20261219 \
+            --output-dir artifacts/exoo-k43-lp-vs-anneal
+      - name: Hash experiment outputs
+        if: always()
+        run: |
+          if [ -d artifacts ]; then
+            find artifacts -type f -print0 | sort -z | xargs -0 -r sha256sum
+          fi
+      - name: Upload LP, rounded candidates, annealing results and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-exoo-k43-lp-vs-anneal
+          path: artifacts/exoo-k43-lp-vs-anneal/
+          if-no-files-found: warn
+          retention-days: 90
