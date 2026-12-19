@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import math
 import random
-from itertools import combinations
 from collections import Counter
+from itertools import combinations
 from typing import Iterable
 
 from rre.edge_perturbation import apply_edge_flips, monochromatic_k5s
@@ -65,6 +65,7 @@ class _IncrementalK5State:
                     self.support[pair] += 1
         self.graph = apply_edge_flips(self.graph, [edge])
         return len(self.violations)
+
 
 def guided_anneal(
     seed_graph: Graph,
