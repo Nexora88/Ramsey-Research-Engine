@@ -39,7 +39,7 @@ def write_k43_cnf(n: int, path: Path) -> dict[str, Any]:
         top_id = lower.nv
         degree_clauses.extend(lower.clauses)
 
-    clauses = 2 * five_sets + len(degree_clauses) + 1
+    clauses = 2 * five_sets + len(degree_clauses)
     digest = hashlib.sha256()
     with path.open("w", encoding="ascii", newline="\\n") as stream:
         header = f"p cnf {top_id} {clauses}\\n"
@@ -58,9 +58,6 @@ def write_k43_cnf(n: int, path: Path) -> dict[str, Any]:
             line = " ".join(map(str, clause)) + " 0\\n"
             stream.write(line)
             digest.update(line.encode("ascii"))
-        line = "-1 0\\n"
-        stream.write(line)
-        digest.update(line.encode("ascii"))
     return {
         "vertices": n,
         "edge_variables": edge_variables,
@@ -74,6 +71,7 @@ def write_k43_cnf(n: int, path: Path) -> dict[str, Any]:
         "variable_order": "PySMS GraphEncodingBuilder undirected row-wise upper-triangle",
         "true_means": "red edge",
         "necessary_degree_bounds": "18 <= red_degree(v) <= 24 for every vertex",
+        "colour_complement_breaking": False,
     }
 
 def decode_graph(stdout: str, n: int) -> Graph | None:
