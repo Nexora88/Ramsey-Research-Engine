@@ -1,11 +1,9 @@
-from itertools import combinations, product
-
 from rre.continuous_relaxation import solve_k5_relaxation
 from rre.graph import Graph
 from rre.subgraph_identities import enumerate_graphs, excess_identity
 
 
-def test_excess_identity_exhaustive_all_labelled_graphs_through_order_5():
+def test_excess_identity_exhaustive_all_labelled_graphs_through_order_6():
     checked = 0
     for n in range(7):
         for graph in enumerate_graphs(n):
@@ -34,5 +32,6 @@ def test_lp_relaxation_respects_every_five_set_and_degree_bound():
 
 def test_lp_relaxation_rejects_partial_degree_specification():
     import pytest
+
     with pytest.raises(ValueError):
         solve_k5_relaxation(5, degree_lower=1)
