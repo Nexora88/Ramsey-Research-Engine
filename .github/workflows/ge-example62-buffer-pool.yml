@@ -11,7 +11,11 @@ on:
       - "rre/structured_models.py"
       - "tests/test_structured_models.py"
       - "rre/sat_guided_annealing.py"
-      - "tests/test_sat_guided_annealing.py tests/test_relaxation_and_identities.py"
+      - "tests/test_sat_guided_annealing.py"
+      - "tests/test_relaxation_and_identities.py"
+      - "rre/continuous_relaxation.py"
+      - "rre/subgraph_identities.py"
+      - "pyproject.toml"
       - ".github/workflows/ge-example62-buffer-pool.yml"
   push:
     branches:
@@ -22,6 +26,12 @@ on:
       - "tests/test_edge_perturbation.py"
       - "rre/structured_models.py"
       - "tests/test_structured_models.py"
+      - "rre/sat_guided_annealing.py"
+      - "tests/test_sat_guided_annealing.py"
+      - "tests/test_relaxation_and_identities.py"
+      - "rre/continuous_relaxation.py"
+      - "rre/subgraph_identities.py"
+      - "pyproject.toml"
       - ".github/workflows/ge-example62-buffer-pool.yml"
 
 permissions:
@@ -45,7 +55,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,solvers,research,optimization]"
       - name: Run edge perturbation tests
-        run: python -m pytest -q tests/test_edge_perturbation.py tests/test_structured_models.py tests/test_sat_guided_annealing.py
+        run: python -m pytest -q tests/test_edge_perturbation.py tests/test_structured_models.py tests/test_sat_guided_annealing.py tests/test_relaxation_and_identities.py
       - name: Build pinned DRAT-trim
         run: |
           git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
