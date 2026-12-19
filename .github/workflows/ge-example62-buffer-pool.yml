@@ -73,7 +73,7 @@ jobs:
             --drat-trim third_party/drat-trim/drat-trim \
             --proof-timeout-seconds 900
       - name: Run Exoo K43 annealing with measured Glucose4 feedback
-        if: matrix.max-flips == 16
+        if: matrix['max-flips'] == 16
         run: |
           python scripts/run_sat_feedback_annealing.py \
             --feedback artifacts/ge-example62-buffer-k16/sat-conflict-feedback.json \
