@@ -1,4 +1,4 @@
-from rre.continuous_relaxation import solve_k5_relaxation
+from rre.continuous_relaxation import round_lp_solution, solve_k5_relaxation
 from rre.graph import Graph
 from rre.subgraph_identities import enumerate_graphs, excess_identity
 
@@ -35,3 +35,14 @@ def test_lp_relaxation_rejects_partial_degree_specification():
 
     with pytest.raises(ValueError):
         solve_k5_relaxation(5, degree_lower=1)
+
+
+
+def test_lp_rounding_records_only_independently_verified_witnesses():
+    relaxation = solve_k5_relaxation(6, degree_lower=2, degree_upper=4)
+    rounded = round_lp_solution(relaxation, thresholds=(0.4, 0.5, 0.6))
+    assert len(rounded["candidates"]) == 3
+    assert rounded["verified_witness_found"] is any(
+        item["verification"]["valid"] for item in rounded["candidates"]
+    )
+    assert "heuristic" in rounded["interpretation"]
