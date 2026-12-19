@@ -9,6 +9,7 @@ from typing import Any
 
 from rre.exoo import exoo_k43_seed_family
 from rre.sat_guided_annealing import guided_anneal
+from rre.edge_perturbation import monochromatic_k5s
 
 
 def run(feedback_path: Path, steps: int, output_dir: Path, seed: int) -> dict[str, Any]:
@@ -35,9 +36,7 @@ def run(feedback_path: Path, steps: int, output_dir: Path, seed: int) -> dict[st
         record = {
             "seed_family": name,
             "seed_graph_sha256": graph.digest(),
-            "initial_monochromatic_k5_count": len(result["trace"]) and result["trace"][0]["energy"] or len(
-                __import__("rre.edge_perturbation", fromlist=["monochromatic_k5s"]).monochromatic_k5s(graph)
-            ),
+            "initial_monochromatic_k5_count": len(monochromatic_k5s(graph)),
             "annealing": result,
             "feedback_source": {
                 "file": feedback_path.name,
