@@ -48,6 +48,63 @@ def proof_payload(proof: list[str] | None) -> tuple[str, str]:
     return "0\n", "empty_clause_rup_fallback"
 
 
+def conflict_feedback_payload(
+    proof: list[str], pool: list[tuple[int, int]], cnf_sha256: str,
+    solver_stats: dict[str, Any],
+) -> dict[str, Any]:
+    """Count edge-variable appearances in Glucose4 learned DRUP clauses.
+
+    This is a solver-measured learned-clause participation score, not a
+    variable activity dump, unsat core, or proof of edge necessity.
+    """
+    from collections import Counter
+
+    counts: Counter[int] = Counter()
+    learned_clauses = 0
+    clauses_with_edge_variables = 0
+    for raw in proof:
+        line = raw.strip()
+        if not line or line.startswith(("c", "s", "d")):
+            continue
+        try:
+            literals = [int(token) for token in line.split()]
+        except ValueError:
+            continue
+        if not literals or literals[-1] != 0:
+            continue
+        learned_clauses += 1
+        clause_vars = [abs(lit) for lit in literals[:-1] if 0 < abs(lit) <= len(pool)]
+        if clause_vars:
+            clauses_with_edge_variables += 1
+            counts.update(clause_vars)
+    edge_weights = [
+        {"edge": list(edge), "variable": index, "weight": counts[index]}
+        for index, edge in enumerate(pool, 1)
+    ]
+    payload = {
+        "schema": "rre.sat-learned-clause-edge-feedback",
+        "schema_version": 1,
+        "solver": "Glucose4",
+        "measurement": "literal occurrence frequency in exported DRUP learned clauses",
+        "source_cnf_sha256": cnf_sha256,
+        "solver_conflicts": solver_stats.get("conflicts"),
+        "solver_decisions": solver_stats.get("decisions"),
+        "solver_propagations": solver_stats.get("propagations"),
+        "learned_clause_count": learned_clauses,
+        "learned_clauses_with_edge_variables": clauses_with_edge_variables,
+        "edge_variable_count": len(pool),
+        "edge_weights": edge_weights,
+        "semantics": (
+            "Heuristic solver feedback only. Counts are not per-variable internal "
+            "activity scores and do not constitute an UNSAT core."
+        ),
+    }
+    payload["edge_weights_sha256"] = hashlib.sha256(
+        json.dumps(edge_weights, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    return payload
+
+
 def ge_example_62_seed() -> Graph:
     """Reconstruct the exact Example 6.2 colouring audited by two RRE enumerators."""
     red_matrix, _ = make_matrices(EXAMPLE_62_EXTRA_BLUE)
@@ -152,6 +209,16 @@ def main() -> None:
             "candidate-edge pool around the Ge Example 6.2 seed. UNKNOWN is inconclusive."
         ),
     }
+
+    if proof:
+        feedback = conflict_feedback_payload(
+            proof, pool, summary["cnf_sha256"], solver_stats
+        )
+        feedback_path = args.output_dir / "sat-conflict-feedback.json"
+        write_json(feedback_path, feedback)
+        summary["sat_feedback_path"] = feedback_path.name
+        summary["sat_feedback_sha256"] = sha256_file(feedback_path)
+        summary["sat_feedback_edge_weights_sha256"] = feedback["edge_weights_sha256"]
 
     if model is not None:
         values = {abs(literal): literal > 0 for literal in model}
