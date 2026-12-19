@@ -83,7 +83,7 @@ def solve_k5_relaxation(
             sum(values[edge_index[e]] for e in combinations(five, 2)) - 9.0,
         )
         for five in combinations(range(n), 5)
-    ), default=0.0))
+    ), default=0.0)
     return {
         "schema": "rre.k5-continuous-relaxation",
         "schema_version": 1,
