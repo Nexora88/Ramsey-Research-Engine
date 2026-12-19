@@ -17,12 +17,32 @@ from rre.verify import verify_graph
 
 
 def write_k43_cnf(n: int, path: Path) -> dict[str, Any]:
-    variables = n * (n - 1) // 2
+    from pysat.card import CardEnc, EncType
+
+    edge_variables = n * (n - 1) // 2
     five_sets = n * (n - 1) * (n - 2) * (n - 3) * (n - 4) // 120
-    clauses = 2 * five_sets
+    degree_clauses: list[list[int]] = []
+    top_id = edge_variables
+    for vertex in range(n):
+        incident = [
+            sms_edge_variable(n, min(vertex, other), max(vertex, other))
+            for other in range(n) if other != vertex
+        ]
+        upper = CardEnc.atmost(
+            lits=incident, bound=24, encoding=EncType.seqcounter, top_id=top_id
+        )
+        top_id = upper.nv
+        degree_clauses.extend(upper.clauses)
+        lower = CardEnc.atleast(
+            lits=incident, bound=18, encoding=EncType.seqcounter, top_id=top_id
+        )
+        top_id = lower.nv
+        degree_clauses.extend(lower.clauses)
+
+    clauses = 2 * five_sets + len(degree_clauses) + 1
     digest = hashlib.sha256()
-    with path.open("w", encoding="ascii", newline="\n") as stream:
-        header = f"p cnf {variables} {clauses}\n"
+    with path.open("w", encoding="ascii", newline="\\n") as stream:
+        header = f"p cnf {top_id} {clauses}\\n"
         stream.write(header)
         digest.update(header.encode("ascii"))
         for group in combinations(range(n), 5):
@@ -31,19 +51,30 @@ def write_k43_cnf(n: int, path: Path) -> dict[str, Any]:
                 for u, v in combinations(group, 2)
             ]
             for clause in ([-v for v in edge_vars], edge_vars):
-                line = " ".join(map(str, clause)) + " 0\n"
+                line = " ".join(map(str, clause)) + " 0\\n"
                 stream.write(line)
                 digest.update(line.encode("ascii"))
+        for clause in degree_clauses:
+            line = " ".join(map(str, clause)) + " 0\\n"
+            stream.write(line)
+            digest.update(line.encode("ascii"))
+        line = "-1 0\\n"
+        stream.write(line)
+        digest.update(line.encode("ascii"))
     return {
         "vertices": n,
-        "variables": variables,
+        "edge_variables": edge_variables,
+        "variables": top_id,
         "five_sets": five_sets,
+        "k5_clauses": 2 * five_sets,
+        "degree_bound": [18, 24],
+        "degree_clauses": len(degree_clauses),
         "clauses": clauses,
         "cnf_sha256": digest.hexdigest(),
         "variable_order": "PySMS GraphEncodingBuilder undirected row-wise upper-triangle",
         "true_means": "red edge",
+        "necessary_degree_bounds": "18 <= red_degree(v) <= 24 for every vertex",
     }
-
 
 def decode_graph(stdout: str, n: int) -> Graph | None:
     for line in stdout.splitlines():
