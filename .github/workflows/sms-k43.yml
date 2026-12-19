@@ -53,7 +53,7 @@ jobs:
           gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
           sha256sum third_party/drat-trim/drat-trim
       - name: Install RRE
-        run: python -m pip install -e ".[dev,research]"
+        run: python -m pip install -e ".[dev,solvers,research]"
       - name: Run actual K43 search with SMS dynamic symmetry
         run: |
           python scripts/run_sms_k43.py \
