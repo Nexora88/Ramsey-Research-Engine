@@ -1,14 +1,13 @@
-"""Continuous LP relaxation of the exact K5-free two-colouring constraints.
+"""Sparse continuous LP relaxation for two-colour K5-free graphs.
 
-For each 5-set S, integral edge variables x_e in {0,1} obey
-1 <= sum_{e in E(S)} x_e <= 9. These are exactly the two K5 clauses
-when variables are integral. The LP relaxes x_e to [0,1]; fractional
-feasibility is not a graph witness and never proves Ramsey feasibility.
+For every five-set S, binary red-edge variables obey 1 <= sum(x_e) <= 9.
+Relaxing x_e to [0,1] gives a necessary-condition LP, not a graph witness.
+A reference colouring objective finds a fractional point near a supplied seed.
 """
 from __future__ import annotations
 
 from itertools import combinations
-from typing import Any
+from typing import Any, Iterable
 
 from rre.edge_perturbation import monochromatic_k5s
 from rre.graph import Graph
@@ -20,6 +19,7 @@ def solve_k5_relaxation(
     *,
     degree_lower: int | None = None,
     degree_upper: int | None = None,
+    reference_red_edges: Iterable[tuple[int, int]] | None = None,
 ) -> dict[str, Any]:
     if type(n) is not int or n < 5:
         raise ValueError("n must be an integer >= 5")
@@ -31,37 +31,79 @@ def solve_k5_relaxation(
     ):
         raise ValueError("invalid degree bounds")
     try:
+        import numpy as np
         from scipy.optimize import linprog
+        from scipy.sparse import coo_matrix
     except ImportError as exc:
-        raise RuntimeError("install the optional optimization extra: scipy") from exc
+        raise RuntimeError("install the optimization extra: scipy and numpy") from exc
 
     edges = list(combinations(range(n), 2))
     edge_index = {edge: i for i, edge in enumerate(edges)}
-    rows: list[list[float]] = []
-    rhs: list[float] = []
-    for five in combinations(range(n), 5):
-        indices = [edge_index[edge] for edge in combinations(five, 2)]
-        upper = [0.0] * len(edges)
-        lower = [0.0] * len(edges)
-        for i in indices:
-            upper[i] = 1.0
-            lower[i] = -1.0
-        rows.extend((upper, lower))
-        rhs.extend((9.0, -1.0))
-    if degree_lower is not None:
-        for vertex in range(n):
-            upper = [0.0] * len(edges)
-            lower = [0.0] * len(edges)
-            for edge, i in edge_index.items():
-                if vertex in edge:
-                    upper[i] = 1.0
-                    lower[i] = -1.0
-            rows.extend((upper, lower))
-            rhs.extend((float(degree_upper), -float(degree_lower)))
+    reference: set[tuple[int, int]] | None = None
+    if reference_red_edges is not None:
+        reference = set()
+        for edge in reference_red_edges:
+            if len(edge) != 2:
+                raise ValueError("reference edges must be endpoint pairs")
+            u, v = sorted(edge)
+            if u == v or not (0 <= u < n and 0 <= v < n):
+                raise ValueError("reference edge outside graph")
+            reference.add((u, v))
+    objective = (
+        np.zeros(len(edges), dtype=np.float64)
+        if reference is None
+        else np.asarray([-1.0 if edge in reference else 1.0 for edge in edges])
+    )
 
+    five_sets = n * (n - 1) * (n - 2) * (n - 3) * (n - 4) // 120
+    base_rows = 2 * five_sets
+    degree_rows = 0 if degree_lower is None else 2 * n
+    total_rows = base_rows + degree_rows
+    nnz = 20 * five_sets + (0 if degree_lower is None else 2 * n * (n - 1))
+    row_indices = np.empty(nnz, dtype=np.int32)
+    col_indices = np.empty(nnz, dtype=np.int32)
+    values = np.empty(nnz, dtype=np.float64)
+    rhs = np.empty(total_rows, dtype=np.float64)
+
+    pos = 0
+    for index, five in enumerate(combinations(range(n), 5)):
+        cols = np.fromiter(
+            (edge_index[edge] for edge in combinations(five, 2)),
+            dtype=np.int32,
+            count=10,
+        )
+        row_indices[pos:pos + 10] = 2 * index
+        col_indices[pos:pos + 10] = cols
+        values[pos:pos + 10] = 1.0
+        row_indices[pos + 10:pos + 20] = 2 * index + 1
+        col_indices[pos + 10:pos + 20] = cols
+        values[pos + 10:pos + 20] = -1.0
+        rhs[2 * index:2 * index + 2] = (9.0, -1.0)
+        pos += 20
+
+    if degree_lower is not None:
+        row = base_rows
+        for vertex in range(n):
+            incident = [i for edge, i in edge_index.items() if vertex in edge]
+            count = len(incident)
+            row_indices[pos:pos + count] = row
+            col_indices[pos:pos + count] = incident
+            values[pos:pos + count] = 1.0
+            pos += count
+            row_indices[pos:pos + count] = row + 1
+            col_indices[pos:pos + count] = incident
+            values[pos:pos + count] = -1.0
+            pos += count
+            rhs[row:row + 2] = (float(degree_upper), -float(degree_lower))
+            row += 2
+
+    matrix = coo_matrix(
+        (values[:pos], (row_indices[:pos], col_indices[:pos])),
+        shape=(total_rows, len(edges)),
+    ).tocsr()
     result = linprog(
-        c=[0.0] * len(edges),
-        A_ub=rows,
+        c=objective,
+        A_ub=matrix,
         b_ub=rhs,
         bounds=[(0.0, 1.0)] * len(edges),
         method="highs",
@@ -69,36 +111,39 @@ def solve_k5_relaxation(
     if not result.success:
         return {
             "schema": "rre.k5-continuous-relaxation",
-            "schema_version": 1,
+            "schema_version": 2,
             "vertices": n,
             "status": "INFEASIBLE" if result.status == 2 else "UNKNOWN",
             "solver_message": result.message,
             "is_integral_witness": False,
         }
-    values = [float(x) for x in result.x]
+
+    values_out = [float(x) for x in result.x]
     max_violation = max((
         max(
             0.0,
-            1.0 - sum(values[edge_index[e]] for e in combinations(five, 2)),
-            sum(values[edge_index[e]] for e in combinations(five, 2)) - 9.0,
+            1.0 - sum(values_out[edge_index[e]] for e in combinations(five, 2)),
+            sum(values_out[edge_index[e]] for e in combinations(five, 2)) - 9.0,
         )
         for five in combinations(range(n), 5)
     ), default=0.0)
+    reference_graph = None if reference is None else Graph.from_edges(n, reference)
     return {
         "schema": "rre.k5-continuous-relaxation",
-        "schema_version": 1,
+        "schema_version": 2,
         "vertices": n,
         "edge_variables": len(edges),
-        "five_set_constraints": 2 * (n * (n - 1) * (n - 2) * (n - 3) * (n - 4) // 120),
+        "five_set_constraints": base_rows,
         "degree_bounds": None if degree_lower is None else [degree_lower, degree_upper],
+        "reference_graph_sha256": None if reference_graph is None else reference_graph.digest(),
+        "objective": "feasibility" if reference is None else "minimise Hamming distance to reference colouring",
         "status": "LP_FEASIBLE",
-        "solver": "scipy.optimize.linprog(method=highs)",
+        "solver": "scipy.optimize.linprog(method=highs) sparse CSR",
         "max_constraint_violation": max_violation,
-        "edge_values": [[u, v, values[i]] for i, (u, v) in enumerate(edges)],
-        "is_integral_witness": all(abs(x - round(x)) <= 1e-9 for x in values),
+        "edge_values": [[u, v, values_out[i]] for i, (u, v) in enumerate(edges)],
+        "is_integral_witness": all(abs(x - round(x)) <= 1e-9 for x in values_out),
         "warning": "fractional feasibility is not a two-colouring witness and is not a Ramsey proof",
     }
-
 
 
 def round_lp_solution(
