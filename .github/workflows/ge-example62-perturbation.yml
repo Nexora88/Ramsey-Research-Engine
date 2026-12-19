@@ -49,14 +49,14 @@ jobs:
       - name: Hash research outputs
         if: always()
         run: |
-          if [ -d artifacts/ge-example62-perturbation ]; then
-            find artifacts/ge-example62-perturbation -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum
+          if [ -d artifacts/ge-example62-unbounded-60 ]; then
+            find artifacts/ge-example62-unbounded-60 -maxdepth 1 -type f -print0 | sort -z | xargs -0 sha256sum
           fi
       - name: Upload raw SAT and proof artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rre-ge-example62-edge-perturbation
-          path: artifacts/ge-example62-perturbation/
+          path: artifacts/ge-example62-unbounded-60/
           if-no-files-found: warn
           retention-days: 90

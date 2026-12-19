@@ -144,3 +144,53 @@ def apply_edge_flips(
         else:
             red.add(edge)
     return Graph.from_edges(graph.n, sorted(red))
+
+
+def near_monochromatic_k5e_buffer_edges(
+    graph: Graph,
+    seed_violations: Iterable[tuple[str, tuple[int, ...]]] | None = None,
+    *,
+    shared_vertices: tuple[int, ...] = (3, 4),
+    monochromatic_edges: int = 9,
+) -> tuple[list[tuple[int, int]], dict[str, Any]]:
+    """Select buffer edges from near-monochromatic K5-e sets near seed K5 violations.
+
+    A qualifying five-set shares 3 or 4 vertices with a seed obstruction and
+    has at least monochromatic_edges edges of one colour. All ten edges are
+    returned, including the minority-colour edge as a possible repair variable.
+    This deterministic selection is a heuristic; the exact K5 CNF remains
+    the correctness boundary.
+    """
+    if not shared_vertices or any(type(k) is not int or not 0 <= k <= 5 for k in shared_vertices):
+        raise ValueError("shared_vertices must contain integers in [0, 5]")
+    if type(monochromatic_edges) is not int or not 1 <= monochromatic_edges <= 10:
+        raise ValueError("monochromatic_edges must be an integer in [1, 10]")
+    obstructions = list(seed_violations) if seed_violations is not None else monochromatic_k5s(graph)
+    obstruction_sets = [set(vertices) for _, vertices in obstructions]
+    red = {(u, v) for u in range(graph.n) for v in range(u + 1, graph.n)
+           if graph.adjacency[u] & (1 << v)}
+    selected: set[tuple[int, int]] = set()
+    qualifying: list[dict[str, Any]] = []
+    for group in combinations(range(graph.n), 5):
+        group_set = set(group)
+        overlaps = sorted({len(group_set & obstruction) for obstruction in obstruction_sets
+                           if len(group_set & obstruction) in shared_vertices})
+        if not overlaps:
+            continue
+        pairs = tuple(combinations(group, 2))
+        red_count = sum(edge in red for edge in pairs)
+        blue_count = 10 - red_count
+        if max(red_count, blue_count) < monochromatic_edges:
+            continue
+        selected.update(pairs)
+        qualifying.append({"vertices": list(group), "shared_vertex_counts": overlaps,
+                           "dominant_color": "red" if red_count >= blue_count else "blue",
+                           "red_edge_count": red_count, "blue_edge_count": blue_count})
+    return sorted(selected), {
+        "schema": "rre.near-monochromatic-k5e-buffer", "schema_version": 1,
+        "shared_vertices": sorted(set(shared_vertices)),
+        "minimum_dominant_color_edges": monochromatic_edges,
+        "qualifying_five_sets": len(qualifying), "buffer_edge_count": len(selected),
+        "qualifying_five_sets_detail": qualifying,
+        "selection_is_heuristic_not_a_constraint": True,
+    }
