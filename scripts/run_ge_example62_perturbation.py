@@ -17,6 +17,7 @@ from rre.edge_perturbation import (
     build_edge_flip_cnf,
     edge_flip_candidate_pool,
     monochromatic_k5s,
+    near_monochromatic_k5e_buffer_edges,
 )
 from rre.external_proof import verify_with_drat_trim
 from rre.graph import Graph
@@ -63,6 +64,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--max-flips", type=int, default=16)
+    parser.add_argument("--include-buffer-edges", action="store_true")
     parser.add_argument("--conflict-budget", type=int, default=10_000_000)
     parser.add_argument("--drat-trim", type=Path)
     parser.add_argument("--proof-timeout-seconds", type=int, default=900)
@@ -76,6 +78,10 @@ def main() -> None:
     seed = ge_example_62_seed()
     violations = monochromatic_k5s(seed)
     pool = edge_flip_candidate_pool(seed)
+    buffer_metadata = None
+    if args.include_buffer_edges:
+        buffer_edges, buffer_metadata = near_monochromatic_k5e_buffer_edges(seed, violations)
+        pool = edge_flip_candidate_pool(seed, buffer_edges)
     clauses, metadata, pool = build_edge_flip_cnf(seed, pool)
     if not metadata["candidate_pool_covers_seed_violations"]:
         raise RuntimeError("candidate pool failed to cover a seed monochromatic K5")
@@ -122,6 +128,7 @@ def main() -> None:
 
     summary: dict[str, Any] = {
         **metadata,
+        "buffer_pool": buffer_metadata,
         "solver": "Glucose4",
         "solver_status": "SAT" if result is True else "UNSAT" if result is False else "UNKNOWN",
         "status": "inconclusive",
