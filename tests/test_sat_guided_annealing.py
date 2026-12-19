@@ -8,7 +8,7 @@ def test_guided_annealing_is_seed_reproducible_and_independently_validated():
     second = guided_anneal(graph, steps=20, random_seed=7)
     assert first["best_graph_sha256"] == second["best_graph_sha256"]
     assert first["best_energy"] == second["best_energy"]
-    assert first["verification"]["valid"] is False
+    assert first["verification"]["valid"] is (first["best_energy"] == 0)
     assert first["feedback_semantics"] == "measured edge weights only; not an UNSAT core"
 
 
