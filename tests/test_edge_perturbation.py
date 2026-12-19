@@ -78,12 +78,13 @@ def test_empty_solver_proof_uses_explicit_checker_gated_rup_fallback():
 def test_near_monochromatic_k5e_buffer_is_deterministic_and_overlap_scoped():
     from rre.edge_perturbation import near_monochromatic_k5e_buffer_edges
 
-    seed = Graph.from_edges(6, list(combinations(range(5), 2)))
+    all_edges = list(combinations(range(6), 2))
+    seed = Graph.from_edges(6, [edge for edge in all_edges if edge != (4, 5)])
     violations = [("red", (0, 1, 2, 3, 4))]
     edges, metadata = near_monochromatic_k5e_buffer_edges(seed, violations)
-    assert edges == list(combinations(range(5), 2))
+    assert edges == [edge for edge in all_edges if edge != (4, 5)]
     assert metadata["qualifying_five_sets"] == 1
-    assert metadata["buffer_edge_count"] == 10
+    assert metadata["buffer_edge_count"] == 14
     assert metadata["selection_is_heuristic_not_a_constraint"] is True
 
 
