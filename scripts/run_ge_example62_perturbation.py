@@ -124,6 +124,7 @@ def main() -> None:
         result = solver.solve_limited(expect_interrupt=True)
         model = solver.get_model() if result is True else None
         proof = solver.get_proof() if result is False else None
+        solver_stats = solver.accum_stats()
     elapsed = time.monotonic() - started
 
     summary: dict[str, Any] = {
@@ -135,6 +136,10 @@ def main() -> None:
         "max_flips": args.max_flips,
         "conflict_budget": args.conflict_budget,
         "solver_elapsed_seconds": elapsed,
+        "solver_stats": solver_stats,
+        "solver_conflicts": solver_stats.get("conflicts"),
+        "solver_decisions": solver_stats.get("decisions"),
+        "solver_propagations": solver_stats.get("propagations"),
         "cnf_path": cnf_path.name,
         "cnf_sha256": sha256_file(cnf_path),
         "candidate_pool_path": pool_path.name,
