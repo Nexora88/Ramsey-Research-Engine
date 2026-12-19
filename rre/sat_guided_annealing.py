@@ -11,7 +11,7 @@ import math
 import random
 from collections import Counter
 from itertools import combinations
-from typing import Iterable
+from collections.abc import Iterable
 
 from rre.edge_perturbation import apply_edge_flips, monochromatic_k5s
 from rre.graph import Graph
