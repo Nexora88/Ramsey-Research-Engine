@@ -10,6 +10,10 @@ from __future__ import annotations
 from itertools import combinations
 from typing import Any
 
+from rre.edge_perturbation import monochromatic_k5s
+from rre.graph import Graph
+from rre.verify import verify_graph
+
 
 def solve_k5_relaxation(
     n: int,
@@ -93,4 +97,58 @@ def solve_k5_relaxation(
         "edge_values": [[u, v, values[i]] for i, (u, v) in enumerate(edges)],
         "is_integral_witness": all(abs(x - round(x)) <= 1e-9 for x in values),
         "warning": "fractional feasibility is not a two-colouring witness and is not a Ramsey proof",
+    }
+
+
+
+def round_lp_solution(
+    relaxation: dict[str, Any],
+    *,
+    thresholds: tuple[float, ...] = (0.45, 0.50, 0.55),
+) -> dict[str, Any]:
+    """Deterministically round an LP point and independently score each graph."""
+    if relaxation.get("status") != "LP_FEASIBLE":
+        raise ValueError("rounding requires an LP_FEASIBLE result")
+    n = relaxation.get("vertices")
+    if type(n) is not int or n < 5:
+        raise ValueError("relaxation result has an invalid vertex count")
+    values = {
+        (int(u), int(v)): float(value)
+        for u, v, value in relaxation.get("edge_values", [])
+    }
+    expected = n * (n - 1) // 2
+    if len(values) != expected:
+        raise ValueError("relaxation result does not contain every edge variable")
+    if not thresholds or any(not 0.0 < t < 1.0 for t in thresholds):
+        raise ValueError("thresholds must be nonempty values strictly between 0 and 1")
+    candidates = []
+    for threshold in thresholds:
+        graph = Graph.from_edges(
+            n, (edge for edge, value in values.items() if value >= threshold)
+        )
+        violations = monochromatic_k5s(graph)
+        verification = verify_graph(graph)
+        candidates.append({
+            "threshold": threshold,
+            "graph_sha256": graph.digest(),
+            "red_edges": graph.edges(),
+            "monochromatic_k5_count": len(violations),
+            "verification": verification,
+            "witness_verified": verification["valid"],
+        })
+    best = min(candidates, key=lambda item: (
+        item["monochromatic_k5_count"], abs(item["threshold"] - 0.5)
+    ))
+    return {
+        "schema": "rre.k5-continuous-relaxation-rounding",
+        "schema_version": 1,
+        "vertices": n,
+        "thresholds": list(thresholds),
+        "candidates": candidates,
+        "best_candidate_sha256": best["graph_sha256"],
+        "verified_witness_found": any(item["witness_verified"] for item in candidates),
+        "interpretation": (
+            "Rounding is heuristic. Only witness_verified=true is a valid graph "
+            "certificate; failure to find one is inconclusive."
+        ),
     }
