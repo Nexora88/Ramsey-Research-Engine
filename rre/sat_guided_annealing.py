@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import random
+from itertools import combinations
 from collections import Counter
 from typing import Iterable
 
@@ -54,7 +55,7 @@ def guided_anneal(
     for step in range(steps):
         violations = monochromatic_k5s(current)
         support = Counter(edge for _, vertices in violations
-                          for edge in __import__("itertools").combinations(vertices, 2))
+                          for edge in combinations(vertices, 2))
         for edge, weight in feedback.items():
             support[edge] += weight
         if not support:
