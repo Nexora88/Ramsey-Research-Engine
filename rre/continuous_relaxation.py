@@ -6,8 +6,9 @@ A reference colouring objective finds a fractional point near a supplied seed.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from itertools import combinations
-from typing import Any, Iterable
+from typing import Any
 
 from rre.edge_perturbation import monochromatic_k5s
 from rre.graph import Graph
