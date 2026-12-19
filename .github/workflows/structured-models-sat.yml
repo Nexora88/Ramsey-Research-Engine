@@ -1,0 +1,67 @@
+name: Structured K43 K44 SAT and DRAT experiments
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "rre/structured_models.py"
+      - "scripts/run_structured_sat.py"
+      - "tests/test_structured_models.py"
+      - ".github/workflows/structured-models-sat.yml"
+  push:
+    branches:
+      - research/ge-example62-buffer-symmetry-20261219
+    paths:
+      - "rre/structured_models.py"
+      - "scripts/run_structured_sat.py"
+      - "tests/test_structured_models.py"
+      - ".github/workflows/structured-models-sat.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  structured-sat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 390
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [three-block-k43, three-block-k44, relaxed-two-block-k44]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install solver dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers,research]"
+      - name: Build pinned DRAT-trim
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+          sha256sum third_party/drat-trim/drat-trim
+      - name: Run actual SAT model and independent proof check
+        run: |
+          python scripts/run_structured_sat.py \
+            --model ${{ matrix.model }} \
+            --output-dir artifacts/structured/${{ matrix.model }} \
+            --conflict-budget 1000000 \
+            --timeout-seconds 21600 \
+            --drat-trim third_party/drat-trim/drat-trim
+      - name: Hash outputs
+        if: always()
+        run: |
+          if [ -d artifacts ]; then
+            find artifacts -type f -print0 | sort -z | xargs -0 -r sha256sum
+          fi
+      - name: Upload SAT, proof and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-structured-${{ matrix.model }}
+          path: artifacts/structured/${{ matrix.model }}/
+          if-no-files-found: warn
+          retention-days: 90
