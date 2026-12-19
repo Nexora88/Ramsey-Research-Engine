@@ -7,9 +7,9 @@ import json
 from pathlib import Path
 from typing import Any
 
+from rre.edge_perturbation import monochromatic_k5s
 from rre.exoo import exoo_k43_seed_family
 from rre.sat_guided_annealing import guided_anneal
-from rre.edge_perturbation import monochromatic_k5s
 
 
 def run(feedback_path: Path, steps: int, output_dir: Path, seed: int) -> dict[str, Any]:
