@@ -1,0 +1,73 @@
+{
+  "schema": "rre.experiment-bundle-manifest",
+  "schema_version": 1,
+  "experiment": "Ge Example 6.2 K43 buffer-pool bounded repairs",
+  "workflow_run_id": 50464970641,
+  "workflow_run_url": "https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/50464970641",
+  "commit": "b06e9da4f285a045cf5cc3c6b2108897a0d4a366",
+  "seed": {
+    "vertices": 43,
+    "graph_sha256": "8b12c9c7ba76732ce7ec8d9d5abab525c0615b00b579b4e102d23ecb3e9d83",
+    "file_sha256": "4ff0c3615cedaddbc6741bcdfa955630145fbbf25e25f80b38ede5638b6b162f",
+    "monochromatic_k5_count": 12,
+    "red_k5_count": 1,
+    "blue_k5_count": 11
+  },
+  "candidate_pool": {
+    "edges": 725,
+    "sha256": "c8df8a53fc1a03d2e4ab64f97746695081dc64f94a744dcab31c8baa04f35fb1",
+    "covers_all_seed_violations": true
+  },
+  "solver": "Glucose4",
+  "conflict_budget": 10000000,
+  "drat_trim": {
+    "commit": "effa1dcce85c878236f8313133dff1a2b766cd7c",
+    "binary_sha256": "417f11148f3f62289f5932d33ea1fda1386f6af54e048e7db7934d4d155b94bd"
+  },
+  "runs": [
+    {
+      "max_flips": 16,
+      "status": "restricted_perturbation_unsat_verified",
+      "solver_status": "UNSAT",
+      "solver_seconds": 551.764745046,
+      "cnf_sha256": "c217834f24090273224731453bd3c3a0c46e65f7071b036fca32a0632050e597",
+      "cnf_bytes": 35347896,
+      "cnf_variables": 12069,
+      "cnf_clauses": 880746,
+      "proof_sha256": "4e5c52feb1769cd374a6dab827598e7c7c65195efe15ad10ecf7409a86a131e1",
+      "proof_bytes": 663183156,
+      "proof_lines": 6480717,
+      "drat_status": "VERIFIED",
+      "drat_seconds": 712.080770257,
+      "artifact_id": 17300868635,
+      "artifact_sha256": "622c7507dc23d3123db8866079b79f9d126931678dd826f39f4ab88ca4a477f7",
+      "summary_sha256": "812f490afcd2724a23700b891e68f654769e884a376c8f4e6ce2548098f6b7ab"
+    },
+    {
+      "max_flips": 24,
+      "status": "unknown",
+      "solver_status": "UNKNOWN",
+      "solver_seconds": 2081.560184115,
+      "cnf_sha256": "d6e41f85a278e1ce0890dc2dc5b77f94ab586d06fc8e2e8958d10c48cd4f7896",
+      "cnf_bytes": 35538908,
+      "artifact_id": 17301807606,
+      "artifact_sha256": "95e5cc4bb92bdd6141f7b522bc8251db4bed4c725884b0571202f9338d4ff548",
+      "summary_sha256": "29fa4cbbf147c5023a19125a42c389c98d9d799ba126953529a3e8191ac8d18",
+      "proof": "not generated because solver returned UNKNOWN"
+    },
+    {
+      "max_flips": 32,
+      "status": "unknown",
+      "solver_status": "UNKNOWN",
+      "solver_seconds": 2095.181040822,
+      "cnf_sha256": "6b40e52e9df4a0020aa9e922fd612584bce8eaa2db5dabdde99680c30f7a431a",
+      "cnf_bytes": 35725504,
+      "artifact_id": 17301214731,
+      "artifact_sha256": "9e3fd1f5325d92ae0f975ae8d5b7f128f86e8af268b12c788f17d91a4dd4d384",
+      "summary_sha256": "f2c1dc665b748e0837f6112d2653a48608ea3ae9d44d81864c6b1828e9c272d2",
+      "proof": "not generated because solver returned UNKNOWN"
+    }
+  ],
+  "scope": "Only colorings obtained by at most max_flips changes within this exact 725-edge pool around this exact Ge Example 6.2 seed. No global K43 or R(5,5) conclusion.",
+  "interpretation": "16-flip UNSAT excludes that restricted repair neighborhood after DRAT verification. 24- and 32-flip UNKNOWN results are inconclusive."
+}
