@@ -72,11 +72,14 @@ def solve_k5_relaxation(
             "is_integral_witness": False,
         }
     values = [float(x) for x in result.x]
-    max_violation = max(
-        max(0.0, 1.0 - sum(values[edge_index[e]] for e in combinations(five, 2))),
-        max(0.0, sum(values[edge_index[e]] for e in combinations(five, 2)) - 9.0),
-        0.0,
-    ) for five in combinations(range(n), 5))
+    max_violation = max((
+        max(
+            0.0,
+            1.0 - sum(values[edge_index[e]] for e in combinations(five, 2)),
+            sum(values[edge_index[e]] for e in combinations(five, 2)) - 9.0,
+        )
+        for five in combinations(range(n), 5)
+    ), default=0.0))
     return {
         "schema": "rre.k5-continuous-relaxation",
         "schema_version": 1,
