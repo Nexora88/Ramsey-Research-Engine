@@ -18,6 +18,54 @@ from rre.graph import Graph
 from rre.verify import verify_graph
 
 
+class _IncrementalK5State:
+    """Maintain exact monochromatic-K5 count/support under single-edge flips."""
+
+    def __init__(self, graph: Graph):
+        self.graph = graph
+        self.violations = {tuple(vertices): color for color, vertices in monochromatic_k5s(graph)}
+        self.support: Counter[tuple[int, int]] = Counter()
+        for vertices in self.violations:
+            for edge in combinations(vertices, 2):
+                self.support[edge] += 1
+
+    def propose(self, edge: tuple[int, int]):
+        u, v = edge
+        edge_is_red = bool(self.graph.adjacency[u] & (1 << v))
+        remaining = [x for x in range(self.graph.n) if x != u and x != v]
+        changes = []
+        for triple in combinations(remaining, 3):
+            group = tuple(sorted((u, v, *triple)))
+            red_count = sum(
+                bool(self.graph.adjacency[a] & (1 << b))
+                for a, b in combinations(group, 2) if (a, b) != edge
+            )
+            if red_count == 9:
+                new_color = None if edge_is_red else "red"
+            elif red_count == 0:
+                new_color = "blue" if edge_is_red else None
+            else:
+                new_color = None
+            old_color = self.violations.get(group)
+            if old_color != new_color:
+                changes.append((group, old_color, new_color))
+        return changes
+
+    def commit(self, edge: tuple[int, int], changes) -> int:
+        for group, old_color, new_color in changes:
+            if old_color is not None:
+                del self.violations[group]
+                for pair in combinations(group, 2):
+                    self.support[pair] -= 1
+                    if self.support[pair] == 0:
+                        del self.support[pair]
+            if new_color is not None:
+                self.violations[group] = new_color
+                for pair in combinations(group, 2):
+                    self.support[pair] += 1
+        self.graph = apply_edge_flips(self.graph, [edge])
+        return len(self.violations)
+
 def guided_anneal(
     seed_graph: Graph,
     *,
@@ -38,37 +86,39 @@ def guided_anneal(
         u, v = sorted(edge)
         if u == v or not (0 <= u < seed_graph.n and 0 <= v < seed_graph.n):
             raise ValueError("SAT feedback edge is outside the graph")
-        if weight < 0:
-            raise ValueError("SAT feedback weights must be nonnegative")
+        if not math.isfinite(float(weight)) or weight < 0:
+            raise ValueError("SAT feedback weights must be finite and nonnegative")
         feedback[(u, v)] += float(weight)
 
+    state = _IncrementalK5State(seed_graph)
     current = seed_graph
     current_flips: set[tuple[int, int]] = set()
     best = current
     best_flips: set[tuple[int, int]] = set()
-    best_energy = len(monochromatic_k5s(best))
+    best_energy = len(state.violations)
     current_energy = best_energy
     temperature = initial_temperature
     accepted = 0
     trace: list[dict[str, float | int]] = []
 
     for step in range(steps):
-        violations = monochromatic_k5s(current)
-        support = Counter(edge for _, vertices in violations
-                          for edge in combinations(vertices, 2))
+        support = Counter(state.support)
         for edge, weight in feedback.items():
             support[edge] += weight
-        if not support:
+        if not support or current_energy == 0:
             break
         edges = list(support)
         weights = [float(support[edge]) for edge in edges]
         edge = rng.choices(edges, weights=weights, k=1)[0]
-        candidate = apply_edge_flips(current, [edge])
-        candidate_energy = len(monochromatic_k5s(candidate))
+        changes = state.propose(edge)
+        candidate_energy = current_energy + sum(
+            int(new_color is not None) - int(old_color is not None)
+            for _, old_color, new_color in changes
+        )
         delta = candidate_energy - current_energy
         if delta <= 0 or rng.random() < math.exp(-delta / temperature):
-            current = candidate
-            current_energy = candidate_energy
+            current_energy = state.commit(edge, changes)
+            current = state.graph
             if edge in current_flips:
                 current_flips.remove(edge)
             else:
