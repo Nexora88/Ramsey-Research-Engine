@@ -82,10 +82,10 @@ def test_near_monochromatic_k5e_buffer_is_deterministic_and_overlap_scoped():
     seed = Graph.from_edges(6, [edge for edge in all_edges if edge != (4, 5)])
     violations = [("red", (0, 1, 2, 3, 4))]
     edges, metadata = near_monochromatic_k5e_buffer_edges(seed, violations)
-    # Every 5-subset of six vertices overlaps the obstruction in 4 or 5
-    # vertices and has at least 9 edges of one colour. The union is K6.
+    # Five 5-sets share exactly four vertices with the seed obstruction.
+    # Each has at least nine red edges; their union covers all of K6.
     assert edges == all_edges
-    assert metadata["qualifying_five_sets"] == 6
+    assert metadata["qualifying_five_sets"] == 5
     assert metadata["buffer_edge_count"] == 15
     assert metadata["selection_is_heuristic_not_a_constraint"] is True
 
