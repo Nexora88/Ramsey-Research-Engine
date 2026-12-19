@@ -11,7 +11,7 @@ on:
       - ".github/workflows/ge-example62-perturbation.yml"
   push:
     branches:
-      - research/ge-example62-edge-perturbation-20261217
+      - research/ge-example62-unbounded-20261219
     paths:
       - "rre/edge_perturbation.py"
       - "scripts/run_ge_example62_perturbation.py"
@@ -43,9 +43,9 @@ jobs:
           git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
           gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
           sha256sum third_party/drat-trim/drat-trim
-      - name: Run at-most-16-edge Ge Example 6.2 perturbation search
+      - name: Run unbounded (up to all 60 pool edges) Ge Example 6.2 perturbation search
         run: |
-          python scripts/run_ge_example62_perturbation.py             --output-dir artifacts/ge-example62-perturbation             --max-flips 16             --conflict-budget 10000000             --drat-trim third_party/drat-trim/drat-trim             --proof-timeout-seconds 900
+          python scripts/run_ge_example62_perturbation.py             --output-dir artifacts/ge-example62-unbounded-60             --max-flips 60             --conflict-budget 10000000             --drat-trim third_party/drat-trim/drat-trim             --proof-timeout-seconds 900
       - name: Hash research outputs
         if: always()
         run: |
