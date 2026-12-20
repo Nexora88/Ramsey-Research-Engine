@@ -1,0 +1,67 @@
+name: Non-Exoo degree-regular K43 LP and annealing campaign
+
+on:
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: C++20 annealing iterations per seed
+        required: true
+        default: "2000000"
+  pull_request:
+    branches: [main]
+    paths:
+      - "rre/non_exoo_seeds.py"
+      - "scripts/run_non_exoo_k43_multifamily.py"
+      - "tests/test_non_exoo_seeds.py"
+      - ".github/workflows/non-exoo-k43-multifamily.yml"
+  push:
+    branches:
+      - research/non-exoo-degree-regular-k43-20261220
+    paths:
+      - "rre/non_exoo_seeds.py"
+      - "scripts/run_non_exoo_k43_multifamily.py"
+      - "tests/test_non_exoo_seeds.py"
+      - ".github/workflows/non-exoo-k43-multifamily.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  non-exoo-search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 390
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install RRE research and optimization dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,research,optimization]"
+      - name: Test deterministic non-Exoo seed generation
+        run: python -m pytest -q tests/test_non_exoo_seeds.py
+      - name: Compile and lint
+        run: |
+          python -m compileall -q rre scripts
+          ruff check rre/non_exoo_seeds.py scripts/run_non_exoo_k43_multifamily.py tests/test_non_exoo_seeds.py
+      - name: Run non-Exoo K43 LP and annealing campaign
+        run: |
+          python scripts/run_non_exoo_k43_multifamily.py \
+            --iterations ${{ github.event.inputs.iterations || '2000000' }} \
+            --seed 20261220 \
+            --output-dir artifacts/non-exoo-k43-multifamily
+      - name: Hash experiment outputs
+        if: always()
+        run: |
+          if [ -d artifacts ]; then
+            find artifacts -type f -print0 | sort -z | xargs -0 -r sha256sum
+          fi
+      - name: Upload seeds, LP data, verified candidates and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-non-exoo-k43-multifamily
+          path: artifacts/non-exoo-k43-multifamily/
+          if-no-files-found: warn
+          retention-days: 90
