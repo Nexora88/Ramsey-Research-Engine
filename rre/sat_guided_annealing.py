@@ -143,7 +143,7 @@ def guided_anneal(
         "initial_temperature": initial_temperature,
         "cooling": cooling,
         "sat_feedback_edge_count": len(feedback),
-        "measured edge weights only; not an UNSAT core"
+        "feedback_semantics": "measured edge weights only; not an UNSAT core",
         "accepted_moves": accepted,
         "best_energy": best_energy,
         "best_graph_sha256": best.digest(),
