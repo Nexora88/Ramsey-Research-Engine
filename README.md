@@ -91,9 +91,9 @@ The 328-core McKay extension campaign excludes one-vertex extensions of the supp
 
 Contributions should include tests, provenance, exact reproduction commands, and a statement of mathematical scope. See [CONTRIBUTING.md](CONTRIBUTING.md) and [Research Integrity](docs/RESEARCH_INTEGRITY.md).
 
-## Citing RRE
+## Citing and archiving RRE
 
-The repository includes a machine-readable [CITATION.cff](CITATION.cff) and a BibTeX bibliography. Cite the exact release or commit used in your work. Do not cite a moving branch as a reproducible software version.
+The repository includes machine-readable [CITATION.cff](CITATION.cff) metadata with the software author's ORCID, a BibTeX bibliography, and [Zenodo deposition metadata](.zenodo.json). The Zenodo metadata is prepared for software archiving. Once this GitHub repository is enabled in Zenodo and a versioned GitHub Release is published, Zenodo can archive that release and mint a version-specific DOI. No DOI is claimed until Zenodo confirms the deposit. Cite the exact release and DOI when available; do not cite a moving branch as a reproducible software version.
 
 ## License
 
