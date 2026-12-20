@@ -58,7 +58,7 @@ The Python implementation serves as a reference for native parity tests. Search 
 
 Each experiment should preserve the source commit, input identity, formula hash, solver and checker versions, command-line parameters, random seed, platform, resource limits, wall time, result status, proof-check status, output hashes, and artifact location. This makes it possible to distinguish an experiment that completed operationally from one that resolved a mathematical question.
 
-DRAT-trim is used as an external checker for supported clausal proof formats [4]. A successful proof check establishes UNSAT for the exact formula supplied to the checker; it does not establish that the formula models a larger search space than its assumptions permit.
+The Boolean SAT backend includes Glucose 4, whose clause-learning strategy is described by Audemard and Simon [9] and whose lineage builds on MiniSat [10]. The SMT integrations include Z3 [11] and cvc5 [12]. Where canonical graph labelling is used, the relevant algorithmic reference is nauty/Traces [13]. DRAT-trim is used as an external checker for supported clausal proof formats [4]. A successful proof check establishes UNSAT for the exact formula supplied to the checker; it does not establish that the formula models a larger search space than its assumptions permit.
 
 ## 4. Computational studies
 
@@ -148,3 +148,14 @@ RRE provides a reproducible computational environment for studying the gap in th
 [7] RRE, “R(5,5) Order-43 Multi-Engine Campaign: Run 47636792582,” docs/R55_ORDER43_CAMPAIGN_47636792582.md.
 
 [8] L. Ge, Y. Jayasooriya, A. Qiu, M. Sun, and V. Yuan, “Study of Exoo's Lower Bound for Ramsey number R(5,5),” arXiv:2212.12630, 2022. https://arxiv.org/abs/2212.12630
+
+
+[9] G. Audemard and L. Simon, “Predicting Learnt Clauses Quality in Modern SAT Solvers,” *Proceedings of IJCAI-09*, 399–403, 2009. https://ijcai.org/proceedings/2009/74
+
+[10] N. Eén and N. Sörensson, “An Extensible SAT-solver,” *Theory and Applications of Satisfiability Testing*, LNCS 2919, 502–518, 2003. https://doi.org/10.1007/978-3-540-24605-3_37
+
+[11] L. de Moura and N. Bjørner, “Z3: An Efficient SMT Solver,” *Tools and Algorithms for the Construction and Analysis of Systems*, 337–340, 2008. https://doi.org/10.1007/978-3-540-78800-3_24
+
+[12] H. Barbosa et al., “cvc5: A Versatile and Industrial-Strength SMT Solver,” *TACAS 2022*, LNCS 13243, 415–442. https://doi.org/10.1007/978-3-030-99524-9_24
+
+[13] B. D. McKay and A. Piperno, “Practical Graph Isomorphism, II,” *Journal of Symbolic Computation*, 60, 94–112, 2014. https://doi.org/10.1016/j.jsc.2013.09.003
