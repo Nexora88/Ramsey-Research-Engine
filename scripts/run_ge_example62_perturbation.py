@@ -95,8 +95,8 @@ def conflict_feedback_payload(
         "edge_variable_count": len(pool),
         "edge_weights": edge_weights,
         "semantics": (
-            "Heuristic solver feedback only. Counts are not per-variable internal "
-            "activity scores and do not constitute an UNSAT core."
+            "Heuristic solver feedback only. This is not an UNSAT core and not a per-variable "
+            "internal activity score; it is literal occurrence frequency in added DRUP clauses."
         ),
     }
     payload["edge_weights_sha256"] = hashlib.sha256(
