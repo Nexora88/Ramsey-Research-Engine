@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import time
 from pathlib import Path
@@ -11,7 +10,11 @@ from typing import Any
 from rre.continuous_relaxation import round_lp_solution, solve_k5_relaxation
 from rre.exoo import exoo_k43_seed_family
 from rre.graph import Graph
-from rre.native import count_monochromatic_k5_native, native_available, simulated_annealing_k5_native
+from rre.native import (
+    count_monochromatic_k5_native,
+    native_available,
+    simulated_annealing_k5_native,
+)
 from rre.verify import verify_graph
 
 
