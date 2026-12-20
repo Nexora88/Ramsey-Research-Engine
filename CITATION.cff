@@ -5,6 +5,7 @@ abstract: "An open-source computational research platform for Ramsey theory, gra
 authors:
   - family-names: "Bakraç"
     given-names: "Ahmet Eymen"
+    orcid: "https://orcid.org/0009-0009-9921-7990"
     affiliation: "Independent researcher"
 repository-code: "https://github.com/Nexora88/Ramsey-Research-Engine"
 license: MIT
