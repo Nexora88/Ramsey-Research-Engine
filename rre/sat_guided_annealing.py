@@ -10,8 +10,8 @@ from __future__ import annotations
 import math
 import random
 from collections import Counter
-from itertools import combinations
 from collections.abc import Iterable
+from itertools import combinations
 
 from rre.edge_perturbation import apply_edge_flips, monochromatic_k5s
 from rre.graph import Graph
