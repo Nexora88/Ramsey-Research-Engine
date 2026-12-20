@@ -1,0 +1,22 @@
+{
+  "upload_type": "software",
+  "title": "Ramsey Research Engine",
+  "description": "An open-source computational research platform for Ramsey theory and reproducible graph experimentation, including graph validation, SAT/SMT integrations, proof-certificate workflows, and content-addressed experiment records. The current research focus is the classical two-colour Ramsey number R(5,5). No claim is made that R(5,5) has been solved.",
+  "creators": [
+    {
+      "name": "Ahmet Eymen Bakraç",
+      "orcid": "0009-0009-9921-7990",
+      "affiliation": "Independent researcher"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "Ramsey theory",
+    "graph theory",
+    "computational mathematics",
+    "SAT solving",
+    "reproducible research",
+    "proof certificates"
+  ],
+  "access_right": "open"
+}
