@@ -5,6 +5,7 @@
 RRE provides graph validation, structured search, SAT/SMT integrations, optional C++20 acceleration, proof-certificate checking, and content-addressed experiment records. Its current research focus is the classical two-colour Ramsey number R(5,5).
 
 **Researcher and software author:** Ahmet Eymen Bakraç  
+**ORCID:** https://orcid.org/0009-0009-9921-7990  
 **Repository:** https://github.com/Nexora88/Ramsey-Research-Engine  
 **License:** MIT  
 **Research status:** Open research; no claim that R(5,5) has been solved.
