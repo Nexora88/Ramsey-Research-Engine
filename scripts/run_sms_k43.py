@@ -41,8 +41,8 @@ def write_k43_cnf(n: int, path: Path) -> dict[str, Any]:
 
     clauses = 2 * five_sets + len(degree_clauses)
     digest = hashlib.sha256()
-    with path.open("w", encoding="ascii", newline="\\n") as stream:
-        header = f"p cnf {top_id} {clauses}\\n"
+    with path.open("w", encoding="ascii", newline="\n") as stream:
+        header = f"p cnf {top_id} {clauses}\n"
         stream.write(header)
         digest.update(header.encode("ascii"))
         for group in combinations(range(n), 5):
@@ -51,11 +51,11 @@ def write_k43_cnf(n: int, path: Path) -> dict[str, Any]:
                 for u, v in combinations(group, 2)
             ]
             for clause in ([-v for v in edge_vars], edge_vars):
-                line = " ".join(map(str, clause)) + " 0\\n"
+                line = " ".join(map(str, clause)) + " 0\n"
                 stream.write(line)
                 digest.update(line.encode("ascii"))
         for clause in degree_clauses:
-            line = " ".join(map(str, clause)) + " 0\\n"
+            line = " ".join(map(str, clause)) + " 0\n"
             stream.write(line)
             digest.update(line.encode("ascii"))
     return {
