@@ -1,7 +1,7 @@
 """CLI entry point for the non-Exoo K43 multi-family campaign."""
 
-from rre.non_exoo_seeds import main
+from rre import non_exoo_seeds
 
 
 if __name__ == "__main__":
-    main()
+    non_exoo_seeds.main()
