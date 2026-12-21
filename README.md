@@ -1,181 +1,101 @@
 # Ramsey Research Engine (RRE)
 
-**Researcher / project author:** Ahmet Eymen Bakraç.
+**An open-source computational research platform for Ramsey theory and reproducible graph experimentation.**
 
+RRE provides graph validation, structured search, SAT/SMT integrations, optional C++20 acceleration, proof-certificate checking, and content-addressed experiment records. Its current research focus is the classical two-colour Ramsey number R(5,5).
 
-A reproducible computational mathematics research platform for graph theory and Ramsey-number investigations.
+**Researcher and software author:** Ahmet Eymen Bakraç  
+**ORCID:** https://orcid.org/0009-0009-9921-7990  
+**Repository:** https://github.com/Nexora88/Ramsey-Research-Engine  
+**License:** MIT  
+**Research status:** Open research; no claim that R(5,5) has been solved.
 
-**Current scope:** validated graph representation, exact monochromatic K5 verification, deterministic exact candidate search, strict graph6 decoding, JSON graph certificates, published witness catalogs, CLI, and optional C++20 acceleration.
+## Scientific status
 
-RRE does not claim to have determined the exact value of R(5,5).
+The established interval used by this project is:
+
+\[
+43 \leq R(5,5) \leq 46.
+\]
+
+The lower bound is due to Exoo's 42-vertex construction; the upper bound of 46 is due to Angeltveit and McKay. RRE has not produced a verified 43-vertex colouring without a monochromatic K5. A SAT model must be reconstructed and independently graph-checked. An UNSAT result is accepted only with an independently checked proof and a precisely stated formula scope. UNKNOWN, timeout, and budget exhaustion are inconclusive.
+
+## Research and documentation
+
+| Resource | Description |
+|---|---|
+| [Academic research profile](docs/ACADEMIC_RESEARCH_PROFILE.md) | Research question, scope, and authorship |
+| [Working manuscript](paper/RRE_COMPUTATIONAL_FRAMEWORK.md) | Software and methods paper draft; not peer reviewed |
+| [Research integrity policy](docs/RESEARCH_INTEGRITY.md) | Evidence, proof, attribution, and AI transparency standards |
+| [Bibliography](REFERENCES.bib) | BibTeX records for primary literature |
+| [Citation metadata](CITATION.cff) | Machine-readable software citation |
+| [Architecture](docs/ARCHITECTURE.md) | Software components and design |
+| [Mathematical background](docs/MATHEMATICAL_BACKGROUND.md) | Ramsey definitions and encodings |
+| [Experiment protocol](docs/EXPERIMENT_PROTOCOL.md) | Reproducibility requirements |
+| [Proof standard](docs/PROOF_STANDARD.md) | SAT/UNSAT acceptance rules |
+| [Evidence archive index](docs/EVIDENCE_ARCHIVE_INDEX.md) | Artifact IDs, hashes, and retention |
+| [Experiment ledger](EXPERIMENT_LEDGER.md) | Recorded experiment history |
+| [Proof status](PROOF_STATUS.md) | Current proof and verification status |
+| [Related work and gaps](RELATED_WORK_AND_GAPS.md) | Literature context and unresolved questions |
+
+## Capabilities
+
+- Exact red/blue monochromatic K5 verification using a graph and its complement.
+- Strict graph6 decoding and JSON graph certificates.
+- Deterministic backtracking search with symmetry breaking.
+- Parallel search with integrity-checked checkpoint/resume.
+- SAT and SMT experiment interfaces, including Glucose4, Z3, and cvc5 integrations.
+- Optional C++20 native search and Python/native parity tests.
+- External DRAT proof checking and proof-oriented experiment records.
+- SHA-256 manifests for inputs, formulas, proofs, and outputs.
 
 ## Requirements
 
 - Python 3.11+
 - CMake 3.18+
-- A C++20 compiler (optional native module)
+- C++20 compiler (optional native module)
 - pip
 
-## Install
+## Installation
 
-    python -m pip install -e ".[dev]"
-
-## CLI
-
-    rre generate-random --vertices 20 --seed 42 --output sample.json
-    rre inspect sample.json --json
-    rre verify sample.json --json
-    rre verify-catalog data/mckay_r55_42some.graph6 --json
-    rre search --vertices 20 --node-limit 100000 --output candidate.json --json
-    rre parallel-search --vertices 20 --workers 4 --prefix-depth 2 --checkpoint rre-checkpoint.json --json
-    rre verify candidate.json --json
-    python -m pip install -e ".[dev,solvers,research]"
-    rre solve-sat --vertices 6 --output-dir runs --json
-    rre solve-smt --vertices 6 --output-dir runs --json
-    rre benchmark --json
-
-The exact search uses deterministic edge-coloring backtracking and a documented
-color-swap symmetry break. A budget stop is inconclusive (exit code 3), never
-an UNSAT result. Parallel search partitions this exact tree across worker processes
-and supports integrity-checked checkpoint/resume. See [Search Engine](docs/SEARCH_ENGINE.md)
-and [Parallel Search](docs/PARALLEL_SEARCH.md) for algorithms and proof boundaries.
-
-Exit code 2 from `rre verify` or `rre verify-catalog` means at least one
-monochromatic K5 was found.
-
-## Development
-
-    python -m compileall -q rre tests
-    python -m pytest
-    ruff check .
-
-See [Architecture](docs/ARCHITECTURE.md), [Mathematical Background](docs/MATHEMATICAL_BACKGROUND.md), [Experiment Protocol](docs/EXPERIMENT_PROTOCOL.md), [Proof Standard](docs/PROOF_STANDARD.md), [Search Engine](docs/SEARCH_ENGINE.md), [Parallel Search](docs/PARALLEL_SEARCH.md), [Solver Integration](docs/SOLVER_INTEGRATION.md), [Exoo witness](docs/EXOO_42_WITNESS.md), and [McKay catalog](docs/MCKAY_42_CATALOG.md).
-
-## Mathematical decision ledger
-
-Turn independently verified SAT witnesses and UNSAT proofs into explicit
-Ramsey lower/upper bounds, without treating timeouts or unverified solver
-statuses as mathematical conclusions:
-
-```sh
-rre decision-report --results results.json --json
+```bash
+python -m pip install -e ".[dev]"
 ```
 
-See [Mathematical Decisions](docs/MATHEMATICAL_DECISIONS.md) for the input
-schema, the exact evidence needed to establish 43 or 44, and the separate
-requirements for proving the 42-vertex catalog complete.
+For solver and research extras:
+
+```bash
+python -m pip install -e ".[dev,solvers,research]"
+```
+
+## Example commands
+
+```bash
+rre generate-random --vertices 20 --seed 42 --output sample.json
+rre inspect sample.json --json
+rre verify sample.json --json
+rre verify-catalog data/mckay_r55_42some.graph6 --json
+rre search --vertices 20 --node-limit 100000 --output candidate.json --json
+rre parallel-search --vertices 20 --workers 4 --prefix-depth 2 --checkpoint rre-checkpoint.json --json
+rre benchmark --json
+```
+
+A budget stop is inconclusive, never an UNSAT result. See [Search Engine](docs/SEARCH_ENGINE.md) and [Parallel Search](docs/PARALLEL_SEARCH.md).
 
 ## Research integrity
 
-Heuristic search failure is not proof. Every graph certificate is strictly
-parsed and its verification metadata is recomputed. External data, transport
-mirrors, RRE implementations, and RRE claims are kept distinct.
+Every external dataset and published construction is attributed. Solver output is not treated as a theorem. SAT witnesses require full graph reconstruction and K5 validation in both colours. UNSAT claims require the exact formula, proof object, and independent checker result. A proof applies only to the formula and assumptions actually checked.
 
-A DRUP file exists only after an UNSAT run whose solver build emitted a proof. In that case, re-check it with `rre verify-drup --cnf runs/r55-N.cnf --proof runs/r55-N.drup --json` (replace `N` with the run's vertex count). A SAT run such as the six-vertex smoke test does not create a DRUP proof file.
+The 328-core McKay extension campaign excludes one-vertex extensions of the supplied 328 representatives only; the source collection is not claimed to be complete. The order-43 multi-engine campaign documented in the evidence archive was inconclusive. These results do not change the established interval.
 
-## Cross-solver experiments
+## Contributing
 
-Run DFS, Glucose4 SAT, Z3 SMT, and cvc5 SMT in isolated processes on the same graph
-order, with per-engine limits, sampled peak memory, and SHA-256 artifact
-manifests:
+Contributions should include tests, provenance, exact reproduction commands, and a statement of mathematical scope. See [CONTRIBUTING.md](CONTRIBUTING.md) and [Research Integrity](docs/RESEARCH_INTEGRITY.md).
 
-```sh
-rre compare --vertices 6 --output-dir runs/compare-6 \
-  --dfs-node-limit 100000 --sat-conflict-budget 100000 \
-  --smt-timeout-ms 30000 --wall-timeout-seconds 60 --json
-```
+## Citing and archiving RRE
 
-See [the comparison protocol](docs/CROSS_SOLVER_COMPARISON.md) for the
-interpretation of SAT/UNSAT, timeouts, resource budgets, and proof limits.
+The repository includes machine-readable [CITATION.cff](CITATION.cff) metadata with the software author's ORCID, a BibTeX bibliography, and [Zenodo deposition metadata](.zenodo.json). The Zenodo metadata is prepared for software archiving. Once this GitHub repository is enabled in Zenodo and a versioned GitHub Release is published, Zenodo can archive that release and mint a version-specific DOI. No DOI is claimed until Zenodo confirms the deposit. Cite the exact release and DOI when available; do not cite a moving branch as a reproducible software version.
 
-## R(5,5) order 43-46 research campaign
+## License
 
-Run separate DFS/Glucose4/Z3/cvc5 experiments for the four open orders with
-restartable campaign checkpoints and external proof checkers:
-
-```sh
-rre research-campaign --vertices 43 44 45 46 --output-dir runs/r55-43-46 \
-  --dfs-node-limit 1000000 --sat-conflict-budget 10000000 \
-  --smt-timeout-ms 300000 --wall-timeout-seconds 900 \
-  --drat-trim-checker third_party/drat-trim/drat-trim \
-  --carcara-checker third_party/carcara/target/release/carcara --json
-```
-
-Resume the same campaign with `--resume`. See
-[the 43-46 campaign protocol](docs/RESEARCH_CAMPAIGN_43_46.md) for formula
-sizes, proof boundaries, and interpretation of each order's results.
-
-## Candidate-to-catalog audit
-
-Compare every induced 42-vertex subgraph of a verified candidate with the
-published McKay catalog and its complements:
-
-```sh
-python -m pip install -e ".[dev,research]"
-rre compare-catalog --candidate candidate.json --json
-```
-
-Every positive isomorphism mapping is checked edge-by-edge by RRE. A no-match
-result is limited to the supplied catalog and is not a proof of novelty or
-catalog completeness. See
-[the catalog audit protocol](docs/CATALOG_ISOMORPHISM_AUDIT.md).
-
-## External DRUP/DRAT proof cross-check
-
-For independent verification beyond RRE's own DRUP checker, build the pinned
-DRAT-trim revision and run:
-
-```sh
-rre verify-drat-external --cnf runs/r55-43.cnf --proof runs/r55-43.drup \
-  --checker third_party/drat-trim/drat-trim --timeout-seconds 3600 --json
-```
-
-The checker source commit and license are recorded in
-`data/proof_checkers.yml`. The result is accepted only on a zero exit code
-and DRAT-trim's explicit `s VERIFIED` line. See
-[solver integration](docs/SOLVER_INTEGRATION.md).
-
-## Proof-producing SMT path
-
-The comparison and research-campaign commands include pinned cvc5 1.3.4
-alongside DFS, Glucose4 and Z3. The automated public Actions campaign runs each
-order (43, 44, 45, 46) independently on pushes to `main`, on manual dispatch,
-and weekly. Each order gets a separate runner job and archived run artifacts.
-The job restores its previous checkpoint cache and saves a new cache so a
-subsequent run can resume completed work. cvc5 can emit Alethe proofs; independently
-check them with the pinned Carcara adapter:
-
-```sh
-rre solve-cvc5 --vertices 43 --output-dir runs/cvc5-43 --json
-rre verify-alethe --smt2 runs/cvc5-43/r55-43.smt2 \
-  --proof runs/cvc5-43/r55-43.alethe \
-  --checker third_party/carcara/target/release/carcara --json
-```
-
-A bare Z3 or cvc5 UNSAT status is not a proof. See
-[solver integration](docs/SOLVER_INTEGRATION.md).
-
-## Public research operations
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for scientific contribution and provenance
-rules and [Research Operations](docs/RESEARCH_OPERATIONS.md) for the public
-Actions schedule, resource limits, checkpoint behavior, and artifact review.
-The automated campaign records independent DRAT-trim and Carcara checks when
-proof files are emitted. A solver's bare UNSAT result is never upgraded to a
-mathematical proof; Z3 UNSAT remains uncertified in the current adapter.
-
-## Published-construction audit
-
-The repository includes an exhaustive audit of the K43 variation in Ge et al.,
-*Study of Exoo's Lower Bound for Ramsey number R(5,5)*, Example 6.2. The audit
-enumerates all 962,598 five-vertex subsets and records the full monochromatic-K5
-tuples. See [the audit report](docs/GE_ET_AL_2022_EXAMPLE_6_2_AUDIT.md) and
-reproduce it with `python scripts/audit_ge_2022_example_6_2.py`.
-
-## Research evidence and publication
-
-See the [evidence archive index](docs/EVIDENCE_ARCHIVE_INDEX.md) for verified Actions artifact IDs, source commits, SHA-256 digests, retention deadlines, and publication status. Detailed reports cover the [Exoo energy-12/13 5M benchmark](docs/EXOO_ENERGY12_13_5M_RESULTS.md), [C++20 native DFS benchmark](docs/CXX20_NATIVE_BENCHMARK.md), and [328 McKay fixed-core proofs](docs/MCKAY_328_FIXED_CORE_EXTENSION_REPORT.md). The complete digest list is in [EVIDENCE_ARCHIVE_SHA256SUMS.txt](docs/EVIDENCE_ARCHIVE_SHA256SUMS.txt).
-
-The Ge et al. Example 6.2 counting audit is now included in [the audit report](docs/GE_ET_AL_2022_EXAMPLE_6_2_AUDIT.md). The manually dispatched [Archive verified research evidence](.github/workflows/archive-evidence-release.yml) workflow downloads the pinned Actions artifacts, checks every digest and proof manifest, and publishes a versioned GitHub Release. It refuses to overwrite an existing tag.
-
-The order-43 five-engine campaign is documented in [R55_ORDER43_CAMPAIGN_47636792582.md](docs/R55_ORDER43_CAMPAIGN_47636792582.md); its workflow completed successfully, but every engine returned an inconclusive result.
+RRE source code is released under the MIT License. Third-party datasets, solvers, proof checkers, and external materials retain their own licenses and attribution requirements.
