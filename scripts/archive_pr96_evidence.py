@@ -32,6 +32,13 @@ ARTIFACTS = (
         "kind": "structured_k43",
     },
     {
+        "id": 17446042193,
+        "run_id": 50819862571,
+        "name": "rre-structured-three-block-k44.zip",
+        "sha256": "5410b914660edc1c62c2de30e261f6fa2764616d3d268d0a3da8daaf39e48948",
+        "kind": "structured_k44_three_block",
+    },
+    {
         "id": 17444838588,
         "run_id": 50819862571,
         "name": "rre-structured-relaxed-two-block-k44.zip",
@@ -196,6 +203,26 @@ def verify_structured_k43(archive: zipfile.ZipFile) -> dict:
     }
 
 
+def verify_structured_k44_three_block(archive: zipfile.ZipFile) -> dict:
+    summary = json.loads(archive.read("summary.json"))
+    cnf_hash = digest_member(archive, "three-block-k44.cnf")
+    if (
+        summary.get("solver_status") != "UNKNOWN"
+        or summary.get("proof") is not None
+        or summary.get("witness") is not None
+        or summary.get("conflict_budget") != 1000000
+        or cnf_hash != summary.get("cnf_sha256")
+    ):
+        raise RuntimeError("Three-block K44 artifact does not match its audit record")
+    return {
+        "status": "UNKNOWN",
+        "variables": summary["variables"],
+        "clauses": summary["clauses"],
+        "formula_sha256": cnf_hash,
+        "scope": summary["scope"],
+    }
+
+
 def verify_structured_k44(archive: zipfile.ZipFile) -> dict:
     summary = json.loads(archive.read("summary.json"))
     cnf_hash = digest_member(archive, "relaxed-two-block-k44.cnf")
@@ -233,6 +260,7 @@ def main() -> None:
         "multicandidate": verify_multicandidate,
         "hitting_set": verify_hitting_set,
         "structured_k43": verify_structured_k43,
+        "structured_k44_three_block": verify_structured_k44_three_block,
         "structured_k44": verify_structured_k44,
     }
     index = {"repository": args.repo, "archive_schema": "rre.pr96.evidence.v1", "artifacts": []}
