@@ -1,0 +1,70 @@
+name: Archive PR96 research evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Immutable evidence release tag"
+        required: true
+        default: "rre-evidence-2026.12.22-pr96"
+      release_title:
+        description: "Evidence release title"
+        required: true
+        default: "RRE PR96 SAT and K43/K44 evidence — 2026-12-22"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download, hash-check, and validate raw evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python scripts/archive_pr96_evidence.py \
+            --repo "${GITHUB_REPOSITORY}" \
+            --token "${GH_TOKEN}" \
+            --output-dir evidence-release-pr96
+
+      - name: Refuse to overwrite an existing release tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag_name }}
+        run: |
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            echo "Release tag already exists; refusing to overwrite it."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG_NAME}" >/dev/null 2>&1; then
+            echo "Git tag already exists; refusing to overwrite it."
+            exit 1
+          fi
+
+      - name: Publish immutable GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag_name }}
+          RELEASE_TITLE: ${{ inputs.release_title }}
+        run: |
+          gh release create "${TAG_NAME}" \
+            evidence-release-pr96/*.zip \
+            evidence-release-pr96/SHA256SUMS \
+            evidence-release-pr96/evidence-index.json \
+            --title "${RELEASE_TITLE}" \
+            --notes-file evidence-release-pr96/release-notes.md \
+            --target "${GITHUB_SHA}"
