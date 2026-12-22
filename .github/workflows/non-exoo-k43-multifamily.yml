@@ -42,7 +42,7 @@ jobs:
       - name: Compile and lint
         run: |
           python -m compileall -q rre scripts
-          ruff check rre/non_exoo_seeds.py tests/test_non_exoo_seeds.py
+          ruff check rre/non_exoo_seeds.py scripts/archive_pr96_evidence.py tests/test_non_exoo_seeds.py
       - name: Run non-Exoo K43 LP and annealing campaign
         run: |
           python -m rre.non_exoo_seeds \
