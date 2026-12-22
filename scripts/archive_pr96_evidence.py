@@ -286,7 +286,7 @@ def main() -> None:
     notes_path = args.output_dir / "release-notes.md"
     notes_path.write_text(
         "# RRE PR #96 evidence snapshot\n\n"
-        "This release preserves four raw, SHA-256-checked research artifacts. "
+        "This release preserves five raw, SHA-256-checked research artifacts. "
         "Six candidate-specific K43 neighbourhoods have DRAT-trim-verified UNSAT proofs; "
         "these exclude only their encoded neighbourhoods. The high-budget K43 hitting-set "
         "repair and the three-block K43 SAT model are UNKNOWN. The relaxed two-block K44 "
