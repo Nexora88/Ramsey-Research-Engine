@@ -52,6 +52,34 @@ ARTIFACTS = (
         "sha256": "afc79b98f7734dfed7e1851c09f3b0db6acf8e9bde12d4c466216674f697484a",
         "kind": "structured_k44",
     },
+    {
+        "id": 17445722572,
+        "run_id": 50819862242,
+        "name": "rre-exoo-k43-lp-vs-anneal.zip",
+        "sha256": "1b9918682bb3afd70683a1901c9aaf3b0c6067ba3721a8bd310eb2ab7000cfde",
+        "kind": "exoo_lp_anneal",
+    },
+    {
+        "id": 17445077736,
+        "run_id": 50819862517,
+        "name": "rre-mckay-42-switch-discovery-50819862517.zip",
+        "sha256": "97f59a0610af04123d0591716c9c5b449a3573a927bc98c7a963e7af16365595",
+        "kind": "mckay_switch",
+    },
+    {
+        "id": 17445489654,
+        "run_id": 50819862294,
+        "name": "rre-mckay-656-inventory-50819862294.zip",
+        "sha256": "72dc76f674581a79bda3347abd9bd8d45e468cc5792ef28a2f5820ea53f57e46",
+        "kind": "mckay_inventory",
+    },
+    {
+        "id": 17445102850,
+        "run_id": 50819862294,
+        "name": "rre-independent-mckay-audit-50819862294.zip",
+        "sha256": "e02e6629ccf24b22fca3743f83c0ac19ce8d06618554d76c9d541bb4c2f2097a",
+        "kind": "mckay_independent_audit",
+    },
 )
 
 API = "https://api.github.com"
@@ -298,6 +326,111 @@ def verify_structured_k44(archive: zipfile.ZipFile) -> dict:
     }
 
 
+
+def verify_mckay_inventory(archive: zipfile.ZipFile) -> dict:
+    manifest = json.loads(archive.read("mckay_656_manifest.json"))
+    csv_hash = digest_member(archive, "mckay_656_inventory.csv")
+    graph6_hash = digest_member(archive, "mckay_656_oriented.graph6")
+    checks = manifest.get("verification", {})
+    if (
+        manifest.get("source_records") != 328
+        or manifest.get("oriented_records") != 656
+        or manifest.get("vertices_per_record") != 42
+        or csv_hash != manifest.get("inventory_sha256")
+        or graph6_hash != manifest.get("oriented_graph6_sha256")
+        or any(value != "PASS for every source and complement record"
+               for key, value in checks.items() if key != "complement_involution")
+        or checks.get("complement_involution") != "PASS for every source record"
+    ):
+        raise RuntimeError("McKay 656-orientation inventory validation failed")
+    return {
+        "source_records": 328,
+        "oriented_records_including_complements": 656,
+        "inventory_sha256": csv_hash,
+        "graph6_sha256": graph6_hash,
+        "scope": "the supplied 328-record source corpus and its complements; completeness is not established",
+    }
+
+
+def verify_mckay_independent_audit(archive: zipfile.ZipFile) -> dict:
+    audit = json.loads(archive.read("independent-audit.json"))
+    results = audit.get("results", [])
+    if (
+        audit.get("records") != 328
+        or audit.get("cnf_rebuild_exact_matches") != 328
+        or audit.get("fresh_drat_trim_verified") != 328
+        or audit.get("failures") != []
+        or len(results) != 328
+        or not all(
+            item.get("drat_verified") is True
+            and item.get("cnf_hash_match") is True
+            and item.get("proof_hash_match") is True
+            and item.get("core_hash_match") is True
+            and item.get("manifest_status_unsat") is True
+            for item in results
+        )
+    ):
+        raise RuntimeError("Independent McKay audit did not verify all 328 records")
+    return {
+        "records": 328,
+        "independent_cnf_rebuild_exact_matches": 328,
+        "fresh_drat_trim_verified": 328,
+        "failures": 0,
+        "implementation": audit.get("independent_implementation"),
+        "scope": audit.get("scope"),
+    }
+
+
+def verify_mckay_switch_discovery(archive: zipfile.ZipFile) -> dict:
+    manifest = json.loads(archive.read("discovery.manifest.json"))
+    if (
+        manifest.get("candidate_attempts") != 13776
+        or manifest.get("known_catalog_representatives") != 328
+        or manifest.get("valid_candidates") != 0
+        or manifest.get("new_representatives") != 0
+        or manifest.get("rejected_by_exact_k5_verifier") != 13776
+        or digest_member(archive, "valid_switch_candidates.graph6")
+        != manifest.get("valid_candidates_sha256")
+        or digest_member(archive, "new_representatives.graph6")
+        != manifest.get("new_representatives_sha256")
+    ):
+        raise RuntimeError("McKay switch-discovery manifest validation failed")
+    return {
+        "candidate_attempts": 13776,
+        "valid_candidates": 0,
+        "new_representatives": 0,
+        "interpretation": manifest.get("interpretation"),
+        "scope": "single-vertex cut-switch family only; no catalogue-completeness conclusion",
+    }
+
+
+def verify_exoo_lp_anneal(archive: zipfile.ZipFile) -> dict:
+    summary = json.loads(archive.read("summary.json"))
+    seeds = summary.get("seed_results", [])
+    if (
+        summary.get("vertices") != 43
+        or summary.get("seed_family_size") != 3
+        or len(seeds) != 3
+        or summary.get("verified_k43_witness_found") is not False
+        or any(
+            item.get("lp", {}).get("status") != "LP_FEASIBLE"
+            or item.get("lp", {}).get("verified_witness_found") is not False
+            or item.get("annealing", {}).get("witness_verified") is not False
+            or item.get("annealing", {}).get("best_energy", 0) <= 0
+            for item in seeds
+        )
+    ):
+        raise RuntimeError("Exoo LP/annealing evidence does not match the audited outcomes")
+    return {
+        "seed_families": [item["seed_family"] for item in seeds],
+        "iterations_per_seed": summary.get("iterations_per_seed"),
+        "annealing_best_energy": [item["annealing"]["best_energy"] for item in seeds],
+        "lp_feasible_no_integral_witness": True,
+        "verified_k43_witness_found": False,
+        "scope": "three Exoo-derived starting graphs and the recorded LP/annealing budgets only",
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo", required=True)
@@ -313,6 +446,10 @@ def main() -> None:
         "structured_k43": verify_structured_k43,
         "structured_k44_three_block": verify_structured_k44_three_block,
         "structured_k44": verify_structured_k44,
+        "exoo_lp_anneal": verify_exoo_lp_anneal,
+        "mckay_switch": verify_mckay_switch_discovery,
+        "mckay_inventory": verify_mckay_inventory,
+        "mckay_independent_audit": verify_mckay_independent_audit,
     }
     index = {"repository": args.repo, "archive_schema": "rre.pr96.evidence.v1", "artifacts": []}
     for item in ARTIFACTS:
@@ -337,12 +474,12 @@ def main() -> None:
     notes_path = args.output_dir / "release-notes.md"
     notes_path.write_text(
         "# RRE PR #96 evidence snapshot\n\n"
-        "This release preserves six raw, SHA-256-checked research artifacts. "
+        "This release preserves ten raw, SHA-256-checked research artifacts. "
         "Six candidate-specific K43 neighbourhoods have DRAT-trim-verified UNSAT proofs; "
         "these exclude only their encoded neighbourhoods. The high-budget K43 hitting-set "
         "repair and the three-block K43 SAT model are UNKNOWN. The relaxed two-block K44 "
         "model is UNSAT with an independently DRAT-trim-verified proof, but only for that "
-        "restricted family. No K43 witness or unrestricted Ramsey proof is claimed.\n",
+        "restricted family. The independent McKay audit freshly rebuilt and checked all 328 supplied fixed-core formulas; the oriented inventory contains those 328 records and their 328 complements, without claiming catalogue completeness. The single-vertex switch campaign produced no valid new representative. The Exoo LP/annealing comparison found no K43 witness. No K43 witness or unrestricted Ramsey proof is claimed.\n",
         encoding="utf-8",
     )
     checks = []
