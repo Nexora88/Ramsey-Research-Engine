@@ -11,6 +11,13 @@ from pathlib import Path
 
 ARTIFACTS = (
     {
+        "id": 15973308634,
+        "run_id": 47616472533,
+        "name": "rre-mckay-42-to-43-run-47616472533.zip",
+        "sha256": "b10d8a2b170c4e0247a92002d1be7bb059e1a0153f5417a2ad10d7c1549c5943",
+        "kind": "mckay_328",
+    },
+    {
         "id": 17450665368,
         "run_id": 50819862361,
         "name": "rre-k43-multicandidate-repair-50819862361.zip",
@@ -111,6 +118,49 @@ def download(repo: str, token: str, item: dict, destination: Path) -> dict:
     if actual != item["sha256"]:
         raise RuntimeError(f"ZIP SHA-256 mismatch for {item['name']}: {actual}")
     return metadata
+
+
+def verify_mckay_328(archive: zipfile.ZipFile) -> dict:
+    summary = json.loads(archive.read("mckay-42-to-43-summary.json"))
+    if (
+        summary.get("record_count") != 328
+        or summary.get("certified_unsat") != 328
+        or summary.get("sat_witnesses") != 0
+        or summary.get("inconclusive") != 0
+    ):
+        raise RuntimeError("McKay summary does not report 328 certified UNSAT cases")
+
+    records = {row["core_index"]: row for row in summary["records"]}
+    manifests = [name for name in archive.namelist() if name.endswith("/manifest.json")]
+    if len(manifests) != 328:
+        raise RuntimeError(f"Expected 328 McKay manifests, found {len(manifests)}")
+    for manifest_path in manifests:
+        manifest = json.loads(archive.read(manifest_path))
+        index = manifest["core_index"]
+        prefix = manifest_path.rsplit("/", 1)[0]
+        cnf_hash = digest_member(archive, f"{prefix}/extension.cnf")
+        proof_hash = digest_member(archive, f"{prefix}/extension.drup")
+        checker = manifest["external_drat_trim"]
+        row = records[index]
+        if (
+            manifest.get("status") != "unsat"
+            or not manifest.get("proof_verified")
+            or checker.get("status") != "verified"
+            or "s VERIFIED" not in checker.get("stdout", "")
+            or cnf_hash != manifest.get("formula_sha256")
+            or cnf_hash != checker.get("cnf_sha256")
+            or proof_hash != checker.get("proof_sha256")
+            or row.get("status") != "unsat"
+            or row.get("formula_sha256") != cnf_hash
+            or row.get("external_drat_trim", {}).get("proof_sha256") != proof_hash
+        ):
+            raise RuntimeError(f"McKay proof/manifest verification failed at core {index}")
+    return {
+        "record_count": 328,
+        "certified_unsat": 328,
+        "external_drat_trim_verified": 328,
+        "scope": "supplied labelled 42-vertex catalogue only; not a complete catalogue or unrestricted K43 result",
+    }
 
 
 def verify_multicandidate(archive: zipfile.ZipFile) -> dict:
@@ -257,6 +307,7 @@ def main() -> None:
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     validators = {
+        "mckay_328": verify_mckay_328,
         "multicandidate": verify_multicandidate,
         "hitting_set": verify_hitting_set,
         "structured_k43": verify_structured_k43,
@@ -286,7 +337,7 @@ def main() -> None:
     notes_path = args.output_dir / "release-notes.md"
     notes_path.write_text(
         "# RRE PR #96 evidence snapshot\n\n"
-        "This release preserves five raw, SHA-256-checked research artifacts. "
+        "This release preserves six raw, SHA-256-checked research artifacts. "
         "Six candidate-specific K43 neighbourhoods have DRAT-trim-verified UNSAT proofs; "
         "these exclude only their encoded neighbourhoods. The high-budget K43 hitting-set "
         "repair and the three-block K43 SAT model are UNKNOWN. The relaxed two-block K44 "
