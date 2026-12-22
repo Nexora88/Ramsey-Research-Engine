@@ -11,7 +11,6 @@ on:
     branches: [main]
     paths:
       - "rre/non_exoo_seeds.py"
-      - "scripts/run_non_exoo_k43_multifamily.py"
       - "tests/test_non_exoo_seeds.py"
       - ".github/workflows/non-exoo-k43-multifamily.yml"
   push:
@@ -19,7 +18,6 @@ on:
       - research/non-exoo-degree-regular-k43-20261220
     paths:
       - "rre/non_exoo_seeds.py"
-      - "scripts/run_non_exoo_k43_multifamily.py"
       - "tests/test_non_exoo_seeds.py"
       - ".github/workflows/non-exoo-k43-multifamily.yml"
 
@@ -44,10 +42,10 @@ jobs:
       - name: Compile and lint
         run: |
           python -m compileall -q rre scripts
-          ruff check rre/non_exoo_seeds.py scripts/run_non_exoo_k43_multifamily.py tests/test_non_exoo_seeds.py
+          ruff check rre/non_exoo_seeds.py tests/test_non_exoo_seeds.py
       - name: Run non-Exoo K43 LP and annealing campaign
         run: |
-          python scripts/run_non_exoo_k43_multifamily.py \
+          python -m rre.non_exoo_seeds \
             --iterations ${{ github.event.inputs.iterations || '2000000' }} \
             --seed 20261220 \
             --output-dir artifacts/non-exoo-k43-multifamily
