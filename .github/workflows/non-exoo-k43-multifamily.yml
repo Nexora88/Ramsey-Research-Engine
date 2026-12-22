@@ -12,6 +12,7 @@ on:
     paths:
       - "rre/non_exoo_seeds.py"
       - "tests/test_non_exoo_seeds.py"
+      - "scripts/archive_pr96_evidence.py"
       - ".github/workflows/non-exoo-k43-multifamily.yml"
   push:
     branches:
