@@ -28,7 +28,7 @@ RRE addresses this need by placing graph validation, proof checking, experiment 
 
 ## Software design and functionality
 
-The Python implementation provides the reference graph representation, complement operations, exact monochromatic-clique validation, graph6 parsing, certificate handling, and experiment orchestration. Optional C++20 components accelerate selected search and local-search operations; parity tests compare native and reference implementations on matched configurations. SAT/SMT adapters support structured and fixed-core encodings, while external proof-checker integration provides an independent verification stage for supported proof formats.
+The Python implementation provides the reference graph representation, complement operations, exact monochromatic-clique validation, graph6 parsing, certificate handling, and experiment orchestration. The project uses established SAT/SMT and proof-checking tools, including DRAT-trim [@wetzler2014], Z3 [@demoura2008], cvc5 [@barbosa2022], and the Glucose/MiniSat line of conflict-driven clause-learning solvers [@audemardsimon2009; @eensorensson2003]. Where graph canonicalisation is used, the relevant nauty/Traces reference is [@mckaypiperno2014]. Optional C++20 components accelerate selected search and local-search operations; parity tests compare native and reference implementations on matched configurations. SAT/SMT adapters support structured and fixed-core encodings, while external proof-checker integration provides an independent verification stage for supported proof formats.
 
 The fixed-core extension workflow illustrates the platform's evidence model. For a supplied valid 42-vertex core, RRE encodes the 42 edges incident to a proposed new vertex and derives clauses that prevent the new vertex from completing a monochromatic \(K_5\). A checked UNSAT result excludes an extension of that particular core only; it does not imply that the supplied core collection is complete. RRE records this restriction alongside the result.
 
@@ -40,7 +40,7 @@ RRE is being used to investigate the gap in the published bounds \(43 \leq R(5,5
 
 ## Limitations and scope
 
-The reported fixed-core UNSAT results apply only to the 328 supplied representatives; no completeness theorem for the order-42 catalogue is claimed. The unrestricted order-43 multi-engine campaign ended inconclusively. PR #96 adds six proof-checked candidate-specific repair-neighbourhood exclusions, two UNKNOWN repair outcomes, four unattempted candidates, and a restricted two-block K44 UNSAT result; none proves unrestricted K43 or K44 nonexistence. The three-block K43/K44 SAT campaigns returned UNKNOWN. Near-circulant perturbations and broader two-block constructions are future research directions, not established results.
+The reported fixed-core UNSAT results apply only to the 328 supplied representatives; no completeness theorem for the order-42 catalogue is claimed. The unrestricted order-43 multi-engine campaign ended inconclusively. PR #96 adds six proof-checked candidate-specific repair-neighbourhood exclusions, two UNKNOWN repair outcomes, four unattempted candidates, and a restricted two-block K44 UNSAT result [@rrepr96ledger]; none proves unrestricted K43 or K44 nonexistence. The three-block K43/K44 SAT campaigns returned UNKNOWN. Near-circulant perturbations and broader two-block constructions are future research directions, not established results.
 
 The current literature interval remains 43 ≤ R(5,5) ≤ 46. RRE has not produced a verified K43 witness and has not solved R(5,5).
 
