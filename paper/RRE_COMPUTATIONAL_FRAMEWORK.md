@@ -102,7 +102,7 @@ RRE includes an exhaustive enumeration of the five-vertex subsets in the constru
 
 ### 4.5 Structured K43/K44 families and repair neighbourhoods
 
-The repository's PR #96 evidence ledger records a non-Exoo candidate-generation and repair programme. In the archived 12-candidate repair campaign, six candidate-specific neighbourhood formulas were reported UNSAT with DRAT-trim acceptance, two returned UNKNOWN, and four reached the configured repair-attempt cap. The six checked proofs exclude only the corresponding candidate, movable-vertex set, frozen assignments, and exact CNF; they are not global exclusions.
+The repository's PR #96 evidence ledger records a non-Exoo candidate-generation and repair programme. In the archived 12-candidate repair campaign [14], six candidate-specific neighbourhood formulas were reported UNSAT with DRAT-trim acceptance, two returned UNKNOWN, and four reached the configured repair-attempt cap. The six checked proofs exclude only the corresponding candidate, movable-vertex set, frozen assignments, and exact CNF; they are not global exclusions.
 
 The same evidence ledger records a three-block K43 model (637 variables; 1,925,197 clauses) and a three-block K44 model (666 variables; 2,172,017 clauses), both ending UNKNOWN at the configured conflict budget. A relaxed two-block K44 model released 44 cross-block edges, used 77 variables, and produced an UNSAT result with an independently accepted DRAT-trim proof. This last result excludes only the exact restricted two-block family encoded by that formula. It does not imply that no K44 colouring exists.
 
@@ -182,4 +182,4 @@ RRE provides a reproducible computational environment for studying the gap in th
 
 [12] H. Barbosa et al., “cvc5: A Versatile and Industrial-Strength SMT Solver,” *TACAS 2022*, LNCS 13243, 415–442. https://doi.org/10.1007/978-3-030-99524-9_24
 
-[13] B. D. McKay and A. Piperno, “Practical Graph Isomorphism, II,” *Journal of Symbolic Computation*, 60, 94–112, 2014. https://doi.org/10.1016/j.jsc.2013.09.003
+[13] B. D. McKay and A. Piperno, “Practical Graph Isomorphism, II,” *Journal of Symbolic Computation*, 60, 94–112, 2014. https://doi.org/10.1016/j.jsc.2013.09.003\n\n[14] Ramsey Research Engine, “Evidence Ledger — PR #96: Non-Exoo K43/K44 Structured Search,” project evidence report, 2026. https://github.com/Nexora88/Ramsey-Research-Engine/blob/main/EVIDENCE_PR96_2026-12-22.md
