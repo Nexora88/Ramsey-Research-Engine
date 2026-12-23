@@ -4,7 +4,7 @@
 **Affiliation:** Independent researcher  
 **Manuscript status:** Working preprint draft; not peer reviewed  
 **Software:** https://github.com/Nexora88/Ramsey-Research-Engine  
-**Version basis:** repository snapshot dated 20 December 2026
+**Version basis:** main-branch snapshot `4ec958b6aa2acee40e3203975260fc47b85e2c0e`, retrieved 23 December 2026. Open pull request #96 is excluded from the reported results pending completion and review of its checks.
 
 ## Abstract
 
@@ -127,7 +127,23 @@ The source repository provides installation instructions, tests, experiment prot
 
 Actions artifacts may expire. A journal or preprint submission should cite a permanent versioned release and DOI rather than relying only on temporary CI artifacts.
 
-## 7. Conclusion
+## 7. Data and code availability
+
+The source code, tests, experiment protocols, and the reports cited in this manuscript are publicly available in the RRE GitHub repository. The repository URL is given above. The manuscript's computational claims are tied to the specific reports, commits, and artifact identifiers cited in the text. GitHub Actions artifacts are temporary and may expire; at the time of this manuscript snapshot, a permanent versioned release and Zenodo DOI have not yet been verified. Accordingly, this draft is not yet a final archival publication. Before submission, the authors will freeze the exact source commit, preserve the raw inputs, formulas, proofs, logs, and manifests in a permanent release, recompute all SHA-256 checksums, and cite the resulting DOI.
+
+The reported 328-core results are reproducible only for the 328 supplied representatives and the exact fixed-core extension encodings described above. The manuscript does not assume that the supplied collection is exhaustive. Raw campaign outputs and the independent verification scripts should accompany the archival release.
+
+## 8. Author contributions, use of AI tools, and declarations
+
+The author formulated the research question, selected the mathematical search directions, specified the verification and provenance requirements, reviewed the computational evidence, and is responsible for the interpretation and claims in this manuscript. AI-assisted tools were used during software development for code drafting, modification, and debugging. Their use does not replace the author's responsibility for understanding, reviewing, testing, and validating the submitted work. The final archival version should identify the relevant tools and comply with the target venue's disclosure policy.
+
+**Competing interests:** The author declares no competing interests.
+
+**Funding:** No external funding is reported for this work.
+
+**Ethics statement:** This work uses mathematical objects, public software, and public computational datasets; it involves no human participants or animal subjects.
+
+## 9. Conclusion
 
 RRE provides a reproducible computational environment for studying the gap in the known bounds for R(5,5). The documented fixed-core campaign, native-search parity measurements, multi-engine experiment, and published-construction audit illustrate a workflow in which graph validation, proof checking, and provenance are treated as first-class components. The experiments reported here do not establish a new Ramsey bound. Their value lies in explicit problem scoping, independently checkable evidence, and a reusable open-source infrastructure for further investigation.
 
