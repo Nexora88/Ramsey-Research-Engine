@@ -1,26 +1,13 @@
 name: Full SMS K43 search
 on:
+  # Deliberately manual: this is a multi-hour research campaign, not a PR gate.
+  # PR integration is covered by sms-smoke.yml and the regular CI suite.
   workflow_dispatch:
     inputs:
       timeout_seconds:
         description: Search wall-clock timeout
         required: true
         default: "21600"
-  pull_request:
-    branches: [main]
-    paths:
-      - "rre/sms_integration.py"
-      - "scripts/run_sms_k43.py"
-      - "tests/test_sms_integration.py"
-      - ".github/workflows/sms-k43.yml"
-  push:
-    branches:
-      - research/ge-example62-buffer-symmetry-20261219
-    paths:
-      - "rre/sms_integration.py"
-      - "scripts/run_sms_k43.py"
-      - "tests/test_sms_integration.py"
-      - ".github/workflows/sms-k43.yml"
 
 permissions:
   contents: read
@@ -28,7 +15,7 @@ permissions:
 jobs:
   sms-k43:
     runs-on: ubuntu-latest
-    timeout-minutes: 390
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

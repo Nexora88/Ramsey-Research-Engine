@@ -1,19 +1,8 @@
 name: Ge Example 6.2 unrestricted expanded buffer-pool K43 search
 on:
+  # Deliberately manual: exhaustive 725-edge search/proof work is research,
+  # not a pull-request check. Bounded repairs remain covered by their own CI.
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - "rre/edge_perturbation.py"
-      - "scripts/run_ge_example62_perturbation.py"
-      - ".github/workflows/ge-example62-buffer-unrestricted.yml"
-  push:
-    branches:
-      - research/ge-example62-buffer-symmetry-20261219
-    paths:
-      - "rre/edge_perturbation.py"
-      - "scripts/run_ge_example62_perturbation.py"
-      - ".github/workflows/ge-example62-buffer-unrestricted.yml"
 
 permissions:
   contents: read
@@ -21,7 +10,7 @@ permissions:
 jobs:
   unrestricted-buffer-search:
     runs-on: ubuntu-latest
-    timeout-minutes: 390
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
