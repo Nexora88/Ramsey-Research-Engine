@@ -36,7 +36,17 @@ The repository includes automated tests, command-line scripts, experiment protoc
 
 ## Research applications
 
-RRE is being used to investigate the gap in the published bounds \(43 \leq R(5,5) \leq 46\) [@exoo1989; @angeltveit2026], with the current work focused on auditable fixed-core extensions and structured order-43 candidate families. The software has supported finite proof-checking campaigns and bounded Python/C++20 parity experiments. These applications are examples of the software's use, not claims that RRE has determined \(R(5,5)\) or established a new Ramsey bound.
+RRE is being used to investigate the gap in the published bounds \(43 \leq R(5,5) \leq 46\) [@exoo1989; @angeltveit2026], with the current work focused on auditable fixed-core extensions and structured order-43 candidate families. The software has supported finite proof-checking campaigns, bounded Python/C++20 parity experiments, and restricted structured-family investigations. These applications are examples of the software's use, not claims that RRE has determined \(R(5,5)\) or established a new Ramsey bound.
+
+## Limitations and scope
+
+The reported fixed-core UNSAT results apply only to the 328 supplied representatives; no completeness theorem for the order-42 catalogue is claimed. The unrestricted order-43 multi-engine campaign ended inconclusively. PR #96 adds six proof-checked candidate-specific repair-neighbourhood exclusions, two UNKNOWN repair outcomes, four unattempted candidates, and a restricted two-block K44 UNSAT result; none proves unrestricted K43 or K44 nonexistence. The three-block K43/K44 SAT campaigns returned UNKNOWN. Near-circulant perturbations and broader two-block constructions are future research directions, not established results.
+
+The current literature interval remains 43 ≤ R(5,5) ≤ 46. RRE has not produced a verified K43 witness and has not solved R(5,5).
+
+## Availability
+
+The source repository, documentation, experiment reports, and evidence ledger are public at https://github.com/Nexora88/Ramsey-Research-Engine. A permanent versioned evidence release and Zenodo DOI have not yet been verified. The DOI field must be added only after Zenodo confirms a deposit of the exact release. Temporary Actions artifacts should not be treated as permanent archival records.
 
 ## Acknowledgements
 

@@ -4,13 +4,13 @@
 **Affiliation:** Independent researcher  
 **Manuscript status:** Working preprint draft; not peer reviewed  
 **Software:** https://github.com/Nexora88/Ramsey-Research-Engine  
-**Version basis:** main-branch snapshot `4ec958b6aa2acee40e3203975260fc47b85e2c0e`, retrieved 23 December 2026. Open pull request #96 is excluded from the reported results pending completion and review of its checks.
+**Version basis:** repository snapshot 8153a87e5b5f7dc268a2c021fa0cd8fe6223e5e0, retrieved 23 December 2026. Pull requests #98 and #96 are merged into this snapshot; no open-PR results are silently included. The manuscript remains a working draft and its evidence tables must be re-audited against the final archival release before submission.
 
 ## Abstract
 
 We describe the Ramsey Research Engine (RRE), an open-source computational framework for investigating the classical two-colour Ramsey number R(5,5). The software combines exact graph validation, structured candidate generation, fixed-core extension encodings, SAT/SMT integrations, native C++ search, and content-addressed experiment records. The framework is designed around a strict separation between solver outcomes and mathematical conclusions: SAT models are reconstructed and checked as graphs, while UNSAT claims require independently checked proof certificates and are restricted to the exact encoded search space.
 
-We report three representative computational studies documented in the repository. First, a fixed-core campaign examined 328 supplied 42-vertex Ramsey graphs; all 328 one-vertex extension formulas were reported UNSAT, with all 328 proof certificates accepted by DRAT-trim. This excludes extensions of those supplied representatives, not all possible 42-vertex cores. Second, a bounded C++20 depth-first-search benchmark showed exact parity with the Python reference implementation at a one-million-node budget, with measured native throughput between approximately 86.1 and 115.1 million nodes per second in the recorded environment; all runs exhausted their budgets and found no witness. Third, an unrestricted order-43 multi-engine campaign ended inconclusively across Python DFS, C++20 DFS, Glucose 4, Z3, and cvc5. These results demonstrate an auditable computational workflow, not a new bound for R(5,5). The current literature interval remains 43 <= R(5,5) <= 46.
+We report three representative computational studies documented in the repository. First, a fixed-core campaign examined 328 supplied 42-vertex Ramsey graphs; all 328 one-vertex extension formulas were reported UNSAT, with all 328 proof certificates accepted by DRAT-trim. This excludes extensions of those supplied representatives, not all possible 42-vertex cores. Second, a bounded C++20 depth-first-search benchmark showed exact parity with the Python reference implementation at a one-million-node budget, with measured native throughput between approximately 86.1 and 115.1 million nodes per second in the recorded environment; all runs exhausted their budgets and found no witness. Third, an unrestricted order-43 multi-engine campaign ended inconclusively across Python DFS, C++20 DFS, Glucose 4, Z3, and cvc5. A further structured-search evidence set is recorded in the repository: six candidate-specific K43 repair neighbourhoods have independently checked UNSAT proofs, two are UNKNOWN, and four were not attempted; a restricted two-block K44 formula also has a checked UNSAT proof. These results exclude only their exact neighbourhoods or structural families. They do not establish a new bound. The current literature interval remains 43 <= R(5,5) <= 46.
 
 **Keywords:** Ramsey theory; graph theory; SAT; SMT; proof certificates; computational mathematics; reproducible research.
 
@@ -100,6 +100,14 @@ The workflow and archive completed, but the mathematical question remained undec
 
 RRE includes an exhaustive enumeration of the five-vertex subsets in the construction described in Example 6.2 of Ge et al. [8]. The repository report records one red and eleven blue monochromatic K_5 subgraphs for the literal construction, whereas the example states one red and eight blue. The same audit reports agreement for Example 6.1. This discrepancy is limited to the stated construction and its transcription; it is not a refutation of the paper's main theorem or of Exoo's lower-bound result. It should be presented as an independently reproducible observation pending external author/researcher review, not as a definitive erratum.
 
+### 4.5 Structured K43/K44 families and repair neighbourhoods
+
+The repository's PR #96 evidence ledger records a non-Exoo candidate-generation and repair programme. In the archived 12-candidate repair campaign, six candidate-specific neighbourhood formulas were reported UNSAT with DRAT-trim acceptance, two returned UNKNOWN, and four reached the configured repair-attempt cap. The six checked proofs exclude only the corresponding candidate, movable-vertex set, frozen assignments, and exact CNF; they are not global exclusions.
+
+The same evidence ledger records a three-block K43 model (637 variables; 1,925,197 clauses) and a three-block K44 model (666 variables; 2,172,017 clauses), both ending UNKNOWN at the configured conflict budget. A relaxed two-block K44 model released 44 cross-block edges, used 77 variables, and produced an UNSAT result with an independently accepted DRAT-trim proof. This last result excludes only the exact restricted two-block family encoded by that formula. It does not imply that no K44 colouring exists.
+
+The PR #96 workflow changes also separate long-running research campaigns from routine validation: the full SMS K43 and unrestricted Ge Example 6.2 buffer-pool workflows are manually dispatched rather than automatically triggered by pushes or pull requests. No new research campaign is initiated by this manuscript update.
+
 ## 5. Limitations
 
 The current work has important limitations:
@@ -110,7 +118,7 @@ The current work has important limitations:
 4. Bounded DFS results and UNKNOWN solver outcomes do not prove nonexistence.
 5. Benchmark throughput depends on hardware, compiler, build flags, and measurement conditions; it should not be generalized beyond the recorded environment.
 6. The Ge et al. Example 6.2 count discrepancy requires independent external review before any correction claim.
-7. The paper is a working manuscript. All raw artifacts, manifests, source commits, and citations must be checked again against the exact release snapshot before submission.
+7. The six PR #96 neighbourhood proofs and the restricted two-block K44 proof do not establish unrestricted nonexistence; the three-block K43/K44 UNKNOWN outcomes are inconclusive.\n8. The local circulant census recorded in the experiment ledger is a restricted-family computation; its local archive is not yet part of the permanent versioned evidence release and is not used here as a publication-grade global claim.\n9. The paper is a working manuscript. All raw artifacts, manifests, source commits, and citations must be checked again against the exact release snapshot before submission.
 
 ## 6. Reproducibility
 
@@ -143,7 +151,7 @@ The author formulated the research question, selected the mathematical search di
 
 **Ethics statement:** This work uses mathematical objects, public software, and public computational datasets; it involves no human participants or animal subjects.
 
-## 9. Conclusion
+## 9. Future work\n\nThe next mathematical search directions are deliberately framed as hypotheses and candidate-family studies, not results. One direction is to perturb circulant seeds by a small, explicitly defined edge set, with a complete formula that accounts for both destroyed and newly created monochromatic K5s. Another is to study two-block circulant constructions and their relaxations. Any SAT/UNSAT conclusion must state the precise orbit variables, released edges, symmetry assumptions, and proof scope. To infer a statement about all colourings, an additional completeness or reduction theorem would be required.\n\n## 10. Conclusion
 
 RRE provides a reproducible computational environment for studying the gap in the known bounds for R(5,5). The documented fixed-core campaign, native-search parity measurements, multi-engine experiment, and published-construction audit illustrate a workflow in which graph validation, proof checking, and provenance are treated as first-class components. The experiments reported here do not establish a new Ramsey bound. Their value lies in explicit problem scoping, independently checkable evidence, and a reusable open-source infrastructure for further investigation.
 

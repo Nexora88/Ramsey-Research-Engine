@@ -1,6 +1,6 @@
 # RRE research evidence archive index
 
-**Snapshot date:** 2026-12-06  
+**Snapshot date:** 2026-12-23 (historical artifact inventory; verify retention at release time)  
 **Repository:** https://github.com/Nexora88/Ramsey-Research-Engine  
 **Scientific status:** the known interval remains \(43 \le R(5,5) \le 46\). None of the benchmark artifacts below establishes a new Ramsey-number bound.
 
@@ -45,11 +45,11 @@ Both JSON payloads were inspected. All eight configurations show exact Python/na
 
 ### Ge et al. Example 6.2 counting audit
 
-The exact enumeration code and source-backed report are proposed in [PR #40](https://github.com/Nexora88/Ramsey-Research-Engine/pull/40). Once merged, include its JSON output in the permanent release. The reported discrepancy is 1 red and 11 blue K5s for the construction as written, versus 1 red and 8 blue stated in Example 6.2. It does not affect the Ramsey bounds.
+The repository contains two independent implementations and a raw JSON certificate workflow. The recorded result is 1 red and 11 blue K5s for the construction as written, compared with 1 red and 8 blue stated in Example 6.2. This is an example-level discrepancy pending independent external review, not a theorem correction. The reported discrepancy is 1 red and 11 blue K5s for the construction as written, versus 1 red and 8 blue stated in Example 6.2. It does not affect the Ramsey bounds.
 
 ## Permanent publication status
 
-At the time this index was prepared, these files were still GitHub Actions artifacts with expiration dates; a versioned GitHub Release and Zenodo DOI had **not** yet been created. Actions artifacts are not a permanent research archive.
+As of the 2026-12-23 repository snapshot, no verified permanent GitHub Release or Zenodo DOI is recorded. The PR #96 evidence ledger adds further artifact IDs and hashes, including independent 328-core proof re-audit, candidate-neighbourhood repairs, and restricted structured K43/K44 families. Those exact records must be incorporated into the immutable release after digest and embedded-manifest validation. Actions artifacts remain temporary and must not be treated as a permanent research archive.
 
 Recommended publication sequence:
 1. Merge the documentation and reproducibility PRs only after all CI checks pass.
@@ -59,3 +59,15 @@ Recommended publication sequence:
 5. Cite the DOI and repository commit in any paper or preprint.
 
 Do not remove the scope limitations when publishing. The archive is a reproducibility and benchmark record, not a proof that R(5,5) has been solved.
+
+
+## PR #96 evidence extension
+
+The merged [PR #96 evidence ledger](../EVIDENCE_PR96_2026-12-22.md) is the authoritative index for its additional artifacts. It records an independent rebuild and fresh DRAT-trim audit of the 328 supplied fixed-core instances, candidate-specific repair neighbourhoods, and structured three-block/two-block K43/K44 formulas. These records must retain their formula-level scope; a restricted two-block K44 UNSAT proof is not a proof of unrestricted K44 nonexistence. The ledger also documents exact artifact identifiers, ZIP hashes, formula hashes, proof hashes, and retention dates.
+
+## Release blockers
+
+- [ ] Download and verify the exact PR #96 artifact set before the earliest stated expiry (2027-01-05).
+- [ ] Verify the local circulant census archive and source revision, then decide whether it belongs in the permanent evidence package; it is not treated as publication-grade evidence in the current manuscript.
+- [ ] Generate the versioned release only after the artifact manifest is complete.
+- [ ] Confirm Zenodo integration and DOI resolution; until then, no DOI is claimed.

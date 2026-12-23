@@ -1,59 +1,76 @@
 # Publication Readiness — Ramsey Research Engine
 
-**Snapshot reviewed:** 23 December 2026  
+**Reviewed snapshot:** 8153a87e5b5f7dc268a2c021fa0cd8fe6223e5e0 (23 December 2026)  
 **Repository:** https://github.com/Nexora88/Ramsey-Research-Engine  
-**Manuscript:** [RRE computational framework](RRE_COMPUTATIONAL_FRAMEWORK.md)
+**Manuscript:** [RRE computational framework](RRE_COMPUTATIONAL_FRAMEWORK.md)  
+**Status:** working draft; not peer reviewed; no DOI claimed.
 
 ## Publication track A — software and methods paper
 
-This is the manuscript currently under preparation. Its defensible contribution is an auditable open-source workflow for exact two-colour graph validation, fixed-core SAT encodings, proof checking, native/reference implementation comparisons, and reproducible computational experiments.
+The defensible contribution is an auditable open-source workflow for exact two-colour graph validation, structured candidate generation, fixed-core SAT encodings, proof checking, native/reference implementation comparisons, and content-addressed computational records.
 
-It is **not** a paper claiming a new value or bound for R(5,5). The manuscript must preserve the distinctions between:
-- a valid graph witness and an unverified SAT model;
-- solver UNSAT and an independently checked proof;
-- a fixed-core exclusion and a complete classification of all possible cores;
-- a bounded search result and an exhaustive mathematical conclusion;
-- a green CI workflow and a mathematical theorem.
+The manuscript is **not** a paper claiming a new value or bound for R(5,5). Maintain the distinctions between:
+- a SAT model and a reconstructed, independently checked graph witness;
+- solver UNSAT and an independently checked proof for the exact formula;
+- a fixed-core or restricted-family exclusion and a complete classification;
+- bounded search, UNKNOWN, timeout, or cancellation and exhaustive nonexistence;
+- a successful workflow and a mathematical theorem.
+
+PR #98 (paper preparation) and PR #96 (non-Exoo structured candidate families and evidence workflow) are merged in the reviewed snapshot. The manuscript now records the PR #96 outcomes with their restricted scope; it must not continue to describe #96 as open or excluded.
 
 ## Publication track B — mathematical result paper
 
-A separate mathematical paper is not ready. It should be opened only when a genuinely new result has a complete mathematical statement, a formal reduction, raw data and source provenance, independent verification, and external expert review. A verified K43 witness or a complete proof of nonexistence would be a major result; a restricted-family exclusion must be labelled and scoped as such.
+A separate theorem/result paper is not ready. Open it only when a genuinely new result has a complete mathematical statement, formal reduction, raw data and source provenance, independent verification, and external expert review. A verified K43 witness would establish R(5,5) ≥ 44, not the exact value by itself. A restricted-family UNSAT proof must remain labelled as restricted.
 
-The Ge et al. Example 6.2 count discrepancy is not a standalone paper or an erratum at this stage. It remains a provisional, example-level reproducibility observation pending an independent third implementation or external graph-theory review and neutral author correspondence.
+The Ge et al. Example 6.2 count discrepancy remains a provisional example-level reproducibility observation (the RRE implementations record 1 red and 11 blue K5s for the literal construction, compared with 1 red and 8 blue stated in the example). It is not an erratum or refutation; obtain independent external review and author feedback before stronger language.
+
+## Evidence currently suitable for cautious reporting
+
+- 328 supplied order-42 McKay representatives: 328 fixed-core extension formulas reported UNSAT; 328 DRAT-trim proofs accepted. Scope is only the supplied representatives; catalogue completeness is not established.
+- Python/C++20 bounded parity: eight one-million-node configurations matched exactly; all exhausted the configured budget.
+- Unrestricted order-43 multi-engine campaign: Python DFS, C++20 DFS, Glucose 4, Z3, and cvc5 all inconclusive; no witness or proof.
+- PR #96 repair ledger: six candidate-specific neighbourhoods UNSAT with checked proofs, two UNKNOWN, four not attempted; these are local exclusions only.
+- PR #96 structured families: three-block K43 and K44 outcomes UNKNOWN; the relaxed two-block K44 UNSAT proof excludes only the exact encoded family.
+- Near-circulant perturbations and broader two-block families remain future research directions. The local circulant census is not promoted as a permanent publication result until its raw archive, source revision, and independent checking package are included in a versioned release.
 
 ## Mandatory pre-submission gates
 
-- [ ] Freeze the exact source commit and manuscript version.
-- [ ] Re-run the complete CI/test suite on the frozen commit.
-- [ ] Audit every numerical table against raw artifacts and manifests.
-- [ ] Verify every formula, graph, and proof hash independently.
-- [ ] Preserve all raw inputs, formulas, proof files, logs, and tool versions.
+- [ ] Freeze a final source commit and manuscript version; record both in the paper.
+- [ ] Audit every numerical table against immutable raw artifacts and manifests.
+- [ ] Verify all graph, formula, proof, and archive hashes independently.
+- [ ] Preserve raw inputs, formulas, proofs, logs, tool versions, scripts, and failed/UNKNOWN outcomes.
+- [ ] Ensure the evidence release contains the exact artifact IDs listed in the PR #96 evidence ledger and the earlier fixed-core/benchmark reports.
 - [ ] Publish a versioned GitHub Release with unchanged evidence packages.
-- [ ] Deposit the release in Zenodo and verify the DOI resolves to the exact version.
-- [ ] Obtain an independent technical read of the fixed-core encoding and its scope.
-- [ ] Obtain an independent review of the Ge Example 6.2 discrepancy before describing it as an error.
-- [ ] Select a journal or proceedings venue whose scope fits computational graph theory / experimental mathematics.
-- [ ] Follow the venue's authorship, AI-use, data availability, and preprint policies.
+- [ ] Connect the GitHub repository to Zenodo and verify the archived release.
+- [ ] Cite the DOI only after Zenodo has minted it and the DOI resolves to the exact release.
+- [ ] Obtain an independent technical read of the fixed-core encoding and proof scope.
+- [ ] Obtain independent review of the Ge Example 6.2 discrepancy before describing it as an error.
+- [ ] Select a journal/proceedings venue that fits computational graph theory and research software.
+- [ ] Follow venue rules for authorship, AI-use disclosure, software citation, and data availability.
 
-## Outreach order
+## Zenodo and release readiness
 
-1. Ask graph-theory and SAT/SMT researchers for technical review, not endorsement.
-2. Share the manuscript and immutable evidence package after the archive DOI exists.
-3. Send a short, evidence-bounded science-media brief after the technical package is public.
-4. Never use headlines implying that RRE has solved R(5,5), found its exact value, or overturned a published theorem.
+The repository already contains .zenodo.json and CITATION.cff. These are metadata inputs, not proof that the Zenodo integration is enabled. No DOI is currently asserted. The PR #96 evidence ledger records temporary Actions artifact IDs and expiry dates; the immutable-release workflow and archive script are present in the repository, but a successful permanent release/deposit has not been verified in this snapshot.
 
-## Current publication status
+The next archive operation must download the exact listed artifacts, compare GitHub API digests and ZIP SHA-256 values, validate embedded manifests/proofs, and publish the unchanged evidence. Do not launch research workflows or tests as part of this preparation step.
 
-The manuscript remains a working preprint draft. The repository snapshot reviewed here does not yet establish a permanent release and DOI. Open PR #96 contains additional research and archive work but is excluded from the manuscript's reported results until its checks and evidence are fully reviewed and the changes are merged.
+## Academic outreach
+
+Request criticism and technical review, not endorsement or publicity. The repository contains a collaboration brief and draft correspondence files. Keep all outreach as drafts; do not send messages. Share the manuscript and permanent evidence package only after the DOI exists.
+
+Priority expert-review topics:
+1. Radziszowski: survey placement, historical bounds, and the precise status of the order-42 catalogue.
+2. Angeltveit/McKay or other computational graph theorists: fixed-core encoding, proof scope, and reproducibility.
+3. Ge et al.: neutral clarification of the Example 6.2 finite count discrepancy, without alleging a theorem error.
 
 ## Venue assessment
 
-- **Journal of Open Source Software (JOSS):** the most natural first venue to assess for the software-focused contribution. JOSS requires research software with clear research application, open-source availability, substantial contribution, good documentation and tests; it also expects evidence of research impact and the paper must not focus on new research results. The new concise `paper.md` and `paper.bib` are a preliminary format draft only. Eligibility is not established; external use/adoption, maintainability, API documentation, installation experience, and review criteria must be audited before submission.
-- **Journal of Graph Theory:** not the first target for the current software-only manuscript. Its scope emphasises original theoretical graph research with substantial new ideas. Reconsider only if a mathematically novel theorem, structural result, or complete proof emerges.
-- **Experimental Mathematics:** a possible future venue for a formal mathematical result supported by computational experimentation, but the current manuscript does not yet contain a new theorem or a sufficiently novel conjecture/result package.
+- **Journal of Open Source Software (JOSS):** plausible first venue for a software paper, subject to a candid eligibility check. The paper must explain the research need, software design, research use, installation, testing, and community contribution. The project must not imply that the current draft is already accepted or eligible.
+- **Journal of Graph Theory:** not the first target for a software-only paper; reconsider only if a substantial new theoretical or structural result is established.
+- **Experimental Mathematics:** a possible future home for a mathematical result supported by computation; the present manuscript does not claim a new theorem.
 
-Venue references:
-- JOSS scope and review: https://joss.theoj.org/about
+References:
+- JOSS scope: https://joss.theoj.org/about
 - JOSS submission requirements: https://joss.readthedocs.io/en/latest/submitting.html
-- Journal of Graph Theory scope: https://onlinelibrary.wiley.com/page/journal/10970118/homepage/productinformation.html
-- Experimental Mathematics scope: https://www.tandfonline.com/journals/uexm20
+- Journal of Graph Theory: https://onlinelibrary.wiley.com/page/journal/10970118/homepage/productinformation.html
+- Experimental Mathematics: https://www.tandfonline.com/journals/uexm20
