@@ -4,7 +4,7 @@
 **Affiliation:** Independent researcher  
 **Manuscript status:** Working preprint draft; not peer reviewed  
 **Software:** https://github.com/Nexora88/Ramsey-Research-Engine  
-**Version basis:** repository snapshot 8153a87e5b5f7dc268a2c021fa0cd8fe6223e5e0, retrieved 23 December 2026. Pull requests #98 and #96 are merged into this snapshot; no open-PR results are silently included. The manuscript remains a working draft and its evidence tables must be re-audited against the final archival release before submission.
+**Software/evidence basis:** source snapshot 8153a87e5b5f7dc268a2c021fa0cd8fe6223e5e0, immediately after PRs #98 and #96 were merged on 23 December 2026. Subsequent commits in main during this preparation phase modify publication documentation and the manual evidence-release workflow, not the computational source used for the reported runs. The final publication snapshot must be frozen and cited in the versioned release; the manuscript remains a working draft until the raw artifacts and all numerical claims are re-audited against that release.
 
 ## Abstract
 
