@@ -50,7 +50,7 @@ The Ge et al. Example 6.2 count discrepancy remains a provisional example-level 
 
 ## Zenodo and release readiness
 
-The repository already contains .zenodo.json and CITATION.cff. These are metadata inputs, not proof that the Zenodo integration is enabled. No DOI is currently asserted. The PR #96 evidence ledger records temporary Actions artifact IDs and expiry dates; the immutable-release workflow and archive script are present in the repository, but a successful permanent release/deposit has not been verified in this snapshot.
+The repository already contains .zenodo.json and CITATION.cff. These are metadata inputs, not proof that the Zenodo integration is enabled. No DOI is currently asserted. The PR #96 evidence ledger records temporary Actions artifact IDs and expiry dates. The manual-only immutable-release workflow is wired to run both the original evidence archiver and the PR #96 archiver, combine their indexes and checksums, and publish the validated ZIP packages. The workflow has deliberately not been dispatched during this documentation phase; a successful permanent release/deposit has not yet been verified.
 
 The next archive operation must download the exact listed artifacts, compare GitHub API digests and ZIP SHA-256 values, validate embedded manifests/proofs, and publish the unchanged evidence. Do not launch research workflows or tests as part of this preparation step.
 

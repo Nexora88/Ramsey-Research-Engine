@@ -54,6 +54,29 @@ A SAT model is accepted as a witness only after complete graph reconstruction an
 - External DRAT proof-checking integration for supported clausal proofs.
 - SHA-256 manifests for inputs, formulas, proofs, outputs, and experiment archives.
 
+## Evidence workflow
+
+~~~mermaid
+flowchart TD
+    A[Published graph data / generated candidates] --> B[Graph parser and exact validator]
+    B --> C[Python reference search / optional C++20 search]
+    B --> D[Structured SAT / SMT encodings]
+    C --> E{Recorded outcome}
+    D --> E
+    E -->|SAT| F[Reconstruct complete colouring]
+    F --> G[Independent red and blue K5 checks]
+    G --> H[Witness certificate and SHA-256]
+    E -->|UNSAT| I[Exact formula and proof object]
+    I --> J[Independent DRAT proof checker]
+    J --> K[Formula-scoped exclusion]
+    E -->|UNKNOWN / timeout / budget| L[Inconclusive experiment record]
+    H --> M[Content-addressed evidence manifest]
+    K --> M
+    L --> M
+~~~
+
+The workflow deliberately keeps a candidate witness, a checked restricted UNSAT result, and an inconclusive run as three different evidence classes.
+
 ## Installation
 
 Requirements: Python 3.11+, pip; CMake 3.18+ and a C++20 compiler are optional for the native module.
