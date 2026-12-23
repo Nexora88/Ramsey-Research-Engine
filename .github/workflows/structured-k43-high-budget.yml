@@ -19,7 +19,7 @@ on:
       - ".github/workflows/structured-k43-high-budget.yml"
   push:
     branches:
-      - research/non-exoo-degree-regular-k43-20261220
+      - main
     paths:
       - "rre/structured_models.py"
       - "scripts/run_structured_sat.py"
@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [three-block-k43, three-block-k44]
+        model: [three-block-k43]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

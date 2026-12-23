@@ -1,6 +1,10 @@
 name: AI-guided exact K43 cube campaign
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/ai-guided-k43.yml"
   workflow_dispatch:
     inputs:
       cube_depth:

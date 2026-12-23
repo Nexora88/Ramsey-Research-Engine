@@ -1,5 +1,5 @@
 name: McKay 328-core fixed-extension SAT campaign
-# Runs a resumable, independently proof-checked scan of the supplied core catalog.
+# K43-only campaign: resumable, independently proof-checked scan of all supplied 42-vertex cores.
 
 on:
   push:

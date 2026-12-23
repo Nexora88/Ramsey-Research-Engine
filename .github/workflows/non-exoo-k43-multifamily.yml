@@ -16,7 +16,7 @@ on:
       - ".github/workflows/non-exoo-k43-multifamily.yml"
   push:
     branches:
-      - research/non-exoo-degree-regular-k43-20261220
+      - main
     paths:
       - "rre/non_exoo_seeds.py"
       - "tests/test_non_exoo_seeds.py"
