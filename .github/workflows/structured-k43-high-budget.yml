@@ -1,0 +1,75 @@
+name: High-budget structured K43 K44 SAT campaign
+
+on:
+  workflow_dispatch:
+    inputs:
+      conflict_budget:
+        description: Glucose4 conflict budget per model
+        required: true
+        default: "10000000"
+      timeout_seconds:
+        description: Wall-clock timeout per model
+        required: true
+        default: "21600"
+  pull_request:
+    branches: [research/ge-example62-buffer-symmetry-20261219]
+    paths:
+      - "rre/structured_models.py"
+      - "scripts/run_structured_sat.py"
+      - ".github/workflows/structured-k43-high-budget.yml"
+  push:
+    branches:
+      - research/non-exoo-degree-regular-k43-20261220
+    paths:
+      - "rre/structured_models.py"
+      - "scripts/run_structured_sat.py"
+      - ".github/workflows/structured-k43-high-budget.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  high-budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 390
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [three-block-k43, three-block-k44]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install solver dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers,research]"
+      - name: Build pinned DRAT-trim
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+          sha256sum third_party/drat-trim/drat-trim
+      - name: Run higher-budget structured SAT and independent proof verification
+        run: |
+          python scripts/run_structured_sat.py \
+            --model ${{ matrix.model }} \
+            --output-dir artifacts/structured-high-budget/${{ matrix.model }} \
+            --conflict-budget ${{ github.event.inputs.conflict_budget || '10000000' }} \
+            --timeout-seconds ${{ github.event.inputs.timeout_seconds || '21600' }} \
+            --drat-trim third_party/drat-trim/drat-trim
+      - name: Hash outputs
+        if: always()
+        run: |
+          if [ -d artifacts ]; then
+            find artifacts -type f -print0 | sort -z | xargs -0 -r sha256sum
+          fi
+      - name: Upload high-budget CNF, proof and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-structured-high-budget-${{ matrix.model }}
+          path: artifacts/structured-high-budget/${{ matrix.model }}/
+          if-no-files-found: warn
+          retention-days: 90
