@@ -45,7 +45,7 @@ jobs:
             --token "${GH_TOKEN}" \
             --output-dir evidence-release/pr96
           python - <<'PY'
-          import hashlib, json, shutil
+          import hashlib, json, shutil, os
           from pathlib import Path
 
           root = Path("evidence-release")
@@ -61,7 +61,7 @@ jobs:
           combined = {
               "schema": "rre.permanent-evidence-release.v1",
               "repository": base_index["repository"],
-              "snapshot_commit": "${GITHUB_SHA}",
+              "snapshot_commit": os.environ["GITHUB_SHA"],
               "base_artifacts": base_index["artifacts"],
               "pr96_artifacts": pr96_index["artifacts"],
               "scientific_scope": "No K43 witness or unrestricted Ramsey nonexistence proof is claimed. Every restricted UNSAT result applies only to its exact checked formula and assumptions."
