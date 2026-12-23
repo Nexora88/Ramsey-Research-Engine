@@ -45,3 +45,15 @@ The Ge et al. Example 6.2 count discrepancy is not a standalone paper or an erra
 ## Current publication status
 
 The manuscript remains a working preprint draft. The repository snapshot reviewed here does not yet establish a permanent release and DOI. Open PR #96 contains additional research and archive work but is excluded from the manuscript's reported results until its checks and evidence are fully reviewed and the changes are merged.
+
+## Venue assessment
+
+- **Journal of Open Source Software (JOSS):** the most natural first venue to assess for the software-focused contribution. JOSS requires research software with clear research application, open-source availability, substantial contribution, good documentation and tests; it also expects evidence of research impact and the paper must not focus on new research results. The new concise `paper.md` and `paper.bib` are a preliminary format draft only. Eligibility is not established; external use/adoption, maintainability, API documentation, installation experience, and review criteria must be audited before submission.
+- **Journal of Graph Theory:** not the first target for the current software-only manuscript. Its scope emphasises original theoretical graph research with substantial new ideas. Reconsider only if a mathematically novel theorem, structural result, or complete proof emerges.
+- **Experimental Mathematics:** a possible future venue for a formal mathematical result supported by computational experimentation, but the current manuscript does not yet contain a new theorem or a sufficiently novel conjecture/result package.
+
+Venue references:
+- JOSS scope and review: https://joss.theoj.org/about
+- JOSS submission requirements: https://joss.readthedocs.io/en/latest/submitting.html
+- Journal of Graph Theory scope: https://onlinelibrary.wiley.com/page/journal/10970118/homepage/productinformation.html
+- Experimental Mathematics scope: https://www.tandfonline.com/journals/uexm20
