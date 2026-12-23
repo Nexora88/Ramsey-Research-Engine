@@ -6,11 +6,11 @@ on:
       tag_name:
         description: "New immutable evidence release tag"
         required: true
-        default: "rre-evidence-2026.12.06"
+        default: "rre-evidence-2026.12.23"
       release_title:
         description: "GitHub Release title"
         required: true
-        default: "RRE verified research evidence — 2026-12-06"
+        default: "RRE verified research evidence — 2026-12-23"
 
 permissions:
   actions: read
@@ -39,7 +39,44 @@ jobs:
           python scripts/archive_research_evidence.py \
             --repo "${GITHUB_REPOSITORY}" \
             --token "${GH_TOKEN}" \
-            --output-dir evidence-release
+            --output-dir evidence-release/base
+          python scripts/archive_pr96_evidence.py \
+            --repo "${GITHUB_REPOSITORY}" \
+            --token "${GH_TOKEN}" \
+            --output-dir evidence-release/pr96
+          python - <<'PY'
+          import hashlib, json, shutil
+          from pathlib import Path
+
+          root = Path("evidence-release")
+          base = root / "base"
+          pr96 = root / "pr96"
+          for folder in (base, pr96):
+              for item in folder.iterdir():
+                  if item.is_file() and item.suffix == ".zip":
+                      shutil.copy2(item, root / item.name)
+
+          base_index = json.loads((base / "evidence-index.json").read_text())
+          pr96_index = json.loads((pr96 / "evidence-index.json").read_text())
+          combined = {
+              "schema": "rre.permanent-evidence-release.v1",
+              "repository": base_index["repository"],
+              "snapshot_commit": "${GITHUB_SHA}",
+              "base_artifacts": base_index["artifacts"],
+              "pr96_artifacts": pr96_index["artifacts"],
+              "scientific_scope": "No K43 witness or unrestricted Ramsey nonexistence proof is claimed. Every restricted UNSAT result applies only to its exact checked formula and assumptions."
+          }
+          (root / "evidence-index.json").write_text(json.dumps(combined, indent=2) + "\n")
+          shutil.copy2(base / "ge-et-al-example6-2-audit.json", root / "ge-et-al-example6-2-audit.json")
+          notes = (base / "release-notes.md").read_text() + "\n\n" + (pr96 / "release-notes.md").read_text()
+          (root / "release-notes.md").write_text(notes)
+          sums = []
+          for item in sorted(root.iterdir()):
+              if item.is_file() and item.name != "SHA256SUMS":
+                  digest = hashlib.sha256(item.read_bytes()).hexdigest()
+                  sums.append(f"{digest}  {item.name}")
+          (root / "SHA256SUMS").write_text("\n".join(sums) + "\n")
+          PY
 
       - name: Ensure release tag does not already exist
         env:
