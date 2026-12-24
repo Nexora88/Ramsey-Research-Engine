@@ -111,20 +111,23 @@ def test_candidate(core: Graph, output: Path, checker: str, proof_timeout: int) 
         )
         record["verified_k43_witness"] = witness
         record["proof_verified"] = None
-    elif answer is False and proof_lines:
-        proof_path = work / "extension.drup"
-        proof_path.write_text("\n".join(proof_lines) + "\n", encoding="ascii")
-        internal_ok, internal_message = verify_drup(
-            formula.clauses, proof_lines, variable_count=formula.variable_count
-        )
-        record["internal_drup"] = {"verified": internal_ok, "message": internal_message}
-        if internal_ok:
-            external = verify_with_drat_trim(
-                cnf_path, proof_path, checker, timeout_seconds=proof_timeout
+    elif answer is False:
+        if proof_lines:
+            proof_path = work / "extension.drup"
+            proof_path.write_text("\n".join(proof_lines) + "\n", encoding="ascii")
+            internal_ok, internal_message = verify_drup(
+                formula.clauses, proof_lines, variable_count=formula.variable_count
             )
-            record["external_drat_trim"] = external
-            record["proof_verified"] = bool(external.get("verified"))
-        record["proof_sha256"] = sha256_file(proof_path)
+            record["internal_drup"] = {"verified": internal_ok, "message": internal_message}
+            if internal_ok:
+                external = verify_with_drat_trim(
+                    cnf_path, proof_path, checker, timeout_seconds=proof_timeout
+                )
+                record["external_drat_trim"] = external
+                record["proof_verified"] = bool(external.get("verified"))
+            record["proof_sha256"] = sha256_file(proof_path)
+        else:
+            record["proof_failure_reason"] = "solver returned UNSAT without an exportable proof"
         record["status"] = "unsat_proof_verified" if record["proof_verified"] else "unsat_unverified"
     (work / "manifest.json").write_text(
         json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
