@@ -1,0 +1,70 @@
+name: Independent K42 generation and proof-checked K43 extension
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/run_novel_k42_extension_campaign.py"
+      - "rre/discovery.py"
+      - "rre/extension.py"
+      - "rre/native/**"
+      - "rre/graph.py"
+      - "rre/verify.py"
+      - "data/mckay_r55_42some.graph6"
+      - "data/mckay_r55_42some.yml"
+      - ".github/workflows/novel-k42-extension.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rre-novel-k42-extension-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  discover-and-extend:
+    name: Generate independent K42 candidates, then test K43 extensions
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install nauty, build pinned DRAT-trim, and install RRE
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nauty gcc
+          LABELG="$(command -v labelg || command -v nauty-labelg || find /usr/bin /usr/local/bin -type f -name '*labelg*' -perm -111 -print -quit)"
+          test -n "$LABELG"
+          sudo ln -sf "$LABELG" /usr/local/bin/labelg
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers,research]"
+          labelg -help >/dev/null 2>&1 || test "$?" -eq 1
+
+      - name: Generate new K42 cores and test each fixed-core K43 extension
+        run: |
+          python scripts/run_novel_k42_extension_campaign.py \
+            --catalog data/mckay_r55_42some.graph6 \
+            --output-dir artifacts/novel-k42-extension \
+            --attempts 4 \
+            --iterations-per-stage 150000 \
+            --max-retries-per-stage 2 \
+            --time-budget-seconds 14400 \
+            --seed 20261224 \
+            --drat-trim-checker third_party/drat-trim/drat-trim \
+            --proof-timeout-seconds 900
+
+      - name: Upload candidate cores, CNFs, models, DRUP proofs, manifests and hashes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-novel-k42-extension-${{ github.run_id }}
+          path: artifacts/novel-k42-extension/
+          if-no-files-found: warn
+          retention-days: 90
