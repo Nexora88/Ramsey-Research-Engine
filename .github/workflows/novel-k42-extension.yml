@@ -44,7 +44,7 @@ jobs:
           git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
           gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,solvers,research]"
+          python -m pip install -e ".[canonical,dev,solvers,research]"
           labelg -help >/dev/null 2>&1 || test "$?" -eq 1
 
       - name: Generate new K42 cores and test each fixed-core K43 extension
