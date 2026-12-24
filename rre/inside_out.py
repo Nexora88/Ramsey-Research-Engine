@@ -488,7 +488,9 @@ def expand_frontier_layer(
         "accepted_before_deduplication": accepted,
         "new_unique_states": new_unique,
         "duplicate_states": duplicates,
-        "stored_frontier_size": store.state_count(target_order),
+        # Children are one vertex larger than the supplied source layer.
+        # target_order is the final search target, not this intermediate layer.
+        "stored_frontier_size": store.state_count(sources[0].n + 1),
         "scope": (
             "Exact one-vertex extensions of the supplied labelled source graphs "
             "over the recorded mask intervals. Exhaustive layer status is only "
