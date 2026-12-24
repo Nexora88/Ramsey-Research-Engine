@@ -34,6 +34,25 @@ print(record["classification"])
 print(archive.verify_archive())
 ```
 
+## Importing an inside-out SQLite frontier
+
+After a growth run has uploaded its checkpoint artifact, extract the SQLite
+database and import its saved frontier without modifying the original database:
+
+```bash
+python scripts/archive_inside_out_candidates.py \
+  --database artifacts/inside-out-growth/frontier.sqlite \
+  --output-dir artifacts/candidate-archive \
+  --run-id GITHUB_ACTIONS_RUN_ID \
+  --source-revision FULL_GIT_COMMIT_SHA
+```
+
+Use `--order 43` to import only K43 records, or omit it to preserve all stored
+frontier layers. The importer opens SQLite read-only, checks that each record's
+stored layer matches its graph order, decodes graph6, and sends every graph
+through the independent candidate verifier. The source frontier is not edited.
+The output archive is independently rechecked before the importer exits.
+
 ## Evidence classes
 
 - `verified_target_order_witness`: graph order equals the configured target and
