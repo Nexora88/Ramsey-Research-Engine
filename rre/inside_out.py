@@ -203,6 +203,8 @@ class FrontierStore:
         """Persist already canonicalization-verified records, suppressing repeats."""
         if len(graphs) != len(records):
             raise ValueError("graphs and canonical records must have equal lengths")
+        if any(graph.n != layer for graph in graphs):
+            raise ValueError("layer must match the order of every stored graph")
         if type(layer) is not int or layer < 5:
             raise ValueError("layer must be an integer >= 5")
         if isinstance(source_graph_sha256, str):
@@ -442,7 +444,7 @@ def expand_frontier_layer(
                 candidates = batch.accepted_graphs[start:start + canonical_batch_size]
                 counts = store.canonicalize_and_add(
                     candidates,
-                    layer=target_order,
+                    layer=source.n + 1,
                     source_graph_sha256=source.digest(),
                     executable=executable,
                 )
@@ -486,7 +488,9 @@ def expand_frontier_layer(
         "accepted_before_deduplication": accepted,
         "new_unique_states": new_unique,
         "duplicate_states": duplicates,
-        "stored_frontier_size": store.state_count(target_order),
+        # Children are one vertex larger than the supplied source layer.
+        # target_order is the final search target, not this intermediate layer.
+        "stored_frontier_size": store.state_count(sources[0].n + 1),
         "scope": (
             "Exact one-vertex extensions of the supplied labelled source graphs "
             "over the recorded mask intervals. Exhaustive layer status is only "

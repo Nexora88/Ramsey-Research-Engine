@@ -1,0 +1,94 @@
+name: Resumable inside-out K43 growth discovery
+
+on:
+  push:
+    branches: [feat/resumable-inside-out-growth]
+    paths:
+      - "rre/inside_out.py"
+      - "rre/core_expansion.py"
+      - "scripts/run_inside_out_growth_campaign.py"
+      - "tests/test_inside_out_growth_resume.py"
+      - ".github/workflows/inside-out-growth.yml"
+      - "data/mckay_r55_42some.graph6"
+  workflow_dispatch:
+    inputs:
+      max_seconds:
+        description: "Worker budget in seconds (must fit within the 6-hour job)"
+        required: false
+        default: "19800"
+      beam_width:
+        description: "Discovery beam width; heuristic and explicitly incomplete"
+        required: false
+        default: "256"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: rre-inside-out-growth
+  cancel-in-progress: false
+
+jobs:
+  growth:
+    name: Resume inside-out K22 to K43 growth
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install nauty and research dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nauty
+          LABELG="$(command -v labelg || command -v nauty-labelg || find /usr/bin /usr/local/bin -type f -name '*labelg*' -perm -111 -print -quit)"
+          test -n "$LABELG"
+          sudo ln -sf "$LABELG" /usr/local/bin/labelg
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[research]"
+          labelg -help >/dev/null 2>&1 || test "$?" -eq 1
+
+      - name: Restore newest prior SQLite frontier checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p artifacts/inside-out-growth
+          for RUN_ID in $(gh run list --workflow inside-out-growth.yml --limit 20 --json databaseId --jq '.[].databaseId'); do
+            if [ "$RUN_ID" = "$GITHUB_RUN_ID" ]; then
+              continue
+            fi
+            if gh run download "$RUN_ID" --name rre-inside-out-growth-state --dir artifacts/inside-out-growth; then
+              echo "Restored checkpoint from run $RUN_ID"
+              break
+            fi
+          done
+
+      - name: Run resumable growth campaign
+        env:
+          MAX_SECONDS: ${{ inputs.max_seconds || '19800' }}
+          BEAM_WIDTH: ${{ inputs.beam_width || '256' }}
+        run: |
+          python scripts/run_inside_out_growth_campaign.py \
+            --catalog data/mckay_r55_42some.graph6 \
+            --seed-order 22 \
+            --samples-per-source 2 \
+            --random-seed 552026 \
+            --target-order 43 \
+            --beam-width "$BEAM_WIDTH" \
+            --max-total-masks-per-layer 50000 \
+            --max-masks-per-source 2048 \
+            --canonical-batch-size 64 \
+            --max-seconds "$MAX_SECONDS" \
+            --labelg labelg \
+            --output-dir artifacts/inside-out-growth
+
+      - name: Upload resumable database, history, witnesses and hashes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-inside-out-growth-state
+          path: artifacts/inside-out-growth/
+          if-no-files-found: warn
+          retention-days: 90
