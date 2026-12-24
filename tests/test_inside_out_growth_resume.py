@@ -1,6 +1,10 @@
 """Persistence tests for resumable inside-out growth state."""
 from __future__ import annotations
 
+import shutil
+
+import pytest
+
 from rre.graph import Graph
 from rre.inside_out import FrontierStore, expand_frontier_layer
 
@@ -37,6 +41,8 @@ def test_progress_rejects_gaps_and_overlaps(tmp_path) -> None:
 
 
 def test_expansion_is_stored_under_actual_child_order(tmp_path) -> None:
+    if shutil.which("labelg") is None:
+        pytest.skip("nauty labelg is not installed on this runner")
     source = Graph.from_edges(5, [(0, 1)])
     with FrontierStore(tmp_path / "frontier.sqlite") as store:
         report = expand_frontier_layer(
