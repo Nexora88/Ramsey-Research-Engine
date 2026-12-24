@@ -197,9 +197,24 @@ class CandidateArchive:
                 except Exception as exc:
                     errors.append(f"line {line_number}: {exc}")
 
-        expected_checksums = self.write_checksums()
-        for relative, digest in expected_checksums.items():
-            path = self.directory / relative
-            if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-                errors.append(f"checksum mismatch: {relative}")
+        expected_checksums: dict[str, str] = {}
+        for path in sorted(self.directory.rglob("*")):
+            if not path.is_file() or path == self.manifest_path:
+                continue
+            relative = path.relative_to(self.directory).as_posix()
+            expected_checksums[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
+        recorded_checksums: dict[str, str] = {}
+        if self.manifest_path.exists():
+            for line in self.manifest_path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                digest, separator, relative = line.partition("  ")
+                if not separator or not _SHA256.fullmatch(digest):
+                    errors.append("malformed SHA256SUMS.txt entry")
+                    continue
+                recorded_checksums[relative] = digest
+        else:
+            errors.append("SHA256SUMS.txt is missing")
+        if recorded_checksums != expected_checksums:
+            errors.append("SHA256SUMS.txt does not match archive payloads")
         return {"valid": not errors, "records": count, "errors": errors}
