@@ -15,7 +15,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-from pysat.solvers import Glucose4
 
 from rre.discovery import run_incremental_annealing_search
 from rre.extension import (
@@ -71,6 +70,8 @@ def test_candidate(core: Graph, output: Path, checker: str, proof_timeout: int) 
     digest = core.digest()
     work = output / digest
     work.mkdir(parents=True, exist_ok=True)
+    from pysat.solvers import Glucose4
+
     formula = build_extension_cnf(core, neighborhood_bounds=False)
     cnf_path = work / "extension.cnf"
     with cnf_path.open("w", encoding="ascii", newline="\n") as stream:
