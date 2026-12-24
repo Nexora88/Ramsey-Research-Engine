@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from rre.graph import Graph
-from rre.inside_out import FrontierStore
+from rre.inside_out import FrontierStore, expand_frontier_layer
 
 
 def test_extension_mask_cursor_survives_store_reopen(tmp_path) -> None:
@@ -33,3 +33,22 @@ def test_progress_rejects_gaps_and_overlaps(tmp_path) -> None:
             assert "without gaps or overlap" in str(exc)
         else:
             raise AssertionError("a discontinuous cursor update must be rejected")
+
+
+
+def test_expansion_is_stored_under_actual_child_order(tmp_path) -> None:
+    source = Graph.from_edges(5, [(0, 1)])
+    with FrontierStore(tmp_path / "frontier.sqlite") as store:
+        report = expand_frontier_layer(
+            store,
+            [source],
+            target_order=7,
+            red_degree_bounds=None,
+            max_total_masks=1 << source.n,
+            max_masks_per_source=1 << source.n,
+            canonical_batch_size=64,
+            executable="labelg",
+        )
+        assert report["stored_frontier_size"] == store.state_count(6)
+        assert store.state_count(6) > 0
+        assert store.state_count(7) == 0
