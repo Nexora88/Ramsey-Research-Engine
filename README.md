@@ -36,6 +36,7 @@ A SAT model is accepted as a witness only after complete graph reconstruction an
 | Mathematical formulation | [Mathematical background](docs/MATHEMATICAL_BACKGROUND.md) |
 | Experiment protocol | [Experiment protocol](docs/EXPERIMENT_PROTOCOL.md) |
 | Proof acceptance rules | [Proof standard](docs/PROOF_STANDARD.md) |
+| Discovery candidate archive and SAT handoff | [Candidate archive](docs/CANDIDATE_ARCHIVE.md) |
 | Research integrity and AI disclosure | [Research integrity](docs/RESEARCH_INTEGRITY.md) |
 | Evidence archive inventory | [Evidence archive index](docs/EVIDENCE_ARCHIVE_INDEX.md) |
 | Experiment history | [Experiment ledger](EXPERIMENT_LEDGER.md) |
@@ -53,6 +54,7 @@ A SAT model is accepted as a witness only after complete graph reconstruction an
 - Optional C++20 native search and Python/native parity checks.
 - External DRAT proof-checking integration for supported clausal proofs.
 - SHA-256 manifests for inputs, formulas, proofs, outputs, and experiment archives.
+- Content-addressed candidate graph6 archives with independent K5 revalidation and a read-only importer for inside-out SQLite frontiers.
 
 ## Evidence workflow
 
