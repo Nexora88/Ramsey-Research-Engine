@@ -55,6 +55,10 @@ def find_verified_k43_witnesses(store: FrontierStore) -> list[dict[str, Any]]:
     """Recheck every stored K43 representative with the independent verifier."""
     witnesses: list[dict[str, Any]] = []
     for graph in store.get_frontier(43):
+        if graph.n != 43:
+            raise RuntimeError(
+                f"frontier layer 43 contains an order-{graph.n} graph; refusing witness claim"
+            )
         obstruction = find_monochromatic_k5(graph)
         if obstruction is None:
             witnesses.append({
@@ -133,6 +137,22 @@ def main() -> None:
     run_records: list[dict[str, Any]] = []
     final_status = "time_budget_exhausted"
     with FrontierStore(db_path, colour_policy="swap") as store:
+        # Repair checkpoints produced by the initial layer-indexing bug. The old
+        # runner stored K(seed_order+1) children under layer 43 and advanced
+        # their source cursors; discard those mislabeled states and restart the
+        # affected 43-target cursors so no early extension masks are skipped.
+        mismatch_row = store._db.execute(
+            "SELECT COUNT(*) FROM states WHERE layer != graph_order"
+        ).fetchone()
+        if mismatch_row is not None and int(mismatch_row[0]) > 0:
+            with store._db:
+                store._db.execute("DELETE FROM states WHERE layer != graph_order")
+                store._db.execute("DELETE FROM duplicates WHERE layer = 43")
+                store._db.execute("DELETE FROM progress WHERE target_order = 43")
+            stale_witness_file = output / "verified-k43-witnesses.json"
+            if stale_witness_file.exists():
+                stale_witness_file.unlink()
+
         # Idempotent: canonical state keys suppress repeats if a previous run
         # stopped part-way through seed registration.
         seed_counts = store.add_seed_records(
