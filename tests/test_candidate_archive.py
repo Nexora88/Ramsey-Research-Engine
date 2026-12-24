@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 
+from scripts.archive_inside_out_candidates import import_frontier
 from rre.candidate_archive import CandidateArchive
 from rre.graph import Graph
+from rre.graph6 import encode_graph6_extended
 
 
 def test_archives_and_rechecks_k5_free_target_witness(tmp_path) -> None:
@@ -49,3 +52,46 @@ def test_archive_detects_tampered_graph_file(tmp_path) -> None:
     result = archive.verify_archive()
     assert result["valid"] is False
     assert any("SHA-256 mismatch" in error for error in result["errors"])
+
+def test_importer_reads_frontier_without_mutating_source_database(tmp_path) -> None:
+    graph = Graph.from_edges(5, [])
+    database = tmp_path / "frontier.sqlite"
+    connection = sqlite3.connect(database)
+    connection.execute(
+        """CREATE TABLE states (
+            canonical_graph6 TEXT PRIMARY KEY,
+            graph_order INTEGER NOT NULL,
+            layer INTEGER NOT NULL,
+            canonical_sha256 TEXT NOT NULL,
+            representative_sha256 TEXT NOT NULL,
+            source_graph_sha256 TEXT NOT NULL,
+            extension_mask TEXT,
+            colour_orientation TEXT NOT NULL
+        )"""
+    )
+    connection.execute(
+        "INSERT INTO states VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            encode_graph6_extended(graph).decode("ascii"),
+            graph.n,
+            graph.n,
+            "0" * 64,
+            graph.digest(),
+            "1" * 64,
+            None,
+            "identity",
+        ),
+    )
+    connection.commit()
+    connection.close()
+
+    report = import_frontier(database, tmp_path / "handoff", run_id="test-run")
+    assert report["records_read"] == 1
+    assert report["verified_k5_free_candidate"] == 1
+    assert report["archive_verification"]["valid"] is True
+
+    reopened = sqlite3.connect(f"file:{database.resolve()}?mode=ro", uri=True)
+    try:
+        assert reopened.execute("SELECT COUNT(*) FROM states").fetchone()[0] == 1
+    finally:
+        reopened.close()
