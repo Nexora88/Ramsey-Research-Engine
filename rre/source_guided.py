@@ -57,8 +57,12 @@ def induced_prefix(source: Graph, ordered_vertices: list[int], order: int) -> Gr
     return Graph.from_edges(order, edges)
 
 
-def alternating_cycles(graph: Graph, limit: int, rng: random.Random) -> list[tuple[int, int, int, int]]:
+def alternating_cycles(
+    graph: Graph, limit: int, rng: random.Random,
+) -> list[tuple[int, int, int, int]]:
     """Sample distinct 4-cycles whose edge colours alternate red/blue."""
+    if limit == 0:
+        return []
     if limit < 0:
         raise ValueError("limit must be non-negative")
     found: list[tuple[int, int, int, int]] = []
@@ -156,7 +160,10 @@ def run_source_guided_campaign(
         python_energy = count_monochromatic_k5_python(graph)
         exact = verify_graph(graph)
         if native_energy != python_energy:
-            raise RuntimeError(f"native/Python energy mismatch at K{order}: {native_energy} != {python_energy}")
+            raise RuntimeError(
+                f"native/Python energy mismatch at K{order}: "
+                f"{native_energy} != {python_energy}"
+            )
         if native_energy != 0 or not exact["valid"]:
             raise RuntimeError(f"source-induced K{order} failed the K5-free control")
         control_records.append({
@@ -181,6 +188,7 @@ def run_source_guided_campaign(
         start = Graph.from_edges(42, sorted(start_edges))
         start_energy_native = count_monochromatic_k5_native(42, [tuple(e) for e in start.edges()])
         start_energy_python = count_monochromatic_k5_python(start)
+        start_exact = verify_graph(start)
         if start_energy_native != start_energy_python:
             raise RuntimeError("native/Python energy mismatch for perturbed start")
 
@@ -238,6 +246,7 @@ def run_source_guided_campaign(
             "flipped_edges": [list(edge) for edge in flipped],
             "start_native_energy": start_energy_native,
             "start_python_energy": start_energy_python,
+            "start_independent_verifier_valid": start_exact["valid"],
             "alternating_cycle_checks": cycle_records,
             "annealing_starts": starts_results,
         })
@@ -255,7 +264,8 @@ def run_source_guided_campaign(
     summary = {
         "schema": "rre.source-guided-k42-control/v1",
         "seed": seed, "source_catalog_size": len(source_graphs),
-        "control_stages": len(control_records), "control_orders": [r["order"] for r in control_records],
+        "control_stages": len(control_records),
+        "control_orders": [record["order"] for record in control_records],
         "trials": trials, "perturbation_sizes": list(perturbation_sizes),
         "annealing_iterations": annealing_iterations, "cycles_per_trial": cycles_per_trial,
         "new_k42_isomorphism_classes": len(new_graphs),
@@ -263,7 +273,9 @@ def run_source_guided_campaign(
         "trial_log": trial_path.name,
         "sha256": {
             "candidate_file": hashlib.sha256(candidate_path.read_bytes()).hexdigest(),
-            "control_file": hashlib.sha256((root / "induced_control.json").read_bytes()).hexdigest(),
+            "control_file": hashlib.sha256(
+                (root / "induced_control.json").read_bytes()
+            ).hexdigest(),
             "trial_log": hashlib.sha256(trial_path.read_bytes()).hexdigest(),
         },
         "scope": (
