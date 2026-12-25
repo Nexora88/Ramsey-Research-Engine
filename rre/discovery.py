@@ -56,7 +56,7 @@ def _induced_subgraph_edges(
         raise ValueError("induced-subgraph vertex is outside the source graph")
     remap = {old: new for new, old in enumerate(vertices)}
     return [
-        (remap[u], remap[v])
+        (min(remap[u], remap[v]), max(remap[u], remap[v]))
         for u, v in source_graph.edges()
         if u in remap and v in remap
     ]
