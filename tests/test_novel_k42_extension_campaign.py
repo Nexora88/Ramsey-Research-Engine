@@ -22,4 +22,4 @@ def test_sat_model_rejects_assignment_that_violates_extension_cnf() -> None:
     core = Graph.from_edges(4, [])
     formula = build_extension_cnf(core)
     with pytest.raises(RuntimeError, match="does not satisfy"):
-        verify_extension_model(core, formula, [1, 2, 3, -4])
+        verify_extension_model(core, formula, [-1, -2, -3, -4])
