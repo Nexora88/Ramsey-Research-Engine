@@ -30,6 +30,23 @@ def _all_edges(n: int) -> list[tuple[int, int]]:
     return [(u, v) for u in range(n) for v in range(u + 1, n)]
 
 
+
+def _induced_subgraph_edges(
+    source_graph: Graph, vertices: list[int],
+) -> list[tuple[int, int]]:
+    """Relabel the induced subgraph on a sorted or unsorted vertex subset."""
+    if len(set(vertices)) != len(vertices):
+        raise ValueError("induced-subgraph vertices must be unique")
+    if any(type(vertex) is not int or vertex < 0 or vertex >= source_graph.n
+           for vertex in vertices):
+        raise ValueError("induced-subgraph vertex is outside the source graph")
+    remap = {old: new for new, old in enumerate(vertices)}
+    return [
+        (remap[u], remap[v])
+        for u, v in source_graph.edges()
+        if u in remap and v in remap
+    ]
+
 def run_mutation_search(
     source_graphs: tuple[Graph, ...],
     output_dir: str | Path,
@@ -267,13 +284,8 @@ def run_incremental_annealing_search(
             seed_source_index = rng.randrange(len(source_graphs))
             seed_source = source_graphs[seed_source_index]
             seed_vertices = sorted(rng.sample(range(seed_source.n), order))
-            remap = {old: new for new, old in enumerate(seed_vertices)}
             seed_source_sha256 = seed_source.digest()
-            initial_edges = [
-                (remap[u], remap[v])
-                for u, v in seed_source.edges()
-                if u in remap and v in remap
-            ]
+            initial_edges = _induced_subgraph_edges(seed_source, seed_vertices)
         else:
             if len(base_edges) == 0 and order > 1:
                 raise RuntimeError("checkpoint lost the verified previous-order core")
