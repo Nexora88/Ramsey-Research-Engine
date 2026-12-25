@@ -10,7 +10,7 @@ from scripts.archive_inside_out_candidates import import_frontier
 
 
 def test_archives_and_rechecks_k5_free_target_witness(tmp_path) -> None:
-    graph = Graph.from_edges(5, [])
+    graph = Graph.from_edges(5, [(0, 1)])
     archive = CandidateArchive(tmp_path / "archive")
     record = archive.archive_candidate(
         graph,
@@ -44,7 +44,7 @@ def test_monochromatic_k5_is_archived_as_rejected(tmp_path) -> None:
 
 
 def test_archive_detects_tampered_graph_file(tmp_path) -> None:
-    graph = Graph.from_edges(5, [])
+    graph = Graph.from_edges(5, [(0, 1)])
     archive = CandidateArchive(tmp_path / "archive")
     record = archive.archive_candidate(graph, source="test", generator="empty")
     graph_path = tmp_path / "archive" / record["graph6_file"]
@@ -54,7 +54,7 @@ def test_archive_detects_tampered_graph_file(tmp_path) -> None:
     assert any("SHA-256 mismatch" in error for error in result["errors"])
 
 def test_importer_reads_frontier_without_mutating_source_database(tmp_path) -> None:
-    graph = Graph.from_edges(5, [])
+    graph = Graph.from_edges(5, [(0, 1)])
     database = tmp_path / "frontier.sqlite"
     connection = sqlite3.connect(database)
     connection.execute(
