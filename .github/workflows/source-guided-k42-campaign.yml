@@ -1,0 +1,53 @@
+name: Source-guided K42 control and discovery
+
+on:
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: Number of source-guided perturbation trials
+        required: true
+        default: "8"
+        type: string
+      iterations:
+        description: Native annealing iterations per start
+        required: true
+        default: "100000"
+        type: string
+      seed:
+        description: Reproducible random seed
+        required: true
+        default: "20261225"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  source-guided-k42:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install RRE with native and nauty dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,canonical]"
+      - name: Run induced-prefix control and source-guided campaign
+        run: |
+          python scripts/run_source_guided_k42_campaign.py \
+            --output-dir artifacts/source-guided-k42 \
+            --trials "${{ inputs.trials }}" \
+            --annealing-iterations "${{ inputs.iterations }}" \
+            --seed "${{ inputs.seed }}"
+      - name: Upload reproducible campaign evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: source-guided-k42-${{ github.run_id }}
+          path: artifacts/source-guided-k42/
+          if-no-files-found: warn
+          retention-days: 90
