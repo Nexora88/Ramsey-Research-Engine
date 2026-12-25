@@ -253,8 +253,9 @@ def run_incremental_annealing_search(
             break
         if active is None:
             attempt_number = len(completed) + 1
-            seed_source_index = rng.randrange(len(source_graphs))
-            seed_vertices = sorted(rng.sample(range(42), 30))
+            seed_rng = random.Random(seed + attempt_number * 1_000_003)
+            seed_source_index = seed_rng.randrange(len(source_graphs))
+            seed_vertices = sorted(seed_rng.sample(range(42), 30))
             active = {
                 "attempt": attempt_number,
                 "order": 30,
