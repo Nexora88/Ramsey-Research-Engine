@@ -10,7 +10,7 @@ from rre.graph6 import encode_graph6_extended
 
 
 def test_archives_and_rechecks_k5_free_target_witness(tmp_path) -> None:
-    graph = Graph.from_edges(5, [])
+    graph = Graph.from_edges(5, [(0, 1)])
     archive = CandidateArchive(tmp_path / "archive")
     record = archive.archive_candidate(
         graph,
