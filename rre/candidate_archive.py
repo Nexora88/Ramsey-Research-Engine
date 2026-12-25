@@ -14,7 +14,7 @@ from typing import Any
 
 from .graph import Graph
 from .graph6 import encode_graph6_extended
-from .verify import find_monochromatic_k5, verify_graph
+from .verify import verify_graph
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
@@ -194,7 +194,7 @@ class CandidateArchive:
                         raise ValueError("classification does not match independent verification")
                     if record["verification"].get("graph_sha256") != digest:
                         raise ValueError("record verification hash mismatch")
-                except Exception as exc:
+                except (AttributeError, IndexError, KeyError, OSError, TypeError, ValueError) as exc:
                     errors.append(f"line {line_number}: {exc}")
 
         expected_checksums: dict[str, str] = {}
