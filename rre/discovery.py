@@ -4,8 +4,8 @@ from __future__ import annotations
 import hashlib
 import json
 import random
-from itertools import combinations
 from dataclasses import asdict, dataclass
+from itertools import combinations
 from pathlib import Path
 
 from .catalog_audit import complement_graph
@@ -32,7 +32,6 @@ def _all_edges(n: int) -> list[tuple[int, int]]:
 
 
 
-
 def _count_monochromatic_k5_python(
     vertices: int, red_edges: list[tuple[int, int]] | tuple[tuple[int, int], ...],
 ) -> int:
@@ -44,6 +43,7 @@ def _count_monochromatic_k5_python(
         if all(edge in red for edge in pairs) or all(edge not in red for edge in pairs):
             count += 1
     return count
+
 
 def _induced_subgraph_edges(
     source_graph: Graph, vertices: list[int],
@@ -60,6 +60,7 @@ def _induced_subgraph_edges(
         for u, v in source_graph.edges()
         if u in remap and v in remap
     ]
+
 
 def run_mutation_search(
     source_graphs: tuple[Graph, ...],
