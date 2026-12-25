@@ -16,8 +16,8 @@ def test_induced_seed_is_exact_relabelled_subgraph() -> None:
     cycle = Graph.from_edges(5, [(0, 1), (1, 2), (2, 3), (3, 4), (0, 4)])
     vertices = [3, 1, 2, 0]
     edges = _induced_subgraph_edges(cycle, vertices)
-    assert sorted(edges) == [(0, 2), (0, 3), (1, 2), (1, 3)]
-    assert Graph.from_edges(4, edges).edge_count == 4
+    assert sorted(edges) == [(0, 2), (1, 2), (1, 3)]
+    assert Graph.from_edges(4, edges).edge_count == 3
 
 
 def test_induced_seed_rejects_duplicate_or_out_of_range_vertices() -> None:
