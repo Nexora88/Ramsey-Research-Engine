@@ -15,7 +15,7 @@ import random
 from pathlib import Path
 from typing import Any
 
-from .catalog_audit import complement_graph, encode_graph6
+from .catalog_audit import encode_graph6
 from .graph import Graph
 from .isomorphism import canonical_record, verify_mapping_between
 from .native import count_monochromatic_k5_native, native_available, simulated_annealing_k5_native
@@ -29,14 +29,9 @@ def count_monochromatic_k5_python(graph: Graph) -> int:
     total = 0
     for vertices in itertools.combinations(range(graph.n), 5):
         mask = sum(1 << v for v in vertices)
-        first = vertices[0]
-        candidates = mask & graph.adjacency[first]
-        red = True
-        for vertex in vertices[1:]:
-            candidates &= graph.adjacency[vertex]
-        if candidates.bit_count() >= 4:
-            # All five vertices form a clique iff each has degree four in the subset.
-            red = all((graph.adjacency[v] & mask).bit_count() == 4 for v in vertices)
+        # In a five-vertex subset, a monochromatic clique has degree four
+        # at every vertex in the induced subgraph.
+        red = all((graph.adjacency[v] & mask).bit_count() == 4 for v in vertices)
         if red:
             total += 1
             continue
@@ -63,30 +58,27 @@ def induced_prefix(source: Graph, ordered_vertices: list[int], order: int) -> Gr
 
 
 def alternating_cycles(graph: Graph, limit: int, rng: random.Random) -> list[tuple[int, int, int, int]]:
-    """Sample 4-cycles whose edge colours alternate red/blue."""
+    """Sample distinct 4-cycles whose edge colours alternate red/blue."""
     if limit < 0:
         raise ValueError("limit must be non-negative")
     found: list[tuple[int, int, int, int]] = []
     vertices = list(range(graph.n))
     rng.shuffle(vertices)
-    seen: set[tuple[int, int, int, int]] = set()
-    for a, b, c, d in itertools.permutations(vertices, 4):
+    for subset in itertools.combinations(vertices, 4):
+        a = subset[0]
+        for b, c, d in itertools.permutations(subset[1:]):
+            colours = (
+                bool(graph.adjacency[a] & (1 << b)),
+                bool(graph.adjacency[b] & (1 << c)),
+                bool(graph.adjacency[c] & (1 << d)),
+                bool(graph.adjacency[d] & (1 << a)),
+            )
+            if colours[0] == colours[2] and colours[1] == colours[3] and colours[0] != colours[1]:
+                found.append((a, b, c, d))
+                break
         if len(found) >= limit:
             break
-        cycle_key = tuple(sorted((a, b, c, d)))
-        if cycle_key in seen:
-            continue
-        seen.add(cycle_key)
-        colours = [
-            bool(graph.adjacency[a] & (1 << b)),
-            bool(graph.adjacency[b] & (1 << c)),
-            bool(graph.adjacency[c] & (1 << d)),
-            bool(graph.adjacency[d] & (1 << a)),
-        ]
-        if colours[0] == colours[2] and colours[1] == colours[3] and colours[0] != colours[1]:
-            found.append((a, b, c, d))
     return found
-
 
 def swap_alternating_cycle(graph: Graph, cycle: tuple[int, int, int, int]) -> Graph:
     """Swap the two edge colours on one 4-cycle; caller must re-verify K5-freeness."""
