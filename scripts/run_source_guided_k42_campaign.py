@@ -71,7 +71,7 @@ def main() -> None:
     for path in sorted(args.output_dir.rglob("*")):
         if path.is_file() and path.name != "SHA256SUMS.txt":
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
-            checksum_lines.append(f"{digest}  {path.relative_to(args.output_dir).as_posix()}" + chr(10))
+            checksum_lines.append(
     (args.output_dir / "SHA256SUMS.txt").write_text(
         "".join(checksum_lines), encoding="utf-8"
     )
