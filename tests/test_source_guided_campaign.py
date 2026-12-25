@@ -4,7 +4,6 @@ import random
 
 import pytest
 
-from rre.discovery import induced_seed_edges
 from rre.extension import load_mckay_cores
 from rre.graph import Graph
 from rre.native import count_monochromatic_k5_native, native_available
