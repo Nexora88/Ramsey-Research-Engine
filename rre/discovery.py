@@ -30,6 +30,20 @@ def _all_edges(n: int) -> list[tuple[int, int]]:
     return [(u, v) for u in range(n) for v in range(u + 1, n)]
 
 
+def induced_seed_edges(source_graph: Graph, selected_vertices: list[int]) -> list[tuple[int, int]]:
+    """Relabel an induced subgraph as a deterministic lower-order valid seed."""
+    if len(selected_vertices) != 30 or len(set(selected_vertices)) != 30:
+        raise ValueError("selected_vertices must contain 30 distinct vertices")
+    if any(vertex < 0 or vertex >= source_graph.n for vertex in selected_vertices):
+        raise ValueError("selected vertex is outside the source graph")
+    relabel = {old: new for new, old in enumerate(selected_vertices)}
+    return [
+        (relabel[u], relabel[v])
+        for u, v in source_graph.edges()
+        if u in relabel and v in relabel
+    ]
+
+
 def run_mutation_search(
     source_graphs: tuple[Graph, ...],
     output_dir: str | Path,
@@ -178,7 +192,7 @@ def run_incremental_annealing_search(
     root.mkdir(parents=True, exist_ok=True)
     checkpoint_path = root / "incremental.checkpoint.json"
     config = {
-        "schema": "rre.mckay42-incremental-annealing/v1",
+        "schema": "rre.mckay42-incremental-annealing/v2",
         "seed": seed,
         "attempts": attempts,
         "iterations_per_stage": iterations_per_stage,
@@ -239,11 +253,17 @@ def run_incremental_annealing_search(
             break
         if active is None:
             attempt_number = len(completed) + 1
+            seed_rng = random.Random(seed + attempt_number * 1_000_003)
+            seed_source_index = seed_rng.randrange(len(source_graphs))
+            seed_vertices = sorted(seed_rng.sample(range(42), 30))
             active = {
                 "attempt": attempt_number,
                 "order": 30,
                 "base_edges": [],
                 "candidate_edges": None,
+                "seed_source_index": seed_source_index,
+                "seed_source_sha256": source_graphs[seed_source_index].digest(),
+                "seed_vertices": seed_vertices,
                 "retries": 0,
                 "stage_records": [],
             }
@@ -254,10 +274,10 @@ def run_incremental_annealing_search(
         stage_seed = seed + int(active["attempt"]) * 1_000_003 + order * 1_009 + retry
         rng = random.Random(stage_seed)
         if order == 30:
-            initial_edges = [
-                (u, v) for u in range(order) for v in range(u + 1, order)
-                if rng.getrandbits(1)
-            ]
+            source_index = int(active["seed_source_index"])
+            initial_edges = induced_seed_edges(
+                source_graphs[source_index], list(active["seed_vertices"])
+            )
         else:
             if len(base_edges) == 0 and order > 1:
                 raise RuntimeError("checkpoint lost the verified previous-order core")
@@ -289,6 +309,8 @@ def run_incremental_annealing_search(
             "best_energy": result["best_energy"],
             "elapsed_seconds": elapsed,
             "candidate_sha256": candidate.digest(),
+            "seed_source_sha256": active.get("seed_source_sha256") if order == 30 else None,
+            "seed_vertices": active.get("seed_vertices") if order == 30 else None,
             "exact_verifier_valid": bool(exact["valid"]),
             "native_witness_verified": result.get("witness_verified"),
         }
