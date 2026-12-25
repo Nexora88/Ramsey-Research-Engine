@@ -74,4 +74,4 @@ def test_extended_decoder_preserves_valid_payload_ending_in_backslash_r():
     graph = decode_graph6_extended(record)
     assert graph.n == 24
     assert encode_graph6_extended(graph) == record
-    assert decode_graph6_extended(record + b"\\r\\n").digest() == graph.digest()
+    assert decode_graph6_extended(record + b"\r\n").digest() == graph.digest()
