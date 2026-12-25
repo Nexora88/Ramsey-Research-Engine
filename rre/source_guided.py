@@ -285,4 +285,6 @@ def run_source_guided_campaign(
         ),
     }
     (root / "summary.json").write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + chr(10), encoding="utf-8"
+    )
     return summary
