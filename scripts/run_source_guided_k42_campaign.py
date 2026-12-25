@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -26,7 +27,9 @@ def main() -> None:
         parser.error("trials must be positive and iterations non-negative")
     if args.proof_timeout_seconds < 1:
         parser.error("proof timeout must be positive")
-    if args.cycles_per_trial < 0 or any(size < 0 or size > 861 for size in args.perturbation_sizes):
+    if args.cycles_per_trial < 0 or any(
+        size < 0 or size > 861 for size in args.perturbation_sizes
+    ):
         parser.error("cycle budget and perturbation sizes are outside their valid ranges")
 
     catalog = load_mckay_cores(args.catalog)
@@ -64,8 +67,6 @@ def main() -> None:
     summary_path.write_text(
         json.dumps(summary, indent=2, sort_keys=True) + chr(10), encoding="utf-8"
     )
-    import hashlib
-
     checksum_lines = []
     for path in sorted(args.output_dir.rglob("*")):
         if path.is_file() and path.name != "SHA256SUMS.txt":
