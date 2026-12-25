@@ -24,6 +24,8 @@ def main() -> None:
     args = parser.parse_args()
     if min(args.trials, args.annealing_iterations) < 0 or args.trials == 0:
         parser.error("trials must be positive and iterations non-negative")
+    if args.proof_timeout_seconds < 1:
+        parser.error("proof timeout must be positive")
     if args.cycles_per_trial < 0 or any(size < 0 or size > 861 for size in args.perturbation_sizes):
         parser.error("cycle budget and perturbation sizes are outside their valid ranges")
 
@@ -39,7 +41,10 @@ def main() -> None:
         allow_colour_swap=True,
     )
     candidate_path = args.output_dir / "new_k42_candidates.graph6"
-    candidates = decode_graph6_catalog(candidate_path.read_bytes()) if candidate_path.exists() else []
+    candidates = (
+        decode_graph6_catalog(candidate_path.read_bytes())
+        if candidate_path.exists() else []
+    )
     sat_results = []
     for index, candidate in enumerate(candidates, start=1):
         result = test_candidate(
@@ -56,7 +61,19 @@ def main() -> None:
         item.get("verified_k43_witness") for item in sat_results
     )
     summary_path = args.output_dir / "summary.json"
-    summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + chr(10), encoding="utf-8")
+    summary_path.write_text(
+        json.dumps(summary, indent=2, sort_keys=True) + chr(10), encoding="utf-8"
+    )
+    import hashlib
+
+    checksum_lines = []
+    for path in sorted(args.output_dir.rglob("*")):
+        if path.is_file() and path.name != "SHA256SUMS.txt":
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            checksum_lines.append(f"{digest}  {path.relative_to(args.output_dir).as_posix()}\\n")
+    (args.output_dir / "SHA256SUMS.txt").write_text(
+        "".join(checksum_lines), encoding="utf-8"
+    )
     print(json.dumps(summary, indent=2, sort_keys=True))
 
 
