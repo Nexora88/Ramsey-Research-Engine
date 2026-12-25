@@ -13,14 +13,9 @@ from rre.verify import verify_graph
 
 
 def test_induced_k30_seed_is_valid_and_relabelled() -> None:
-    source = Graph.from_edges(
-        42,
-        [(u, v) for u in range(42) for v in range(u + 1, 42) if (u * 17 + v * 31) % 7 < 3],
-    )
-    # This fixture is not assumed valid: use a known valid source for the invariant.
-    source = Graph.from_edges(42, [(u, v) for u in range(42) for v in range(u + 1, 42)
-                                  if u < 21 and v >= 21])
-    assert verify_graph(source)["valid"]
+    from rre.extension import load_mckay_cores
+
+    source = load_mckay_cores()[0]
     selected = list(range(5, 35))
     edges = induced_seed_edges(source, selected)
     seed = Graph.from_edges(30, edges)
