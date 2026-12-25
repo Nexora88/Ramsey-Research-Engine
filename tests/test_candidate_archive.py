@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from scripts.archive_inside_out_candidates import import_frontier
 from rre.candidate_archive import CandidateArchive
 from rre.graph import Graph
 from rre.graph6 import encode_graph6_extended
+from scripts.archive_inside_out_candidates import import_frontier
 
 
 def test_archives_and_rechecks_k5_free_target_witness(tmp_path) -> None:
