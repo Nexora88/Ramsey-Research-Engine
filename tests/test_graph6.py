@@ -3,7 +3,12 @@ from pathlib import Path
 
 import pytest
 
-from rre.graph6 import decode_graph6, decode_graph6_catalog
+from rre.graph6 import (
+    decode_graph6,
+    decode_graph6_catalog,
+    decode_graph6_extended,
+    encode_graph6_extended,
+)
 from rre.verify import verify_graph
 
 DATA = Path(__file__).parents[1] / "data" / "exoo_r55_lower_43.graph6"
@@ -61,3 +66,12 @@ def test_catalog_rejects_blank_records_and_empty_data():
         decode_graph6_catalog(b"")
     with pytest.raises(ValueError, match="blank"):
         decode_graph6_catalog(b"B_\n\nB_\n")
+
+
+def test_extended_decoder_preserves_valid_payload_ending_in_backslash_r():
+    # These are two valid graph6 payload characters, not a CR line ending.
+    record = b"WHjF?cA?{b|ECIQHeSozepfH|BOJjG}ucVwibQf^ONTl\\\\r"
+    graph = decode_graph6_extended(record)
+    assert graph.n == 24
+    assert encode_graph6_extended(graph) == record
+    assert decode_graph6_extended(record + b"\r\n").digest() == graph.digest()

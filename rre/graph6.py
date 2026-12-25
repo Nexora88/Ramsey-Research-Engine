@@ -56,7 +56,7 @@ def decode_graph6_catalog(data: bytes | str) -> tuple[Graph, ...]:
 def decode_graph6_extended(data: bytes | str) -> Graph:
     """Decode one graph6 record, including the standard extended order header."""
     raw = data.encode("ascii") if isinstance(data, str) else data
-    raw = raw.removesuffix(b"\\n").removesuffix(b"\\r")
+    raw = raw.removesuffix(b"\n").removesuffix(b"\r")
     raw = raw.removeprefix(_HEADER)
     if not raw:
         raise ValueError("empty graph6 record")
