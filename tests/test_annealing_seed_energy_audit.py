@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from rre.discovery import _induced_subgraph_edges
+from rre.discovery import _count_monochromatic_k5_python, _induced_subgraph_edges
 from rre.graph import Graph
 from rre.native import (
     count_monochromatic_k5_native,
@@ -41,10 +41,12 @@ def test_induced_seed_rejects_duplicate_or_out_of_range_vertices() -> None:
 def test_annealing_energy_matches_separate_exact_counter(
     vertices: int, edges: list[tuple[int, int]], expected: int,
 ) -> None:
+    python_exact = _count_monochromatic_k5_python(vertices, edges)
     exact = count_monochromatic_k5_native(vertices, edges)
     annealing = simulated_annealing_k5_native(
         vertices, edges, iterations=0, seed=17,
     )
-    assert exact == expected
+    assert python_exact == expected
+    assert exact == python_exact
     assert annealing["initial_energy"] == exact
     assert annealing["best_energy"] == exact
