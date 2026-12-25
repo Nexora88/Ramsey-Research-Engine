@@ -56,7 +56,7 @@ def main() -> None:
         item.get("verified_k43_witness") for item in sat_results
     )
     summary_path = args.output_dir / "summary.json"
-    summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    summary_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + chr(10), encoding="utf-8")
     print(json.dumps(summary, indent=2, sort_keys=True))
 
 
