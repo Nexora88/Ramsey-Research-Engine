@@ -284,5 +284,5 @@ def run_source_guided_campaign(
             "does not imply catalogue completeness or global K43 impossibility."
         ),
     }
-    (root / "summary.json").write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (root / "summary.json").write_text(
     return summary
