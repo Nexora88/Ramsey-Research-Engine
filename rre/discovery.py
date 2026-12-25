@@ -296,7 +296,12 @@ def run_incremental_annealing_search(
             # Start from a guaranteed K5-free induced subgraph of a verified
             # catalogue core, never from an unconstrained random 2-colouring.
             # Each retry gets a reproducible, independently sampled core subset.
-            seed_source_index = rng.randrange(len(source_graphs))
+            source_order = list(range(len(source_graphs)))
+            random.Random(seed ^ 0x5A17C0DE).shuffle(source_order)
+            source_slot = (
+                (int(active["attempt"]) - 1) * (max_retries_per_stage + 1) + retry
+            )
+            seed_source_index = source_order[source_slot % len(source_order)]
             seed_source = source_graphs[seed_source_index]
             seed_vertices = sorted(rng.sample(range(seed_source.n), order))
             seed_source_sha256 = seed_source.digest()
