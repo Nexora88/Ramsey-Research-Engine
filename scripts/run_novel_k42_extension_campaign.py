@@ -15,7 +15,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-
 from rre.discovery import run_incremental_annealing_search
 from rre.extension import (
     build_extension_cnf,
