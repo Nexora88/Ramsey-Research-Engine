@@ -192,7 +192,7 @@ def run_incremental_annealing_search(
     root.mkdir(parents=True, exist_ok=True)
     checkpoint_path = root / "incremental.checkpoint.json"
     config = {
-        "schema": "rre.mckay42-incremental-annealing/v1",
+        "schema": "rre.mckay42-incremental-annealing/v2",
         "seed": seed,
         "attempts": attempts,
         "iterations_per_stage": iterations_per_stage,
