@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+from itertools import combinations
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -30,6 +31,19 @@ def _all_edges(n: int) -> list[tuple[int, int]]:
     return [(u, v) for u in range(n) for v in range(u + 1, n)]
 
 
+
+
+def _count_monochromatic_k5_python(
+    vertices: int, red_edges: list[tuple[int, int]] | tuple[tuple[int, int], ...],
+) -> int:
+    """Independent pure-Python count of all red and blue K5 subgraphs."""
+    red = {tuple(sorted(edge)) for edge in red_edges}
+    count = 0
+    for clique in combinations(range(vertices), 5):
+        pairs = [(u, v) for u, v in combinations(clique, 2)]
+        if all(edge in red for edge in pairs) or all(edge not in red for edge in pairs):
+            count += 1
+    return count
 
 def _induced_subgraph_edges(
     source_graph: Graph, vertices: list[int],
@@ -296,7 +310,10 @@ def run_incremental_annealing_search(
 
         # Cross-check the annealer's energy with the separate exact K5 counter.
         # A disagreement is an implementation defect, not a search failure.
-        reference_initial_energy = count_monochromatic_k5_native(order, initial_edges)
+        reference_initial_energy = _count_monochromatic_k5_python(order, initial_edges)
+        native_initial_energy = count_monochromatic_k5_native(order, initial_edges)
+        if native_initial_energy != reference_initial_energy:
+            raise RuntimeError("native exact counter disagrees with pure-Python K5 count")
         stage_started = time.monotonic()
         result = simulated_annealing_k5_native(
             order, initial_edges,
@@ -307,14 +324,17 @@ def run_incremental_annealing_search(
         )
         elapsed = time.monotonic() - stage_started
         best_edges = [tuple(edge) for edge in result["best_red_edges"]]
-        reference_best_energy = count_monochromatic_k5_native(order, best_edges)
+        reference_best_energy = _count_monochromatic_k5_python(order, best_edges)
+        native_best_energy = count_monochromatic_k5_native(order, best_edges)
+        if native_best_energy != reference_best_energy:
+            raise RuntimeError("native exact counter disagrees with pure-Python K5 count")
         if int(result["initial_energy"]) != reference_initial_energy:
             raise RuntimeError(
-                "annealing initial_energy disagrees with exact monochromatic-K5 counter"
+                "annealing initial_energy disagrees with independent pure-Python K5 count"
             )
         if int(result["best_energy"]) != reference_best_energy:
             raise RuntimeError(
-                "annealing best_energy disagrees with exact monochromatic-K5 counter"
+                "annealing best_energy disagrees with independent pure-Python K5 count"
             )
         candidate = Graph.from_edges(order, best_edges)
         exact = verify_graph(candidate)
@@ -330,8 +350,10 @@ def run_incremental_annealing_search(
             "iterations_run": result["iterations_run"],
             "initial_energy": result["initial_energy"],
             "initial_energy_exact_counter": reference_initial_energy,
+            "initial_energy_native_counter": native_initial_energy,
             "best_energy": result["best_energy"],
             "best_energy_exact_counter": reference_best_energy,
+            "best_energy_native_counter": native_best_energy,
             "elapsed_seconds": elapsed,
             "candidate_sha256": candidate.digest(),
             "exact_verifier_valid": bool(exact["valid"]),
