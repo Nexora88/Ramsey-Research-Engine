@@ -103,3 +103,15 @@ def test_primary_k43_split_extracts_exact_labelled_neighbourhoods():
     assert split.blue_neighborhood.n == 42
     assert split.red_neighborhood.n == 0
     assert not split.valid_sides
+
+
+def test_abstraction_cube_volume_tracks_each_forgotten_edge():
+    from rre.gauthier import make_abstraction_cube
+
+    assignment = (True, False, True, False)
+    full = make_abstraction_cube(assignment, (1, 2, 3, 4))
+    one_forgotten = make_abstraction_cube(assignment, (1, 2, 3))
+    two_forgotten = make_abstraction_cube(assignment, (1, 3))
+    assert full.covered_assignments == 1
+    assert one_forgotten.covered_assignments == 2
+    assert two_forgotten.covered_assignments == 4
