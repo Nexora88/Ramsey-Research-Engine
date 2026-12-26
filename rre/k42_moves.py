@@ -285,24 +285,27 @@ def enumerate_alternating_cycles(
         path = [start]
         used = 1 << start
 
-        def dfs(previous_colour: bool | None, used_mask: int) -> None:
+        def dfs(
+            previous_colour: bool | None, used_mask: int, *,
+            start_vertex: int = start, path_vertices: list[int] = path,
+        ) -> None:
             nonlocal visited_branches, completed_simple_cycles, pruned_nonminimal
-            current = path[-1]
+            current = path_vertices[-1]
             if len(path) == length:
                 completed_simple_cycles += 1
-                if path[1] >= path[-1]:
+                if path_vertices[1] >= path_vertices[-1]:
                     pruned_nonminimal += 1
                     return
-                closing_colour = is_red(current, start)
+                closing_colour = is_red(current, start_vertex)
                 if closing_colour == previous_colour:
                     return
                 # An odd number (length - 1) of path edges means the final
                 # path edge has the same colour as the first edge. The closing
                 # edge must therefore have the opposite colour at both ends.
-                first_colour = is_red(start, path[1])
+                first_colour = is_red(start_vertex, path_vertices[1])
                 if first_colour != previous_colour:
                     return
-                cycles.append(tuple(path))
+                cycles.append(tuple(path_vertices))
                 return
 
             for nxt in range(start + 1, graph.n):
@@ -313,9 +316,9 @@ def enumerate_alternating_cycles(
                 if previous_colour is not None and colour == previous_colour:
                     continue
                 visited_branches += 1
-                path.append(nxt)
+                path_vertices.append(nxt)
                 dfs(colour, used_mask | bit)
-                path.pop()
+                path_vertices.pop()
 
         # The start is the unique minimum label; the first edge is unrestricted.
         for second in range(start + 1, graph.n):
