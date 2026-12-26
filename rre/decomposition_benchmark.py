@@ -151,3 +151,81 @@ def compare_decomposition_methods(
         json.dumps(payload, sort_keys=True, default=list).encode("utf-8")
     ).hexdigest()
     return payload
+
+
+def compare_gauthier_split_with_edge_gluing(
+    blue_neighborhood: Graph,
+    red_neighborhood: Graph,
+    *,
+    max_transverse_variables: int = 20,
+) -> dict[str, Any]:
+    """Cross-check Gauthier split CNF against the independent edge gluer.
+
+    On bounded toy pairs, both adapters enumerate the same Boolean space of
+    transverse edges. The split-vertex side constraints are checked separately
+    by the Gauthier adapter; they guarantee that adding the splitting vertex
+    cannot create a monochromatic K5. This is an implementation-equivalence
+    test on the supplied pair, not a completeness claim over all R(4,5) and
+    R(5,4) neighbourhoods.
+    """
+    from itertools import product
+
+    from .gauthier import build_transverse_gluing_cnf
+
+    formula = build_transverse_gluing_cnf(blue_neighborhood, red_neighborhood)
+    if formula.variable_count > max_transverse_variables:
+        raise ValueError("toy cross-check exceeds max_transverse_variables")
+
+    def satisfies(assignment: tuple[bool, ...]) -> bool:
+        return all(
+            any(assignment[abs(literal) - 1] == (literal > 0) for literal in clause)
+            for clause in formula.clauses
+        )
+
+    cnf_candidates: set[str] = set()
+    for assignment in product((False, True), repeat=formula.variable_count):
+        if not satisfies(assignment):
+            continue
+        red_edges = [tuple(edge) for edge in blue_neighborhood.edges()]
+        red_edges.extend(
+            (blue_neighborhood.n + u, blue_neighborhood.n + v)
+            for u, v in red_neighborhood.edges()
+        )
+        red_edges.extend(
+            (u, blue_neighborhood.n + v)
+            for index, (u, v) in enumerate(formula.variables)
+            if assignment[index]
+        )
+        cnf_candidates.add(
+            Graph.from_edges(blue_neighborhood.n + red_neighborhood.n, red_edges).digest()
+        )
+
+    gluing_candidates = {
+        candidate.digest()
+        for candidate in enumerate_edge_gluings(
+            blue_neighborhood,
+            red_neighborhood,
+            0,
+            max_free_edges=max_transverse_variables,
+        )
+    }
+    report = {
+        "schema": "rre.gauthier-edge-gluing-crosscheck/v1",
+        "blue_side_sha256": blue_neighborhood.digest(),
+        "red_side_sha256": red_neighborhood.digest(),
+        "transverse_variables": formula.variable_count,
+        "total_assignments": 1 << formula.variable_count,
+        "gauthier_cnf_valid_completions": len(cnf_candidates),
+        "edge_gluing_valid_completions": len(gluing_candidates),
+        "same_valid_completion_set": cnf_candidates == gluing_candidates,
+        "gauthier_only_sha256": sorted(cnf_candidates - gluing_candidates),
+        "edge_gluing_only_sha256": sorted(gluing_candidates - cnf_candidates),
+        "coverage_scope": (
+            "Exhaustive transverse assignments for this exact labelled pair only; "
+            "does not enumerate the full R(4,5) x R(5,4) split domain."
+        ),
+    }
+    report["result_sha256"] = hashlib.sha256(
+        json.dumps(report, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    return report
