@@ -49,7 +49,7 @@ jobs:
           sudo ln -sf "$LABELG" /usr/local/bin/labelg
           git clone https://github.com/marijnheule/drat-trim third_party/drat-trim
           git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
-          make -C third_party/drat-trim
+          gcc -D_GNU_SOURCE -std=c99 -O2 third_party/drat-trim/drat-trim.c -o third_party/drat-trim/drat-trim
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,canonical,solvers]"
           labelg -help >/dev/null 2>&1 || test "$?" -eq 1
