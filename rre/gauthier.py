@@ -15,7 +15,7 @@ import hashlib
 import itertools
 import json
 from dataclasses import dataclass
-from typing import Iterable
+from typing import Callable, Iterable, Literal
 
 from .graph import Graph
 
@@ -308,7 +308,10 @@ def split_k43_vertex(graph: Graph, root: int) -> PrimaryK43Split:
     )
 
 
-def rank_one_edge_abstractions(cube: AbstractionCube, solve) -> dict[str, object]:
+def rank_one_edge_abstractions(
+    cube: AbstractionCube,
+    solve: Callable[[AbstractionCube], tuple[Literal["SAT", "UNSAT", "UNKNOWN"], float]],
+) -> dict[str, object]:
     """Score one-edge generalizations by solver time divided by exact cube volume.
 
     The solve callback returns a status and elapsed seconds for the supplied
