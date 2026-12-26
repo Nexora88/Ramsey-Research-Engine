@@ -14,8 +14,8 @@ from __future__ import annotations
 import hashlib
 import itertools
 import json
-from dataclasses import dataclass
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from typing import Literal
 
 from .graph import Graph
@@ -98,6 +98,22 @@ def _has_monochromatic_clique(graph: Graph, size: int, *, blue: bool) -> bool:
         ):
             return True
     return False
+
+
+def is_ramsey_type_graph(graph: Graph, red_clique: int, blue_clique: int) -> bool:
+    """Return whether a two-colouring avoids red K_s and blue K_t.
+
+    Stored graph edges are red; absent edges are blue. This exact predicate
+    is used for the secondary R(s,t) neighbourhood split.
+    """
+    if type(red_clique) is not int or type(blue_clique) is not int:
+        raise TypeError("clique thresholds must be integers")
+    if red_clique < 1 or blue_clique < 1:
+        raise ValueError("clique thresholds must be positive")
+    return not (
+        _has_monochromatic_clique(graph, red_clique, blue=False)
+        or _has_monochromatic_clique(graph, blue_clique, blue=True)
+    )
 
 
 def validate_split_sides(blue_neighborhood: Graph, red_neighborhood: Graph) -> None:
