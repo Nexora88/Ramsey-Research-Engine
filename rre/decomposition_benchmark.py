@@ -191,8 +191,11 @@ def compare_gauthier_split_with_edge_gluing(
             (blue_neighborhood.n + u, blue_neighborhood.n + v)
             for u, v in red_neighborhood.edges()
         )
+        # Formula variable endpoints are already in the combined
+        # left/right vertex coordinate system; do not offset the right
+        # endpoint a second time.
         red_edges.extend(
-            (u, blue_neighborhood.n + v)
+            (u, v)
             for index, (u, v) in enumerate(formula.variables)
             if assignment[index]
         )
