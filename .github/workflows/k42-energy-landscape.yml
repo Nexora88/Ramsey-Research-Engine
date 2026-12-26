@@ -18,6 +18,14 @@ on:
         required: true
         default: "20261226"
         type: string
+  push:
+    branches:
+      - fix/annealing-valid-seeds-energy-audit
+    paths:
+      - ".github/workflows/k42-energy-landscape.yml"
+      - "rre/landscape.py"
+      - "scripts/run_k42_energy_landscape.py"
+      - "data/mckay_r55_42some.graph6"
 
 permissions:
   contents: read
@@ -45,9 +53,9 @@ jobs:
           python scripts/run_k42_energy_landscape.py \
             --catalog data/mckay_r55_42some.graph6 \
             --output-dir artifacts/k42-energy-landscape \
-            --starts "${{ inputs.starts }}" \
-            --proposals-per-start "${{ inputs.proposals }}" \
-            --seed "${{ inputs.seed }}"
+            --starts "${{ inputs.starts || '4' }}" \
+            --proposals-per-start "${{ inputs.proposals || '100' }}" \
+            --seed "${{ inputs.seed || '20261226' }}"
       - name: Upload energy distributions, trial records and hashes
         if: always()
         uses: actions/upload-artifact@v4
