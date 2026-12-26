@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import itertools
 import json
 import time
 from pathlib import Path
@@ -16,7 +15,7 @@ from typing import Any
 
 from rre.extension import load_mckay_cores
 from rre.gauthier import split_ramsey_type_vertex
-from rre.gluing import enumerate_edge_gluings
+from rre.gluing import audit_edge_gluing_space
 from rre.graph import Graph
 from rre.graph6 import encode_graph6
 from rre.k42_moves import (
@@ -84,10 +83,9 @@ def angeltveit_mckay_gluing_audit(graph: Graph) -> dict[str, Any]:
     overlap = 38
     free_edges = (left.n - overlap) * (right.n - overlap)
     expected_assignments = 1 << free_edges
-    valid_gluings = list(enumerate_edge_gluings(
+    audit = audit_edge_gluing_space(
         left, right, overlap, max_free_edges=free_edges
-    ))
-    valid_hashes = sorted(item.digest() for item in valid_gluings)
+    )
     payload = {
         "schema": "rre.angeltveit-mckay-k42-edge-gluing/v1",
         "candidate_sha256": graph.digest(),
@@ -99,12 +97,14 @@ def angeltveit_mckay_gluing_audit(graph: Graph) -> dict[str, Any]:
         "left_exclusive": left.n - overlap,
         "right_exclusive": right.n - overlap,
         "free_edge_count": free_edges,
-        "total_assignments": expected_assignments,
-        "assignments_evaluated": expected_assignments,
-        "valid_k5_free_gluings": len(valid_gluings),
-        "valid_gluing_sha256": valid_hashes,
-        "coverage_complete": len(valid_hashes) <= expected_assignments,
-        "enumerator": "rre.gluing.enumerate_edge_gluings exhaustive integer range(2**free_edge_count)",
+        "total_assignments": audit["total_assignments"],
+        "assignments_evaluated": audit["assignments_evaluated"],
+        "valid_k5_free_gluings": audit["valid_k5_free_gluings"],
+        "rejected_assignments": audit["rejected_assignments"],
+        "valid_gluing_sha256": audit["valid_graph_sha256"],
+        "assignment_transcript_sha256": audit["assignment_transcript_sha256"],
+        "coverage_complete": audit["coverage_complete"] and audit["assignments_evaluated"] == expected_assignments,
+        "enumerator": "rre.gluing.audit_edge_gluing_space exhaustive integer range(2**free_edge_count)",
         "scope": "All cross-edge assignments for this labelled 38-vertex overlap and these two induced K40 pieces.",
     }
     payload["certificate_sha256"] = sha256_bytes(
