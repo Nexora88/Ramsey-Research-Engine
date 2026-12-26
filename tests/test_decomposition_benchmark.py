@@ -2,7 +2,8 @@ from itertools import combinations
 
 from rre.decomposition_benchmark import (
     audit_pointed_neighbourhood_pieces,
-    compare_decomposition_methods,\n    compare_gauthier_split_with_edge_gluing,
+    compare_decomposition_methods,
+    compare_gauthier_split_with_edge_gluing,
     pointed_neighbourhood_pieces,
 )
 from rre.graph import Graph
