@@ -9,7 +9,11 @@ from typing import Any
 
 from rre.graph6 import decode_graph6_catalog, encode_graph6_extended
 from rre.k42_moves import run_k42_kempe_discovery
-from rre.sat_expansion import enumerate_extension_models, verify_drat_proof
+from rre.sat_expansion import (
+    build_extension_cnf,
+    enumerate_extension_models,
+    verify_drat_proof,
+)
 from rre.verify import verify_graph
 
 
@@ -57,6 +61,9 @@ def main() -> int:
     for index, core in enumerate(candidates, start=1):
         if not verify_graph(core)["valid"]:
             raise RuntimeError(f"discovered K42 candidate {index} failed exact verification")
+        formula_bytes = build_extension_cnf(core).dimacs()
+        formula_path = extension_dir / f"k42_{index:04d}.cnf"
+        formula_path.write_bytes(formula_bytes)
         result = enumerate_extension_models(
             core,
             solver_name=args.solver,
@@ -69,6 +76,8 @@ def main() -> int:
             "k42_sha256": core.digest(),
             "status": result["status"],
             "formula_sha256": result["formula_sha256"],
+            "formula_dimacs_sha256": _sha256(formula_bytes),
+            "formula_path": str(formula_path.relative_to(root)),
             "solver": args.solver,
         }
         if result["status"] == "MODEL_LIMIT":
@@ -91,7 +100,8 @@ def main() -> int:
             if not dimacs or not proof:
                 record["proof_status"] = "missing_dimacs_or_proof"
             else:
-                dimacs_path = extension_dir / f"k42_{index:04d}.cnf"
+                dimacs_path = formula_path
+                dimacs_path.write_bytes(dimacs)
                 proof_path = extension_dir / f"k42_{index:04d}.drat"
                 dimacs_path.write_bytes(dimacs)
                 proof_path.write_bytes(proof)
