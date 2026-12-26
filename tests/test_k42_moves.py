@@ -115,5 +115,12 @@ def test_exhaustive_alternating_cycle_enumerator_is_unique_under_reversal():
     graph = Graph.from_edges(6, [(0, 1), (2, 3), (4, 5)])
     cycles, report = enumerate_alternating_cycles(graph, 6)
     assert len(cycles) == len(set(cycles))
+    assert all(len(cycle) == 6 and len(set(cycle)) == 6 for cycle in cycles)
     assert all(cycle[0] == min(cycle) and cycle[1] < cycle[-1] for cycle in cycles)
+    for cycle in cycles:
+        colours = [
+            bool(graph.adjacency[cycle[i]] & (1 << cycle[(i + 1) % len(cycle)]))
+            for i in range(len(cycle))
+        ]
+        assert all(colours[i] != colours[(i + 1) % len(cycle)] for i in range(len(cycle)))
     assert report["alternating_cycles"] == len(cycles)
