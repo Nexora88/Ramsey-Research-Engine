@@ -1,0 +1,63 @@
+name: Kempe K42 discovery and proof-checked K43 extensions
+
+on:
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: Alternating-cycle discovery trials
+        required: true
+        default: "500"
+        type: string
+      seed:
+        description: Reproducible master seed
+        required: true
+        default: "20261226"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rre-kempe-k42-k43
+  cancel-in-progress: false
+
+jobs:
+  discover-and-extend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install nauty, DRAT-trim and RRE
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nauty gcc
+          LABELG="$(command -v labelg || command -v nauty-labelg || find /usr/bin /usr/local/bin -type f -name '*labelg*' -perm -111 -print -quit)"
+          test -n "$LABELG"
+          sudo ln -sf "$LABELG" /usr/local/bin/labelg
+          git clone https://github.com/marijnheule/drat-trim third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          make -C third_party/drat-trim
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,canonical,solvers]"
+          labelg -help >/dev/null 2>&1 || test "$?" -eq 1
+      - name: Discover K42 classes and test every new class against K43 SAT
+        run: |
+          python scripts/run_kempe_k42_k43_campaign.py \
+            --catalog data/mckay_r55_42some.graph6 \
+            --output-dir artifacts/kempe-k42-k43 \
+            --trials "${{ inputs.trials }}" \
+            --seed "${{ inputs.seed }}" \
+            --labelg labelg \
+            --drat-trim third_party/drat-trim/drat-trim
+      - name: Upload K42 candidates, K43 CNFs, SAT witnesses, DRAT proofs and manifests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-kempe-k42-k43-${{ github.run_id }}
+          path: artifacts/kempe-k42-k43/
+          if-no-files-found: warn
+          retention-days: 90
