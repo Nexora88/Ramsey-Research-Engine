@@ -88,14 +88,14 @@ def test_alternating_cycle_sampler_bounded_failure_is_not_exception():
     assert sample_alternating_cycle(graph, 4, random.Random(1), attempts=8) is None
 
 
-def test_exhaustive_alternating_cycle_enumerator_finds_one_unoriented_four_cycle():
+def test_exhaustive_alternating_cycle_enumerator_finds_both_unoriented_four_cycles():
     from rre.k42_moves import enumerate_alternating_cycles
 
     graph = Graph.from_edges(4, [(0, 1), (2, 3)])
     cycles, report = enumerate_alternating_cycles(graph, 4)
-    assert cycles == ((0, 1, 2, 3),)
+    assert cycles == ((0, 1, 2, 3), (0, 1, 3, 2))
     assert report["exhaustive"] is True
-    assert report["alternating_cycles"] == 1
+    assert report["alternating_cycles"] == 2
     assert report["visited_dfs_branches"] > 0
 
 
