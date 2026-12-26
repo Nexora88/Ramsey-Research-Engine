@@ -55,6 +55,7 @@ jobs:
           labelg -help >/dev/null 2>&1 || test "$?" -eq 1
       - name: Discover K42 classes and test every new class against K43 SAT
         run: |
+          # Direct alternating-cycle sampling avoids spending trials on random non-alternating vertex tuples.
           python scripts/run_kempe_k42_k43_campaign.py \
             --catalog data/mckay_r55_42some.graph6 \
             --output-dir artifacts/kempe-k42-k43 \
