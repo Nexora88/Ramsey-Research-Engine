@@ -1,0 +1,65 @@
+name: K42 Gauthier, Angeltveit-McKay, exhaustive 6/8 cycles and K43 proof audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Number of provenance-checked McKay K42 records (1-328)
+        required: true
+        default: "328"
+        type: string
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/k42-structural-coverage.yml"
+      - "scripts/run_k42_structural_coverage_campaign.py"
+      - "rre/gauthier.py"
+      - "rre/gluing.py"
+      - "rre/k42_moves.py"
+      - "scripts/run_novel_k42_extension_campaign.py"
+      - "data/mckay_r55_42some.graph6"
+      - "data/mckay_r55_42some.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rre-k42-structural-coverage-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  structural-coverage:
+    name: Exhaustive catalogue coverage and proof-checked candidate extensions
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build pinned DRAT-trim checker
+        run: |
+          git clone https://github.com/marijnheule/drat-trim.git third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 -o third_party/drat-trim/drat-trim third_party/drat-trim/drat-trim.c
+      - name: Install RRE and SAT dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers,research]"
+      - name: Run Gauthier, gluing, exhaustive 6/8-cycle and K43 extension campaign
+        run: |
+          python scripts/run_k42_structural_coverage_campaign.py \
+            --catalog data/mckay_r55_42some.graph6 \
+            --output-dir artifacts/k42-structural-coverage \
+            --limit "${{ inputs.limit || '328' }}" \
+            --cycle-lengths 6 8 \
+            --drat-trim-checker third_party/drat-trim/drat-trim \
+            --proof-timeout-seconds 1800
+      - name: Upload per-candidate coverage certificates, cycle summaries, SAT CNFs, witnesses and DRAT proofs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-k42-structural-coverage-${{ github.run_id }}
+          path: artifacts/k42-structural-coverage/
+          if-no-files-found: warn
+          retention-days: 90
