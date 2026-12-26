@@ -285,7 +285,7 @@ def enumerate_alternating_cycles(
         path = [start]
         used = 1 << start
 
-        def dfs(previous_colour: bool | None) -> None:
+        def dfs(previous_colour: bool | None, used_mask: int) -> None:
             nonlocal visited_branches, completed_simple_cycles, pruned_nonminimal
             current = path[-1]
             if len(path) == length:
@@ -296,31 +296,32 @@ def enumerate_alternating_cycles(
                 closing_colour = is_red(current, start)
                 if closing_colour == previous_colour:
                     return
-                # The first edge colour must differ from every following edge.
-                if length >= 4:
-                    first_colour = is_red(start, path[1])
-                    if first_colour != previous_colour:
-                        return
+                # An odd number (length - 1) of path edges means the final
+                # path edge has the same colour as the first edge. The closing
+                # edge must therefore have the opposite colour at both ends.
+                first_colour = is_red(start, path[1])
+                if first_colour != previous_colour:
+                    return
                 cycles.append(tuple(path))
                 return
 
             for nxt in range(start + 1, graph.n):
                 bit = 1 << nxt
-                if used & bit:
+                if used_mask & bit:
                     continue
                 colour = is_red(current, nxt)
                 if previous_colour is not None and colour == previous_colour:
                     continue
                 visited_branches += 1
                 path.append(nxt)
-                dfs(colour)
+                dfs(colour, used_mask | bit)
                 path.pop()
 
         # The start is the unique minimum label; the first edge is unrestricted.
         for second in range(start + 1, graph.n):
             visited_branches += 1
             path.append(second)
-            dfs(is_red(start, second))
+            dfs(is_red(start, second), used | (1 << second))
             path.pop()
 
     # The DFS ordering is deterministic and each unoriented cycle appears once.
