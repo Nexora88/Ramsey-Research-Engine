@@ -89,6 +89,48 @@ def apply_multi_edge_perturbation(
     return Graph.from_edges(graph.n, sorted(red.symmetric_difference(normalised)))
 
 
+def sample_alternating_cycle(
+    graph: Graph,
+    length: int,
+    rng: random.Random,
+    *,
+    attempts: int = 128,
+) -> tuple[int, ...] | None:
+    """Sample a genuinely alternating even cycle instead of wasting random cycles.
+
+    The sampler grows a simple path by choosing each next edge in the colour
+    opposite to the previous edge, then checks the closing edge. A bounded
+    failure means only that this sampler did not find a cycle in its attempt
+    budget; it is not a statement that the graph has no alternating cycle.
+    """
+    if type(length) is not int or length < 4 or length > graph.n or length % 2:
+        raise ValueError("length must be even and in [4, graph.n]")
+    if type(attempts) is not int or attempts < 1:
+        raise ValueError("attempts must be a positive integer")
+
+    def is_red(u: int, v: int) -> bool:
+        return bool(graph.adjacency[u] & (1 << v))
+
+    for _ in range(attempts):
+        first, second = rng.sample(range(graph.n), 2)
+        cycle = [first, second]
+        previous_colour = is_red(first, second)
+        while len(cycle) < length:
+            current = cycle[-1]
+            candidates = [
+                vertex for vertex in range(graph.n)
+                if vertex not in cycle and is_red(current, vertex) != previous_colour
+            ]
+            if not candidates:
+                break
+            following = rng.choice(candidates)
+            previous_colour = is_red(current, following)
+            cycle.append(following)
+        if len(cycle) == length and is_red(cycle[-1], cycle[0]) != previous_colour:
+            return tuple(cycle)
+    return None
+
+
 def run_k42_kempe_discovery(
     source_graphs: tuple[Graph, ...],
     output_dir: str | Path,
@@ -129,21 +171,20 @@ def run_k42_kempe_discovery(
         source_index = rng.randrange(len(source_graphs))
         source = source_graphs[source_index]
         length = rng.choice(cycle_lengths)
-        cycle = tuple(rng.sample(range(42), length))
+        cycle = sample_alternating_cycle(source, length, rng)
         record: dict[str, Any] = {
             "trial": trial,
             "source_index": source_index,
             "source_sha256": source.digest(),
-            "cycle": list(cycle),
+            "cycle": list(cycle) if cycle is not None else [],
             "cycle_length": length,
-            "status": "rejected-nonalternating-cycle",
+            "status": "rejected-no-alternating-cycle",
         }
-        try:
-            candidate = apply_kempe_cycle_switch(source, cycle)
-        except ValueError as exc:
-            record["reason"] = str(exc)
+        if cycle is None:
+            record["reason"] = "no alternating cycle found within the bounded sampler attempts"
             records.append(record)
             continue
+        candidate = apply_kempe_cycle_switch(source, cycle)
         record["candidate_sha256"] = candidate.digest()
         verification = verify_graph(candidate)
         record["exact_verifier_valid"] = bool(verification["valid"])
