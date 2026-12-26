@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 
 from rre.discovery import run_incremental_annealing_search, run_mutation_search
-from rre.k42_moves import run_k42_kempe_discovery
 from rre.graph6 import decode_graph6_catalog
+from rre.k42_moves import run_k42_kempe_discovery
 
 
 def main() -> None:
@@ -62,6 +62,7 @@ def main() -> None:
         result = run_k42_kempe_discovery(
             tuple(graphs), args.output_dir, trials=args.trials, seed=args.seed,
             cycle_lengths=tuple(args.cycle_lengths), labelg=args.labelg,
+            allow_colour_swap=allow_colour_swap,
         )
     print(json.dumps(result, indent=2, sort_keys=True))
 
