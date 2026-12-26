@@ -4,8 +4,8 @@ from __future__ import annotations
 import hashlib
 import json
 import random
-from itertools import combinations
 from dataclasses import asdict, dataclass
+from itertools import combinations
 from pathlib import Path
 
 from .catalog_audit import complement_graph
