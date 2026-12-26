@@ -44,8 +44,8 @@ def test_extension_cnf_matches_independent_exhaustive_oracle_through_order_four(
                 }
                 checked_extensions += 1
             checked_cores += 1
-    assert checked_cores == 76
-    assert checked_extensions == 376
+    assert checked_cores == 75
+    assert checked_extensions == 1098
 
 
 def test_degree_bounds_are_necessary_on_all_small_valid_two_colourings():
