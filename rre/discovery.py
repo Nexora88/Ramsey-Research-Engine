@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+from itertools import combinations
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -41,6 +42,35 @@ def induced_seed_edges(source_graph: Graph, selected_vertices: list[int]) -> lis
         (relabel[u], relabel[v])
         for u, v in source_graph.edges()
         if u in relabel and v in relabel
+    ]
+
+
+def _count_monochromatic_k5_python(
+    vertices: int, red_edges: list[tuple[int, int]] | tuple[tuple[int, int], ...],
+) -> int:
+    """Independent pure-Python count of all red and blue K5 subgraphs."""
+    red = {tuple(sorted(edge)) for edge in red_edges}
+    count = 0
+    for clique in combinations(range(vertices), 5):
+        pairs = [(u, v) for u, v in combinations(clique, 2)]
+        if all(edge in red for edge in pairs) or all(edge not in red for edge in pairs):
+            count += 1
+    return count
+
+
+def _induced_subgraph_edges(
+    source_graph: Graph, vertices: list[int],
+) -> list[tuple[int, int]]:
+    """Relabel an induced subgraph on a unique, ordered vertex subset."""
+    if len(set(vertices)) != len(vertices):
+        raise ValueError("induced-subgraph vertices must be unique")
+    if any(type(vertex) is not int or vertex < 0 or vertex >= source_graph.n for vertex in vertices):
+        raise ValueError("induced-subgraph vertex is outside the source graph")
+    remap = {old: new for new, old in enumerate(vertices)}
+    return [
+        (min(remap[u], remap[v]), max(remap[u], remap[v]))
+        for u, v in source_graph.edges()
+        if u in remap and v in remap
     ]
 
 
@@ -175,7 +205,11 @@ def run_incremental_annealing_search(
     import time
 
     from .catalog_audit import encode_graph6
-    from .native import native_available, simulated_annealing_k5_native
+    from .native import (
+        count_monochromatic_k5_native,
+        native_available,
+        simulated_annealing_k5_native,
+    )
 
     if not native_available():
         raise RuntimeError("the compiled RRE native extension is required")
@@ -253,17 +287,11 @@ def run_incremental_annealing_search(
             break
         if active is None:
             attempt_number = len(completed) + 1
-            seed_rng = random.Random(seed + attempt_number * 1_000_003)
-            seed_source_index = seed_rng.randrange(len(source_graphs))
-            seed_vertices = sorted(seed_rng.sample(range(42), 30))
             active = {
                 "attempt": attempt_number,
                 "order": 30,
                 "base_edges": [],
                 "candidate_edges": None,
-                "seed_source_index": seed_source_index,
-                "seed_source_sha256": source_graphs[seed_source_index].digest(),
-                "seed_vertices": seed_vertices,
                 "retries": 0,
                 "stage_records": [],
             }
@@ -273,11 +301,23 @@ def run_incremental_annealing_search(
         retry = int(active["retries"])
         stage_seed = seed + int(active["attempt"]) * 1_000_003 + order * 1_009 + retry
         rng = random.Random(stage_seed)
+        seed_source_index: int | None = None
+        seed_vertices: list[int] | None = None
+        seed_source_sha256: str | None = None
         if order == 30:
-            source_index = int(active["seed_source_index"])
-            initial_edges = induced_seed_edges(
-                source_graphs[source_index], list(active["seed_vertices"])
+            # Start from a guaranteed K5-free induced subgraph of a verified
+            # catalogue core, never from an unconstrained random 2-colouring.
+            # Each retry gets a reproducible, independently sampled core subset.
+            source_order = list(range(len(source_graphs)))
+            random.Random(seed ^ 0x5A17C0DE).shuffle(source_order)
+            source_slot = (
+                (int(active["attempt"]) - 1) * (max_retries_per_stage + 1) + retry
             )
+            seed_source_index = source_order[source_slot % len(source_order)]
+            seed_source = source_graphs[seed_source_index]
+            seed_vertices = sorted(rng.sample(range(seed_source.n), order))
+            seed_source_sha256 = seed_source.digest()
+            initial_edges = _induced_subgraph_edges(seed_source, seed_vertices)
         else:
             if len(base_edges) == 0 and order > 1:
                 raise RuntimeError("checkpoint lost the verified previous-order core")
@@ -286,6 +326,12 @@ def run_incremental_annealing_search(
                 if rng.getrandbits(1)
             ]
 
+        # Cross-check the annealer's energy with the separate exact K5 counter.
+        # A disagreement is an implementation defect, not a search failure.
+        reference_initial_energy = _count_monochromatic_k5_python(order, initial_edges)
+        native_initial_energy = count_monochromatic_k5_native(order, initial_edges)
+        if native_initial_energy != reference_initial_energy:
+            raise RuntimeError("native exact counter disagrees with pure-Python K5 count")
         stage_started = time.monotonic()
         result = simulated_annealing_k5_native(
             order, initial_edges,
@@ -296,6 +342,18 @@ def run_incremental_annealing_search(
         )
         elapsed = time.monotonic() - stage_started
         best_edges = [tuple(edge) for edge in result["best_red_edges"]]
+        reference_best_energy = _count_monochromatic_k5_python(order, best_edges)
+        native_best_energy = count_monochromatic_k5_native(order, best_edges)
+        if native_best_energy != reference_best_energy:
+            raise RuntimeError("native exact counter disagrees with pure-Python K5 count")
+        if int(result["initial_energy"]) != reference_initial_energy:
+            raise RuntimeError(
+                "annealing initial_energy disagrees with independent pure-Python K5 count"
+            )
+        if int(result["best_energy"]) != reference_best_energy:
+            raise RuntimeError(
+                "annealing best_energy disagrees with independent pure-Python K5 count"
+            )
         candidate = Graph.from_edges(order, best_edges)
         exact = verify_graph(candidate)
         stage = {
@@ -303,14 +361,19 @@ def run_incremental_annealing_search(
             "order": order,
             "retry": retry,
             "seed": stage_seed,
+            "seed_source_index": seed_source_index,
+            "seed_source_sha256": seed_source_sha256,
+            "seed_vertices": seed_vertices,
             "iterations_requested": iterations_per_stage,
             "iterations_run": result["iterations_run"],
             "initial_energy": result["initial_energy"],
+            "initial_energy_exact_counter": reference_initial_energy,
+            "initial_energy_native_counter": native_initial_energy,
             "best_energy": result["best_energy"],
+            "best_energy_exact_counter": reference_best_energy,
+            "best_energy_native_counter": native_best_energy,
             "elapsed_seconds": elapsed,
             "candidate_sha256": candidate.digest(),
-            "seed_source_sha256": active.get("seed_source_sha256") if order == 30 else None,
-            "seed_vertices": active.get("seed_vertices") if order == 30 else None,
             "exact_verifier_valid": bool(exact["valid"]),
             "native_witness_verified": result.get("witness_verified"),
         }
