@@ -16,7 +16,6 @@ from typing import Any
 
 from .graph import Graph
 from .k42_moves import (
-    apply_four_cycle_switch,
     apply_kempe_cycle_switch,
     apply_multi_edge_perturbation,
 )
@@ -124,8 +123,7 @@ def run_energy_landscape_campaign(
                 valid_proposals += 1
                 energy = monochromatic_k5_energy(candidate)
                 energy_samples.append(energy)
-                if energy < best_energy:
-                    best_energy = energy
+                best_energy = min(best_energy, energy)
                 delta = energy - current_energy
                 if delta <= 0 or local_rng.random() < pow(2.718281828, -delta / temperature):
                     current, current_energy = candidate, energy
