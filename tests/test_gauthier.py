@@ -115,3 +115,16 @@ def test_abstraction_cube_volume_tracks_each_forgotten_edge():
     assert full.covered_assignments == 1
     assert one_forgotten.covered_assignments == 2
     assert two_forgotten.covered_assignments == 4
+
+
+def test_secondary_split_constructs_r35_and_r44_piece_types():
+    from rre.gauthier import split_ramsey_type_vertex
+
+    # Any colouring on fewer than four vertices is trivially R(4,5).
+    side = Graph.from_edges(3, [])
+    split = split_ramsey_type_vertex(side, 0, red_clique=4, blue_clique=5)
+    assert split.valid
+    assert split.red_piece_type == (3, 5)
+    assert split.blue_piece_type == (4, 4)
+    assert split.red_piece.n == 0
+    assert split.blue_piece.n == 2
