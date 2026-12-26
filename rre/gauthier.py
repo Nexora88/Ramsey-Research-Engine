@@ -346,3 +346,66 @@ def rank_one_edge_abstractions(
         "rule": "minimum solver time divided by exact Boolean cube volume",
         "proof_scope": "selected cube only; caller must retain and externally check its proof",
     }
+
+
+@dataclass(frozen=True, slots=True)
+class RamseyTypeSplit:
+    """Secondary split of an R(s,t) side graph at a chosen vertex."""
+
+    root: int
+    red_labels: tuple[int, ...]
+    blue_labels: tuple[int, ...]
+    red_piece: Graph
+    blue_piece: Graph
+    red_piece_type: tuple[int, int]
+    blue_piece_type: tuple[int, int]
+    valid: bool
+
+
+def split_ramsey_type_vertex(
+    graph: Graph,
+    root: int,
+    red_clique: int,
+    blue_clique: int,
+) -> RamseyTypeSplit:
+    """Apply the exact R(s,t) -> R(s-1,t) + R(s,t-1) neighbourhood split.
+
+    This is the secondary split used to construct candidate R(4,5) and
+    R(5,4) sides from smaller Ramsey-type pieces. The output only validates
+    the two induced pieces; their transverse gluing remains a separate CNF
+    problem and must be audited independently.
+    """
+    if not 0 <= root < graph.n:
+        raise ValueError("root is outside the graph")
+    if red_clique < 2 or blue_clique < 2:
+        raise ValueError("clique thresholds must be at least two")
+    red_labels = tuple(
+        v for v in range(graph.n)
+        if v != root and graph.adjacency[root] & (1 << v)
+    )
+    blue_labels = tuple(
+        v for v in range(graph.n)
+        if v != root and not graph.adjacency[root] & (1 << v)
+    )
+
+    def induced(labels: tuple[int, ...]) -> Graph:
+        edges = []
+        for i, u in enumerate(labels):
+            for j in range(i + 1, len(labels)):
+                v = labels[j]
+                if graph.adjacency[u] & (1 << v):
+                    edges.append((i, j))
+        return Graph.from_edges(len(labels), edges)
+
+    red_piece = induced(red_labels)
+    blue_piece = induced(blue_labels)
+    red_type = (red_clique - 1, blue_clique)
+    blue_type = (red_clique, blue_clique - 1)
+    valid = (
+        is_ramsey_type_graph(red_piece, *red_type)
+        and is_ramsey_type_graph(blue_piece, *blue_type)
+    )
+    return RamseyTypeSplit(
+        root, red_labels, blue_labels, red_piece, blue_piece,
+        red_type, blue_type, valid,
+    )
