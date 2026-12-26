@@ -13,6 +13,15 @@ on:
         required: true
         default: "20261226"
         type: string
+  push:
+    branches:
+      - fix/annealing-valid-seeds-energy-audit
+    paths:
+      - ".github/workflows/kempe-k42-k43.yml"
+      - "rre/k42_moves.py"
+      - "rre/structural_sat.py"
+      - "scripts/run_kempe_k42_k43_campaign.py"
+      - "data/mckay_r55_42some.graph6"
 
 permissions:
   contents: read
@@ -49,8 +58,8 @@ jobs:
           python scripts/run_kempe_k42_k43_campaign.py \
             --catalog data/mckay_r55_42some.graph6 \
             --output-dir artifacts/kempe-k42-k43 \
-            --trials "${{ inputs.trials }}" \
-            --seed "${{ inputs.seed }}" \
+            --trials "${{ inputs.trials || '500' }}" \
+            --seed "${{ inputs.seed || '20261226' }}" \
             --labelg labelg \
             --drat-trim third_party/drat-trim/drat-trim
       - name: Upload K42 candidates, K43 CNFs, SAT witnesses, DRAT proofs and manifests
