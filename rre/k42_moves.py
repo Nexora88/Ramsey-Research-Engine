@@ -291,7 +291,7 @@ def enumerate_alternating_cycles(
         ) -> None:
             nonlocal visited_branches, completed_simple_cycles, pruned_nonminimal
             current = path_vertices[-1]
-            if len(path) == length:
+            if len(path_vertices) == length:
                 completed_simple_cycles += 1
                 if path_vertices[1] >= path_vertices[-1]:
                     pruned_nonminimal += 1
@@ -308,7 +308,7 @@ def enumerate_alternating_cycles(
                 cycles.append(tuple(path_vertices))
                 return
 
-            for nxt in range(start + 1, graph.n):
+            for nxt in range(start_vertex + 1, graph.n):
                 bit = 1 << nxt
                 if used_mask & bit:
                     continue
