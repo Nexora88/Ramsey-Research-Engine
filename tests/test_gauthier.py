@@ -76,3 +76,30 @@ def test_abstraction_cover_rejects_overlapping_cubes():
     report = audit_abstraction_cover(cubes, total_variables=2)
     assert not report["coverage_complete"]
     assert not report["pairwise_disjoint"]
+
+
+def test_greedy_generalization_scores_unsat_cubes_by_exact_coverage():
+    from rre.gauthier import rank_one_edge_abstractions
+
+    cube = make_abstraction_cube((True, False, True), (1, 2, 3))
+
+    def solve(candidate):
+        if 1 not in dict(candidate.fixed):
+            return "UNSAT", 0.2
+        return "SAT", 0.01
+
+    result = rank_one_edge_abstractions(cube, solve)
+    assert result["selected"]["forgotten_variable"] == 1
+    assert result["selected"]["covered_assignments"] == 2
+
+
+def test_primary_k43_split_extracts_exact_labelled_neighbourhoods():
+    from rre.gauthier import split_k43_vertex
+
+    graph = Graph.from_edges(43, [])
+    split = split_k43_vertex(graph, 0)
+    assert split.blue_degree == 42
+    assert split.red_degree == 0
+    assert split.blue_neighborhood.n == 42
+    assert split.red_neighborhood.n == 0
+    assert not split.valid_sides
