@@ -1,0 +1,58 @@
+name: K42 shared-start energy landscape
+
+on:
+  workflow_dispatch:
+    inputs:
+      starts:
+        description: Shared perturbed K42 starts
+        required: true
+        default: "4"
+        type: string
+      proposals:
+        description: Proposals per move family and start
+        required: true
+        default: "100"
+        type: string
+      seed:
+        description: Reproducible master seed
+        required: true
+        default: "20261226"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rre-k42-energy-landscape
+  cancel-in-progress: false
+
+jobs:
+  compare-move-families:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install RRE
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run shared-start exact energy comparison
+        run: |
+          python scripts/run_k42_energy_landscape.py \
+            --catalog data/mckay_r55_42some.graph6 \
+            --output-dir artifacts/k42-energy-landscape \
+            --starts "${{ inputs.starts }}" \
+            --proposals-per-start "${{ inputs.proposals }}" \
+            --seed "${{ inputs.seed }}"
+      - name: Upload energy distributions, trial records and hashes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-k42-energy-landscape-${{ github.run_id }}
+          path: artifacts/k42-energy-landscape/
+          if-no-files-found: warn
+          retention-days: 90
