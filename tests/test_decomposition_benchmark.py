@@ -2,7 +2,7 @@ from itertools import combinations
 
 from rre.decomposition_benchmark import (
     audit_pointed_neighbourhood_pieces,
-    compare_decomposition_methods,
+    compare_decomposition_methods,\n    compare_gauthier_split_with_edge_gluing,
     pointed_neighbourhood_pieces,
 )
 from rre.graph import Graph
@@ -32,3 +32,15 @@ def test_common_interface_reports_distinct_finite_coverage_domains():
     assert report["edge_gluing"]["valid_candidates"] == 1
     assert len(report["result_sha256"]) == 64
     assert "different finite objects" in report["interpretation"]
+
+
+def test_gauthier_transverse_cnf_matches_edge_gluing_on_complete_toy_space():
+    # The side conditions hold: the blue side is red K4, the red side is blue K4.
+    blue_side = Graph.from_edges(4, combinations(range(4), 2))
+    red_side = Graph.from_edges(4, [])
+    report = compare_gauthier_split_with_edge_gluing(
+        blue_side, red_side, max_transverse_variables=16,
+    )
+    assert report["same_valid_completion_set"]
+    assert report["gauthier_cnf_valid_completions"] == report["edge_gluing_valid_completions"]
+    assert report["total_assignments"] == 2**16
