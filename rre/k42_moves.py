@@ -110,6 +110,8 @@ def run_k42_kempe_discovery(
         raise ValueError("source_graphs must be a non-empty tuple of K42 graphs")
     if type(trials) is not int or trials < 0:
         raise ValueError("trials must be a non-negative integer")
+    if type(allow_colour_swap) is not bool:
+        raise TypeError("allow_colour_swap must be a bool")
     if not cycle_lengths or any(
         type(length) is not int or length < 4 or length > 42 or length % 2
         for length in cycle_lengths
