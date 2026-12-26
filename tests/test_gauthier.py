@@ -28,7 +28,7 @@ def _full_split_graph(blue_side, red_side, assignment):
     red_edges.extend(
         (u, left_n + v)
         for index, (u, v) in enumerate(
-            ( (u, v) for u in range(left_n) for v in range(right_n) )
+            (u, v) for u in range(left_n) for v in range(right_n)
         )
         if assignment[index]
     )
