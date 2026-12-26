@@ -15,7 +15,8 @@ import hashlib
 import itertools
 import json
 from dataclasses import dataclass
-from typing import Callable, Iterable, Literal
+from collections.abc import Callable, Iterable
+from typing import Literal
 
 from .graph import Graph
 
