@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from rre.discovery import run_incremental_annealing_search, run_mutation_search
+from rre.k42_moves import run_k42_kempe_discovery
 from rre.graph6 import decode_graph6_catalog
 
 
@@ -14,7 +15,7 @@ def main() -> None:
     parser.add_argument("--catalog", type=Path, default=Path("data/mckay_r55_42some.graph6"))
     parser.add_argument("--output-dir", type=Path, default=Path("runs/mckay42-discovery"))
     parser.add_argument(
-        "--strategy", choices=("incremental-annealing", "edge-mutation"),
+        "--strategy", choices=("incremental-annealing", "edge-mutation", "kempe-cycle"),
         default="incremental-annealing",
     )
     parser.add_argument("--seed", type=int, default=20261206)
@@ -25,6 +26,8 @@ def main() -> None:
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--trials", type=int, default=50)
     parser.add_argument("--flips-per-trial", type=int, default=2)
+    parser.add_argument("--cycle-lengths", type=int, nargs="+", default=[4, 6, 8])
+    parser.add_argument("--labelg", default="labelg")
     parser.add_argument(
         "--labelled-colours", action="store_true",
         help="Do not identify a graph with its global colour complement.",
@@ -45,13 +48,20 @@ def main() -> None:
             allow_colour_swap=allow_colour_swap,
             resume=args.resume,
         )
-    else:
+    elif args.strategy == "edge-mutation":
         if args.trials < 0 or args.flips_per_trial < 1 or args.flips_per_trial > 861:
             parser.error("trials must be >=0 and flips-per-trial must be in [1, 861]")
         result = run_mutation_search(
             graphs, args.output_dir, trials=args.trials, seed=args.seed,
             flips_per_trial=args.flips_per_trial,
             allow_colour_swap=allow_colour_swap,
+        )
+    else:
+        if args.trials < 0:
+            parser.error("trials must be >=0")
+        result = run_k42_kempe_discovery(
+            tuple(graphs), args.output_dir, trials=args.trials, seed=args.seed,
+            cycle_lengths=tuple(args.cycle_lengths), labelg=args.labelg,
         )
     print(json.dumps(result, indent=2, sort_keys=True))
 
