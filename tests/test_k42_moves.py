@@ -86,3 +86,34 @@ def test_alternating_cycle_sampler_bounded_failure_is_not_exception():
 
     graph = Graph.from_edges(6, list(combinations(range(6), 2)))
     assert sample_alternating_cycle(graph, 4, random.Random(1), attempts=8) is None
+
+
+def test_exhaustive_alternating_cycle_enumerator_finds_one_unoriented_four_cycle():
+    from rre.k42_moves import enumerate_alternating_cycles
+
+    graph = Graph.from_edges(4, [(0, 1), (2, 3)])
+    cycles, report = enumerate_alternating_cycles(graph, 4)
+    assert cycles == ((0, 1, 2, 3),)
+    assert report["exhaustive"] is True
+    assert report["alternating_cycles"] == 1
+    assert report["visited_dfs_branches"] > 0
+
+
+def test_exhaustive_alternating_cycle_enumerator_prunes_monochrome_graph():
+    from rre.k42_moves import enumerate_alternating_cycles
+
+    graph = Graph.from_edges(6, list(combinations(range(6), 2)))
+    cycles, report = enumerate_alternating_cycles(graph, 4)
+    assert cycles == ()
+    assert report["alternating_cycles"] == 0
+    assert report["exhaustive"] is True
+
+
+def test_exhaustive_alternating_cycle_enumerator_is_unique_under_reversal():
+    from rre.k42_moves import enumerate_alternating_cycles
+
+    graph = Graph.from_edges(6, [(0, 1), (2, 3), (4, 5)])
+    cycles, report = enumerate_alternating_cycles(graph, 6)
+    assert len(cycles) == len(set(cycles))
+    assert all(cycle[0] == min(cycle) and cycle[1] < cycle[-1] for cycle in cycles)
+    assert report["alternating_cycles"] == len(cycles)
