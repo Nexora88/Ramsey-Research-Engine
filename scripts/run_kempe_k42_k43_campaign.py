@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Discover bounded Kempe-move K42 classes and test each against K43 SAT."""
 from __future__ import annotations
 
