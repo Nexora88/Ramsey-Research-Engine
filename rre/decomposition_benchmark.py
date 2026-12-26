@@ -14,7 +14,6 @@ from typing import Any
 
 from .gluing import audit_pointed_overlap, enumerate_edge_gluings
 from .graph import Graph
-from .verify import verify_graph
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,15 +122,13 @@ def compare_decomposition_methods(
     payload = {
         "schema": "rre.decomposition-comparison/v1",
         "pointed": {
-            **pointed_report.__dict__ if hasattr(pointed_report, "__dict__") else {
-                "method": pointed_report.method,
-                "input_sha256": pointed_report.input_sha256,
-                "pieces_or_assignments": pointed_report.pieces_or_assignments,
-                "valid_candidates": pointed_report.valid_candidates,
-                "coverage_complete": pointed_report.coverage_complete,
-                "coverage_scope": pointed_report.coverage_scope,
-                "candidate_sha256": pointed_report.candidate_sha256,
-            },
+            "method": pointed_report.method,
+            "input_sha256": pointed_report.input_sha256,
+            "pieces_or_assignments": pointed_report.pieces_or_assignments,
+            "valid_candidates": pointed_report.valid_candidates,
+            "coverage_complete": pointed_report.coverage_complete,
+            "coverage_scope": pointed_report.coverage_scope,
+            "candidate_sha256": pointed_report.candidate_sha256,
             "audit": pointed_audit,
         },
         "edge_gluing": {
