@@ -40,3 +40,24 @@ def test_lazy_neighbourhood_interval_cut_returns_none_when_no_known_interval_app
     core = Graph.from_edges(42, [])
     assignment = {vertex + 1: vertex < 17 for vertex in range(42)}
     assert neighbourhood_interval_cut(core, assignment) is None
+
+
+def test_sequential_counter_interval_encoding_matches_exhaustive_small_oracle():
+    from itertools import product
+
+    from pysat.solvers import Solver
+
+    from rre.structural_sat import encode_cardinality_interval
+
+    literals = (1, 2, 3, 4, 5)
+    clauses, variable_count = encode_cardinality_interval(
+        literals, 2, 3, top_id=5,
+    )
+    assert variable_count >= 5
+    with Solver(name="glucose4", bootstrap_with=clauses) as solver:
+        for values in product((False, True), repeat=5):
+            assumptions = [
+                variable if value else -variable
+                for variable, value in zip(literals, values, strict=True)
+            ]
+            assert solver.solve(assumptions=assumptions) == (2 <= sum(values) <= 3)
