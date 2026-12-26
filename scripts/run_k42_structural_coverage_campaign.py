@@ -17,7 +17,7 @@ from rre.extension import load_mckay_cores
 from rre.gauthier import split_ramsey_type_vertex
 from rre.gluing import audit_edge_gluing_space
 from rre.graph import Graph
-from rre.graph6 import encode_graph6
+from rre.catalog_audit import encode_graph6
 from rre.k42_moves import (
     apply_kempe_cycle_switch,
     enumerate_alternating_cycles,
