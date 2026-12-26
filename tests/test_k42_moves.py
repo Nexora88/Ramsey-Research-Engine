@@ -62,3 +62,27 @@ def test_multi_edge_perturbation_rejects_duplicate_or_invalid_edges():
         apply_multi_edge_perturbation(graph, [(0, 1), (1, 0)])
     with pytest.raises(ValueError):
         apply_multi_edge_perturbation(graph, [(0, 5)])
+
+
+def test_alternating_cycle_sampler_returns_only_valid_alternating_cycles():
+    import random
+
+    from rre.k42_moves import sample_alternating_cycle
+
+    graph = Graph.from_edges(4, [(0, 1), (2, 3)])
+    cycle = sample_alternating_cycle(graph, 4, random.Random(20261226))
+    assert cycle is not None
+    colours = [
+        bool(graph.adjacency[cycle[i]] & (1 << cycle[(i + 1) % len(cycle)]))
+        for i in range(len(cycle))
+    ]
+    assert all(colours[i] != colours[(i + 1) % len(colours)] for i in range(len(colours)))
+
+
+def test_alternating_cycle_sampler_bounded_failure_is_not_exception():
+    import random
+
+    from rre.k42_moves import sample_alternating_cycle
+
+    graph = Graph.from_edges(6, list(combinations(range(6), 2)))
+    assert sample_alternating_cycle(graph, 4, random.Random(1), attempts=8) is None
