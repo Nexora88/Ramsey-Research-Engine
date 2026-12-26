@@ -97,6 +97,7 @@ def run_k42_kempe_discovery(
     seed: int = 20261226,
     cycle_lengths: tuple[int, ...] = (4, 6, 8),
     labelg: str = "labelg",
+    allow_colour_swap: bool = True,
 ) -> dict[str, Any]:
     """Run a bounded source-seeded Kempe-cycle search and archive novel classes.
 
@@ -157,7 +158,8 @@ def run_k42_kempe_discovery(
     if valid_candidates:
         combined = (*source_graphs, *valid_candidates)
         representatives, matches = deduplicate_graphs(
-            combined, executable=labelg, colour_policy="swap"
+            combined, executable=labelg,
+        colour_policy="swap" if allow_colour_swap else "fixed",
         )
         representative_set = set(representatives)
         duplicate_by_candidate = {
@@ -193,6 +195,7 @@ def run_k42_kempe_discovery(
         "seed": seed,
         "trials": trials,
         "cycle_lengths": list(cycle_lengths),
+        "colour_complement_quotiented": allow_colour_swap,
         "source_graph_count": len(source_graphs),
         "valid_candidate_count": len(valid_candidates),
         "new_canonical_classes": len(accepted),
