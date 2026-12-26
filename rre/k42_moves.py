@@ -255,3 +255,90 @@ def run_k42_kempe_discovery(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return summary
+
+
+def enumerate_alternating_cycles(
+    graph: Graph,
+    length: int,
+) -> tuple[tuple[tuple[int, ...], ...], dict[str, Any]]:
+    """Exhaustively enumerate unique simple alternating cycles of one even length.
+
+    A cycle is represented by its lexicographically least rotation across both
+    orientations. DFS fixes the smallest vertex as the start and imposes
+    second < last, eliminating rotational and reversal duplicates at source.
+    The report counts every DFS branch, every completed simple cycle before
+    colour filtering, and every alternating cycle. No sampling or cutoff is
+    used: the result is exhaustive for the supplied finite graph.
+    """
+    if type(length) is not int or length < 4 or length > graph.n or length % 2:
+        raise ValueError("length must be even and in [4, graph.n]")
+
+    cycles: list[tuple[int, ...]] = []
+    visited_branches = 0
+    completed_simple_cycles = 0
+    pruned_nonminimal = 0
+
+    def is_red(u: int, v: int) -> bool:
+        return bool(graph.adjacency[u] & (1 << v))
+
+    for start in range(graph.n):
+        path = [start]
+        used = 1 << start
+
+        def dfs(previous_colour: bool | None) -> None:
+            nonlocal visited_branches, completed_simple_cycles, pruned_nonminimal
+            current = path[-1]
+            if len(path) == length:
+                completed_simple_cycles += 1
+                if path[1] >= path[-1]:
+                    pruned_nonminimal += 1
+                    return
+                closing_colour = is_red(current, start)
+                if closing_colour == previous_colour:
+                    return
+                # The first edge colour must differ from every following edge.
+                if length >= 4:
+                    first_colour = is_red(start, path[1])
+                    if first_colour != previous_colour:
+                        return
+                cycles.append(tuple(path))
+                return
+
+            for nxt in range(start + 1, graph.n):
+                bit = 1 << nxt
+                if used & bit:
+                    continue
+                colour = is_red(current, nxt)
+                if previous_colour is not None and colour == previous_colour:
+                    continue
+                visited_branches += 1
+                path.append(nxt)
+                dfs(colour)
+                path.pop()
+
+        # The start is the unique minimum label; the first edge is unrestricted.
+        for second in range(start + 1, graph.n):
+            visited_branches += 1
+            path.append(second)
+            dfs(is_red(start, second))
+            path.pop()
+
+    # The DFS ordering is deterministic and each unoriented cycle appears once.
+    report = {
+        "schema": "rre.alternating-cycle-enumeration/v1",
+        "graph_order": graph.n,
+        "cycle_length": length,
+        "visited_dfs_branches": visited_branches,
+        "completed_simple_paths_with_closure": completed_simple_cycles,
+        "noncanonical_orientation_pruned": pruned_nonminimal,
+        "alternating_cycles": len(cycles),
+        "exhaustive": True,
+        "deduplication": "minimum vertex fixed as start; second vertex < last vertex",
+        "pruning": [
+            "vertices below the fixed minimum start are excluded",
+            "repeated vertices are excluded by a bitset",
+            "consecutive equal edge colours are pruned immediately",
+            "reverse orientation is excluded at closure",
+        ],
+    }
+    return tuple(cycles), report
