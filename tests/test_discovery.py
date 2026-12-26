@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from rre.discovery import run_incremental_annealing_search
+from rre.discovery import _count_monochromatic_k5_python, run_incremental_annealing_search
 from rre.graph6 import decode_graph6_catalog
 
 pytest.importorskip("pynauty")
@@ -25,7 +25,7 @@ def test_incremental_annealing_reaches_known_core_and_rejects_duplicate(
         ]
         return {
             "best_energy": 0,
-            "initial_energy": 17,
+            "initial_energy": _count_monochromatic_k5_python(vertices, red_edges),
             "iterations_run": 1,
             "best_red_edges": witness_edges,
             "witness_verified": True,

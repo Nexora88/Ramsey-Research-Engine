@@ -64,10 +64,10 @@ jobs:
           RRE_REQUIRE_LABELG: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: python -m pytest
       - name: Generate full 656-row McKay audit inventory
-        if: github.event_name == 'pull_request' && always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        if: success() && github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         run: python scripts/audit_mckay_catalog.py --output-dir artifacts/mckay-656
       - name: Upload full McKay audit inventory
-        if: github.event_name == 'pull_request' && always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        if: success() && github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4
         with:
           name: rre-mckay-656-inventory-${{ github.run_id }}
@@ -116,5 +116,78 @@ jobs:
         with:
           name: rre-independent-mckay-audit-${{ github.run_id }}
           path: artifacts/independent-mckay-audit/
+          if-no-files-found: warn
+          retention-days: 90
+
+
+  # Research campaigns are part of PR validation so their evidence is produced
+  # automatically; manual workflows remain available for parameter sweeps.
+  k42-energy-landscape:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install RRE
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev]"
+      - name: Compare shared-start K42 energy landscapes
+        run: |
+          python scripts/run_k42_energy_landscape.py \
+            --catalog data/mckay_r55_42some.graph6 \
+            --output-dir artifacts/k42-energy-landscape \
+            --starts 4 \
+            --proposals-per-start 100 \
+            --local-probe-trials 24 \
+            --escape-steps 64 \
+            --seed 20261226
+      - name: Upload energy distributions and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-k42-energy-landscape-${{ github.run_id }}
+          path: artifacts/k42-energy-landscape/
+          if-no-files-found: warn
+          retention-days: 90
+
+  kempe-k42-k43-campaign:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install nauty, DRAT-trim and RRE
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nauty gcc
+          LABELG="$(command -v labelg || command -v nauty-labelg || find /usr/bin /usr/local/bin -type f -name '*labelg*' -perm -111 -print -quit)"
+          test -n "$LABELG"
+          sudo ln -sf "$LABELG" /usr/local/bin/labelg
+          git clone https://github.com/marijnheule/drat-trim third_party/drat-trim
+          git -C third_party/drat-trim checkout effa1dcce85c878236f8313133dff1a2b766cd7c
+          gcc -D_GNU_SOURCE -std=c99 -O2 third_party/drat-trim/drat-trim.c -o third_party/drat-trim/drat-trim
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,canonical,solvers]"
+      - name: Run Kempe discovery and fixed-core K43 proof campaign
+        run: |
+          python scripts/run_kempe_k42_k43_campaign.py \
+            --catalog data/mckay_r55_42some.graph6 \
+            --output-dir artifacts/kempe-k42-k43 \
+            --trials 500 \
+            --seed 20261226 \
+            --cycle-lengths 4 6 8 \
+            --labelg labelg \
+            --drat-trim third_party/drat-trim/drat-trim
+      - name: Upload candidate, SAT and proof archive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-kempe-k42-k43-${{ github.run_id }}
+          path: artifacts/kempe-k42-k43/
           if-no-files-found: warn
           retention-days: 90
