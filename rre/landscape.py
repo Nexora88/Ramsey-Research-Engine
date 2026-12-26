@@ -23,17 +23,41 @@ from .k42_moves import (
 
 def monochromatic_k5_energy(graph: Graph) -> int:
     """Count every red and blue K5 exactly (not merely the first witness)."""
-    red = {
-        (u, v)
-        for u in range(graph.n)
-        for v in range(u + 1, graph.n)
-        if graph.adjacency[u] & (1 << v)
-    }
+    if graph.n < 5:
+        return 0
+    full_mask = (1 << graph.n) - 1
+    red_rows = graph.adjacency
+    blue_rows = tuple(
+        full_mask ^ row ^ (1 << vertex)
+        for vertex, row in enumerate(red_rows)
+    )
     total = 0
-    for vertices in itertools.combinations(range(graph.n), 5):
-        pairs = tuple(itertools.combinations(vertices, 2))
-        if all(edge in red for edge in pairs) or all(edge not in red for edge in pairs):
-            total += 1
+    # Count each monochromatic K5 once from its four smallest vertices.
+    # Bitset intersections replace a full scan over all 5-subsets.
+    for a, b, c, d in itertools.combinations(range(graph.n), 4):
+        red_clique = (
+            (red_rows[a] & (1 << b))
+            and (red_rows[a] & (1 << c))
+            and (red_rows[a] & (1 << d))
+            and (red_rows[b] & (1 << c))
+            and (red_rows[b] & (1 << d))
+            and (red_rows[c] & (1 << d))
+        )
+        blue_clique = (
+            (blue_rows[a] & (1 << b))
+            and (blue_rows[a] & (1 << c))
+            and (blue_rows[a] & (1 << d))
+            and (blue_rows[b] & (1 << c))
+            and (blue_rows[b] & (1 << d))
+            and (blue_rows[c] & (1 << d))
+        )
+        greater_mask = full_mask ^ ((1 << (d + 1)) - 1)
+        if red_clique:
+            total += (red_rows[a] & red_rows[b] & red_rows[c] & red_rows[d]
+                      & greater_mask).bit_count()
+        if blue_clique:
+            total += (blue_rows[a] & blue_rows[b] & blue_rows[c] & blue_rows[d]
+                      & greater_mask).bit_count()
     return total
 
 
