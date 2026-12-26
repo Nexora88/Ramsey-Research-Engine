@@ -273,15 +273,6 @@ def run_source_guided_campaign(
         "control_orders": [record["order"] for record in control_records],
         "trials": trials, "perturbation_sizes": list(perturbation_sizes),
         "source_start_schedule": [
-            {
-                "trial": index + 1,
-                "source_index": index % len(source_graphs),
-                "source_sha256": source_graphs[index % len(source_graphs)].digest(),
-                "perturbation_size": perturbation_sizes[index % len(perturbation_sizes)],
-            }
-            for index in range(trials)
-        ],
-        "source_start_schedule": [
             {"trial": index + 1, "source_index": index % len(source_graphs),
              "source_sha256": source_graphs[index % len(source_graphs)].digest(),
              "perturbation_size": perturbation_sizes[index % len(perturbation_sizes)]}
