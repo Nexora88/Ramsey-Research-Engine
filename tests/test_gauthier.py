@@ -1,0 +1,78 @@
+import itertools
+
+from rre.gauthier import (
+    admissible_primary_blue_degrees,
+    audit_abstraction_cover,
+    build_transverse_gluing_cnf,
+    make_abstraction_cube,
+)
+from rre.graph import Graph
+from rre.verify import verify_graph
+
+
+def _satisfies(clauses, assignment):
+    return all(
+        any(assignment[abs(literal) - 1] == (literal > 0) for literal in clause)
+        for clause in clauses
+    )
+
+
+def _full_split_graph(blue_side, red_side, assignment):
+    left_n = blue_side.n
+    right_n = red_side.n
+    split = left_n + right_n
+    red_edges = [tuple(edge) for edge in blue_side.edges()]
+    red_edges.extend(
+        (left_n + u, left_n + v) for u, v in red_side.edges()
+    )
+    red_edges.extend(
+        (u, left_n + v)
+        for index, (u, v) in enumerate(
+            ( (u, v) for u in range(left_n) for v in range(right_n) )
+        )
+        if assignment[index]
+    )
+    # The split vertex is red-adjacent to the red-neighbour side only.
+    red_edges.extend((split, left_n + v) for v in range(right_n))
+    return Graph.from_edges(split + 1, red_edges)
+
+
+def test_primary_split_degrees_follow_parity_colour_and_r45_bounds():
+    assert admissible_primary_blue_degrees(43) == (18, 20)
+
+
+def test_transverse_cnf_matches_independent_full_k5_check_on_every_toy_assignment():
+    # Blue-neighbour side: red K4 is allowed, blue K4 is forbidden.
+    blue_side = Graph.from_edges(4, itertools.combinations(range(4), 2))
+    # Red-neighbour side: blue K4 is allowed, red K4 is forbidden.
+    red_side = Graph.from_edges(4, [])
+    formula = build_transverse_gluing_cnf(blue_side, red_side)
+    assert formula.variable_count == 16
+
+    for assignment in itertools.product((False, True), repeat=16):
+        candidate = _full_split_graph(blue_side, red_side, assignment)
+        assert _satisfies(formula.clauses, assignment) == verify_graph(candidate)["valid"]
+
+
+def test_abstraction_cubes_prove_exact_disjoint_cover_and_emit_blockers():
+    assignment = (False, True, False)
+    cubes = [
+        make_abstraction_cube(assignment, (1, 2)),
+        make_abstraction_cube((True, True, False), (1, 2)),
+        make_abstraction_cube((False, False, False), (1, 2)),
+        make_abstraction_cube((True, False, False), (1, 2)),
+    ]
+    report = audit_abstraction_cover(cubes, total_variables=3)
+    assert report["coverage_complete"]
+    assert report["covered_assignments"] == 8
+    assert len({cube.blocking_clause() for cube in cubes}) == 4
+
+
+def test_abstraction_cover_rejects_overlapping_cubes():
+    cubes = [
+        make_abstraction_cube((False, False), (1,)),
+        make_abstraction_cube((False, True), (1, 2)),
+    ]
+    report = audit_abstraction_cover(cubes, total_variables=2)
+    assert not report["coverage_complete"]
+    assert not report["pairwise_disjoint"]
