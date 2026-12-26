@@ -45,6 +45,7 @@ def test_lazy_neighbourhood_interval_cut_returns_none_when_no_known_interval_app
 def test_sequential_counter_interval_encoding_matches_exhaustive_small_oracle():
     from itertools import product
 
+    pytest.importorskip("pysat.solvers")
     from pysat.solvers import Solver
 
     from rre.structural_sat import encode_cardinality_interval
