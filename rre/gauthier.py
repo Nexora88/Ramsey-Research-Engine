@@ -243,3 +243,103 @@ def audit_abstraction_cover(
         json.dumps(payload, sort_keys=True).encode("utf-8")
     ).hexdigest()
     return payload
+
+
+@dataclass(frozen=True, slots=True)
+class PrimaryK43Split:
+    """The exact two neighbourhoods induced by one root of a K43 colouring."""
+
+    root: int
+    blue_labels: tuple[int, ...]
+    red_labels: tuple[int, ...]
+    blue_neighborhood: Graph
+    red_neighborhood: Graph
+    blue_degree: int
+    red_degree: int
+    valid_sides: bool
+
+
+def split_k43_vertex(graph: Graph, root: int) -> PrimaryK43Split:
+    """Extract the Gauthier primary split from a labelled 43-vertex colouring.
+
+    The blue-neighbour side must be an R(4,5)-graph and the red-neighbour
+    side an R(5,4)-graph under RRE's convention that stored edges are red.
+    The function checks these side constraints exactly; it does not assume
+    the supplied K43 itself is Ramsey-valid.
+    """
+    if graph.n != 43:
+        raise ValueError("Gauthier primary split requires a 43-vertex graph")
+    if type(root) is not int or not 0 <= root < graph.n:
+        raise ValueError("root must be a valid vertex label")
+    blue_labels = tuple(
+        v for v in range(graph.n)
+        if v != root and not graph.adjacency[root] & (1 << v)
+    )
+    red_labels = tuple(
+        v for v in range(graph.n)
+        if v != root and graph.adjacency[root] & (1 << v)
+    )
+
+    def induced(labels: tuple[int, ...]) -> Graph:
+        edges = []
+        for i, u in enumerate(labels):
+            for j in range(i + 1, len(labels)):
+                v = labels[j]
+                if graph.adjacency[u] & (1 << v):
+                    edges.append((i, j))
+        return Graph.from_edges(len(labels), edges)
+
+    blue_side = induced(blue_labels)
+    red_side = induced(red_labels)
+    valid = True
+    try:
+        validate_split_sides(blue_side, red_side)
+    except ValueError:
+        valid = False
+    return PrimaryK43Split(
+        root=root,
+        blue_labels=blue_labels,
+        red_labels=red_labels,
+        blue_neighborhood=blue_side,
+        red_neighborhood=red_side,
+        blue_degree=len(blue_labels),
+        red_degree=len(red_labels),
+        valid_sides=valid,
+    )
+
+
+def rank_one_edge_abstractions(cube: AbstractionCube, solve) -> dict[str, object]:
+    """Score one-edge generalizations by solver time divided by exact cube volume.
+
+    The solve callback returns a status and elapsed seconds for the supplied
+    cube. Only UNSAT abstractions are eligible for selection; SAT and UNKNOWN
+    remain recorded but are never counted as covered proofs.
+    """
+    candidates = []
+    for variable, _ in cube.fixed:
+        fixed = tuple(item for item in cube.fixed if item[0] != variable)
+        abstracted = AbstractionCube(fixed, cube.total_variables)
+        status, elapsed = solve(abstracted)
+        if status not in {"SAT", "UNSAT", "UNKNOWN"}:
+            raise ValueError("solver status must be SAT, UNSAT, or UNKNOWN")
+        if type(elapsed) not in (int, float) or elapsed < 0:
+            raise ValueError("elapsed_seconds must be a non-negative number")
+        volume = abstracted.covered_assignments
+        candidates.append({
+            "forgotten_variable": variable,
+            "status": status,
+            "elapsed_seconds": float(elapsed),
+            "covered_assignments": volume,
+            "score_seconds_per_assignment": float(elapsed) / volume,
+            "cube": abstracted,
+        })
+    eligible = [item for item in candidates if item["status"] == "UNSAT"]
+    eligible.sort(key=lambda item: (
+        item["score_seconds_per_assignment"], item["forgotten_variable"],
+    ))
+    return {
+        "selected": eligible[0] if eligible else None,
+        "candidates": candidates,
+        "rule": "minimum solver time divided by exact Boolean cube volume",
+        "proof_scope": "selected cube only; caller must retain and externally check its proof",
+    }
