@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Run the reproducible shared-start K42 energy-landscape comparison."""
 from __future__ import annotations
 
