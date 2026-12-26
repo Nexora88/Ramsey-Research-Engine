@@ -203,3 +203,75 @@ def enumerate_edge_gluings(
         )
         if verify_graph(candidate)["valid"]:
             yield candidate
+
+
+def audit_edge_gluing_space(
+    left: Graph, right: Graph, overlap_size: int, *, max_free_edges: int = 16
+) -> dict[str, object]:
+    """Evaluate and certify every assignment in one finite labelled gluing space.
+
+    Unlike enumerate_edge_gluings(), this audit counts rejected assignments too.
+    The transcript digest commits to each integer assignment index, its exact
+    K5-verifier result, and (for valid outputs) the resulting graph digest.
+    """
+    import hashlib
+
+    if type(overlap_size) is not int or not 0 <= overlap_size <= min(left.n, right.n):
+        raise ValueError("overlap_size must be within both graph orders")
+    if type(max_free_edges) is not int or max_free_edges < 0:
+        raise ValueError("max_free_edges must be non-negative")
+    overlap = audit_pointed_overlap(left, right, overlap_size)
+    if not overlap["coverage_complete_on_labelled_overlap"]:
+        raise ValueError("labelled overlap colours must be identical and pointed coverage complete")
+    left_only = tuple(range(overlap_size, left.n))
+    right_only = tuple(range(overlap_size, right.n))
+    free_pairs = tuple((u, left.n + v - overlap_size)
+                       for u in left_only for v in right_only)
+    if len(free_pairs) > max_free_edges:
+        raise ValueError("gluing exceeds the configured exhaustive free-edge limit")
+    right_map = {
+        vertex: vertex if vertex < overlap_size
+        else left.n + vertex - overlap_size
+        for vertex in range(right.n)
+    }
+    fixed_edges = {tuple(edge) for edge in left.edges()}
+    fixed_edges.update(
+        tuple(sorted((right_map[u], right_map[v])))
+        for u, v in right.edges()
+    )
+    transcript = hashlib.sha256()
+    valid_hashes = []
+    valid_count = 0
+    total = 1 << len(free_pairs)
+    for assignment in range(total):
+        red_edges = set(fixed_edges)
+        red_edges.update(
+            edge for index, edge in enumerate(free_pairs)
+            if assignment & (1 << index)
+        )
+        candidate = Graph.from_edges(left.n + right.n - overlap_size, red_edges)
+        valid = bool(verify_graph(candidate)["valid"])
+        digest = candidate.digest() if valid else ""
+        transcript.update(f"{assignment}:{int(valid)}:{digest}\\n".encode("ascii"))
+        if valid:
+            valid_count += 1
+            valid_hashes.append(digest)
+    report = {
+        "schema": "rre.angeltveit-mckay-gluing-space-audit/v1",
+        "overlap_size": overlap_size,
+        "left_order": left.n,
+        "right_order": right.n,
+        "free_edge_count": len(free_pairs),
+        "total_assignments": total,
+        "assignments_evaluated": total,
+        "valid_k5_free_gluings": valid_count,
+        "rejected_assignments": total - valid_count,
+        "valid_graph_sha256": sorted(valid_hashes),
+        "assignment_transcript_sha256": transcript.hexdigest(),
+        "coverage_complete": total == (1 << len(free_pairs)),
+        "scope": "Every Boolean assignment to the complete labelled cross-edge block was independently K5-verified.",
+    }
+    report["certificate_sha256"] = hashlib.sha256(
+        __import__("json").dumps(report, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    return report
