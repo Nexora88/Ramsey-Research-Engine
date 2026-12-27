@@ -51,7 +51,7 @@ jobs:
           python scripts/run_k42_structural_coverage_campaign.py \
             --catalog data/mckay_r55_42some.graph6 \
             --output-dir artifacts/k42-structural-coverage \
-            --limit "${{ inputs.limit || '328' }}" \
+            --limit "${{ github.event_name == 'pull_request' && '1' || inputs.limit || '328' }}" \
             --cycle-lengths 6 8 \
             --drat-trim-checker third_party/drat-trim/drat-trim \
             --proof-timeout-seconds 1800
