@@ -18,6 +18,7 @@ from .graph import Graph
 from .k42_moves import (
     apply_kempe_cycle_switch,
     apply_multi_edge_perturbation,
+    sample_alternating_cycle,
 )
 
 
@@ -65,11 +66,13 @@ def _proposal(graph: Graph, family: str, rng: random.Random) -> Graph | None:
     if family in {"four-cycle", "kempe-cycle"}:
         lengths = (4,) if family == "four-cycle" else (4, 6, 8)
         length = rng.choice(lengths)
-        cycle = rng.sample(range(graph.n), length)
-        try:
-            return apply_kempe_cycle_switch(graph, cycle)
-        except ValueError:
+        # Sample a genuinely alternating cycle. Random vertex permutations
+        # almost always fail the colour-alternation constraint and silently
+        # starve the move family of valid proposals.
+        cycle = sample_alternating_cycle(graph, length, rng, attempts=128)
+        if cycle is None:
             return None
+        return apply_kempe_cycle_switch(graph, cycle)
     if family == "multi-edge":
         count = min(rng.randint(1, 4), graph.n * (graph.n - 1) // 2)
         pairs = list(itertools.combinations(range(graph.n), 2))
@@ -229,6 +232,9 @@ def run_energy_landscape_campaign(
         summary["families"][family] = {
             "runs": len(records),
             "best_energy_distribution": dict(sorted(Counter(energies).items())),
+            "valid_proposals": sum(r["valid_proposals"] for r in records),
+            "proposals_requested": sum(r["proposals_requested"] for r in records),
+            "accepted_moves": sum(r["accepted_moves"] for r in records),
             "sampled_local_minima": sum(bool(r["sampled_local_minimum"]) for r in records),
             "escape_attempts": sum(bool(r["sampled_local_minimum"]) for r in records),
             "escape_successes": sum(bool(r["escape_success"]) for r in records),
