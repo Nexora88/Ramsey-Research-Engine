@@ -142,8 +142,13 @@ def run_energy_landscape_campaign(
             accepted = 0
             valid_proposals = 0
             neutral_or_uphill = 0
-            temperature = 1.0
             for step in range(proposals_per_start):
+                # Start hot enough to cross the observed multi-K5 energy gaps,
+                # then cool deterministically to a greedy terminal phase.
+                temperature = max(
+                    1.0,
+                    16.0 * (1.0 - step / max(1, proposals_per_start)),
+                )
                 candidate = _proposal(current, family, local_rng)
                 if candidate is None:
                     continue
@@ -235,6 +240,14 @@ def run_energy_landscape_campaign(
             "valid_proposals": sum(r["valid_proposals"] for r in records),
             "proposals_requested": sum(r["proposals_requested"] for r in records),
             "accepted_moves": sum(r["accepted_moves"] for r in records),
+            "proposal_success_rate": (
+                sum(r["valid_proposals"] for r in records)
+                / max(1, sum(r["proposals_requested"] for r in records))
+            ),
+            "acceptance_rate": (
+                sum(r["accepted_moves"] for r in records)
+                / max(1, sum(r["valid_proposals"] for r in records))
+            ),
             "sampled_local_minima": sum(bool(r["sampled_local_minimum"]) for r in records),
             "escape_attempts": sum(bool(r["sampled_local_minimum"]) for r in records),
             "escape_successes": sum(bool(r["escape_success"]) for r in records),
