@@ -263,12 +263,9 @@ def enumerate_alternating_cycles(
 ) -> tuple[tuple[tuple[int, ...], ...], dict[str, Any]]:
     """Exhaustively enumerate unique simple alternating cycles of one even length.
 
-    A cycle is represented by its lexicographically least rotation across both
-    orientations. DFS fixes the smallest vertex as the start and imposes
-    second < last, eliminating rotational and reversal duplicates at source.
-    The report counts every DFS branch, every completed simple cycle before
-    colour filtering, and every alternating cycle. No sampling or cutoff is
-    used: the result is exhaustive for the supplied finite graph.
+    Candidate extensions are generated from colour-specific adjacency bitsets,
+    rather than scanning every vertex at every DFS node. This preserves the
+    exact exhaustive search while avoiding repeated O(n) Python-level scans.
     """
     if type(length) is not int or length < 4 or length > graph.n or length % 2:
         raise ValueError("length must be even and in [4, graph.n]")
@@ -277,17 +274,22 @@ def enumerate_alternating_cycles(
     visited_branches = 0
     completed_simple_cycles = 0
     pruned_nonminimal = 0
-
-    def is_red(u: int, v: int) -> bool:
-        return bool(graph.adjacency[u] & (1 << v))
+    all_vertices = (1 << graph.n) - 1
+    red_masks = tuple(graph.adjacency)
+    blue_masks = tuple(all_vertices ^ mask for mask in red_masks)
 
     for start in range(graph.n):
         path = [start]
         used = 1 << start
+        greater_than_start = all_vertices ^ ((1 << (start + 1)) - 1)
 
         def dfs(
-            previous_colour: bool | None, used_mask: int, *,
-            start_vertex: int = start, path_vertices: list[int] = path,
+            previous_colour: bool,
+            used_mask: int,
+            *,
+            start_vertex: int = start,
+            path_vertices: list[int] = path,
+            allowed_vertices: int = greater_than_start,
         ) -> None:
             nonlocal visited_branches, completed_simple_cycles, pruned_nonminimal
             current = path_vertices[-1]
@@ -296,38 +298,47 @@ def enumerate_alternating_cycles(
                 if path_vertices[1] >= path_vertices[-1]:
                     pruned_nonminimal += 1
                     return
-                closing_colour = is_red(current, start_vertex)
+                closing_colour = bool(red_masks[current] & (1 << start_vertex))
                 if closing_colour == previous_colour:
                     return
-                # An odd number (length - 1) of path edges means the final
-                # path edge has the same colour as the first edge. The closing
-                # edge must therefore have the opposite colour at both ends.
-                first_colour = is_red(start_vertex, path_vertices[1])
+                first_colour = bool(
+                    red_masks[start_vertex] & (1 << path_vertices[1])
+                )
                 if first_colour != previous_colour:
                     return
                 cycles.append(tuple(path_vertices))
                 return
 
-            for nxt in range(start_vertex + 1, graph.n):
-                bit = 1 << nxt
-                if used_mask & bit:
-                    continue
-                colour = is_red(current, nxt)
-                if previous_colour is not None and colour == previous_colour:
-                    continue
+            # The next edge must have the opposite colour to the previous edge.
+            colour_mask = blue_masks[current] if previous_colour else red_masks[current]
+            candidates = colour_mask & allowed_vertices & ~used_mask
+            while candidates:
+                bit = candidates & -candidates
+                candidates ^= bit
+                nxt = bit.bit_length() - 1
                 visited_branches += 1
                 path_vertices.append(nxt)
-                dfs(colour, used_mask | bit)
+                dfs(
+                    not previous_colour,
+                    used_mask | bit,
+                    start_vertex=start_vertex,
+                    path_vertices=path_vertices,
+                    allowed_vertices=allowed_vertices,
+                )
                 path_vertices.pop()
 
-        # The start is the unique minimum label; the first edge is unrestricted.
-        for second in range(start + 1, graph.n):
+        # The first edge is unrestricted; each later edge alternates by bitset.
+        candidates = greater_than_start
+        while candidates:
+            bit = candidates & -candidates
+            candidates ^= bit
+            second = bit.bit_length() - 1
             visited_branches += 1
             path.append(second)
-            dfs(is_red(start, second), used | (1 << second))
+            first_colour = bool(red_masks[start] & bit)
+            dfs(first_colour, used | bit)
             path.pop()
 
-    # The DFS ordering is deterministic and each unoriented cycle appears once.
     report = {
         "schema": "rre.alternating-cycle-enumeration/v1",
         "graph_order": graph.n,
@@ -341,7 +352,7 @@ def enumerate_alternating_cycles(
         "pruning": [
             "vertices below the fixed minimum start are excluded",
             "repeated vertices are excluded by a bitset",
-            "consecutive equal edge colours are pruned immediately",
+            "opposite-colour adjacency bitsets generate only legal next vertices",
             "reverse orientation is excluded at closure",
         ],
     }
