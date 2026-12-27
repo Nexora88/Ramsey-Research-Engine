@@ -100,3 +100,11 @@ The six proof-checked K43 repair neighbourhoods from run 49083514905 are closed 
 | Main order-43 research campaign 49083514969 | In progress | No terminal result/artifact yet. |
 
 **Workflow hygiene:** Broad PR triggers caused unintended K43 reruns. Once the current runs finish, add path filters or manual dispatch to prevent documentation/Ge-audit commits from re-running closed hitting-set neighbourhoods.
+
+
+## Current audit snapshot — 2026-12-27
+
+| Experiment | Run / artifacts | Observed result | Interpretation |
+|---|---|---|---|
+| R(5,5) orders 43–46 | Run [52083753908](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52083753908); artifacts 17971960109 (43), 17971233995 (44), 17977088639 (45), 17976688817 (46) | All four jobs completed and uploaded archives. Each final summary reports DFS/SAT/SMT/cvc5/native DFS = UNKNOWN; no DRUP/Alethe proof or verified witness. | Completed workload, mathematically inconclusive. GitHub ZIP digests are recorded in `research/R55_ORDER43_46_CAMPAIGN_52083753908.md`; internal manifests and ZIP hashes still require independent audit before publication. |
+| PR #106 current head | Commit `7db4c6a4759228287f20e90a06c56f316c63fca9`; runs 52134386431, 52134386499, 52134386396, 52134386482, 52134386349 | CI, solver integration, external proof checker, switch discovery, and extension pilot succeeded. Structural coverage and two K43 repair workflows were pending without jobs at the latest poll. | Do not merge or infer campaign completion until queued workflows actually start, reach terminal state, and their artifacts/logs are audited. |
