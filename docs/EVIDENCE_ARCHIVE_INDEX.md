@@ -71,3 +71,8 @@ The merged [PR #96 evidence ledger](../EVIDENCE_PR96_2026-12-22.md) is the autho
 - [ ] Verify the local circulant census archive and source revision, then decide whether it belongs in the permanent evidence package; it is not treated as publication-grade evidence in the current manuscript.
 - [ ] Generate the versioned release only after the artifact manifest is complete.
 - [ ] Confirm Zenodo integration and DOI resolution; until then, no DOI is claimed.
+
+
+## R(5,5) order 43–46 campaign — 2026-12-27
+
+Run [52083753908](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52083753908) completed all four order-specific jobs and uploaded artifacts for orders 43–46. The final job summaries report DFS, SAT, SMT, cvc5, and native DFS as UNKNOWN for every order; no DRUP/Alethe proof or verified witness was emitted. This is a completed-but-inconclusive experiment, not a new Ramsey bound. GitHub-reported ZIP digests, artifact IDs, retention dates, and audit checklist are recorded in [the campaign report](../research/R55_ORDER43_46_CAMPAIGN_52083753908.md). The ZIPs and embedded manifests still require independent download and verification before permanent publication.
