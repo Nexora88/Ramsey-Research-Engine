@@ -64,13 +64,22 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,solvers]"
-      - name: Download selected region manifest
+      - name: Download the archived multi-candidate repair proofs
+        uses: actions/download-artifact@v4
+        with:
+          name: rre-k43-multicandidate-repair-52137406722
+          run-id: 52137406722
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: runs/source-repair
+      - name: Confirm region summary is available
         run: |
           test -f "${{ inputs.manifest_path }}"
       - name: Build exact coverage CNF, recheck local proofs, and solve union query
         run: |
           python scripts/run_repair_region_coverage.py \
             --manifest "${{ inputs.manifest_path }}" \
+            --artifact-dir runs/source-repair \
             --output-dir artifacts/repair-region-coverage \
             --drat-trim third_party/drat-trim/drat-trim \
             --conflict-budget "${{ inputs.conflict_budget }}"
