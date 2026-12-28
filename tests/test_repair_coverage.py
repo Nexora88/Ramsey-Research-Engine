@@ -7,7 +7,6 @@ from rre.repair_coverage import (
     RepairRegion,
     build_uncovered_k5_free_cnf,
     edge_variable_map,
-    is_k5_free,
     graph_from_model,
     is_k5_free,
     region_exclusion_clause,
