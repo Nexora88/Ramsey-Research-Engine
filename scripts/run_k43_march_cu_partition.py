@@ -1,12 +1,11 @@
 """Run a pinned March_cu partition audit on the full order-43 Ramsey CNF."""
 from __future__ import annotations
 
-from collections import Counter
-
 import argparse
 import json
 import subprocess
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -89,6 +88,8 @@ def main() -> None:
         "march_cu_elapsed_seconds": round(time.monotonic() - started, 3),
         "march_stdout_sha256": sha256_file(stdout_path),
         "march_stderr_sha256": sha256_file(stderr_path),
+        "march_stderr_excerpt": stderr[-12000:],
+        "march_stdout_excerpt": stdout[-4000:],
         "status": "partition_failed",
     }
 
