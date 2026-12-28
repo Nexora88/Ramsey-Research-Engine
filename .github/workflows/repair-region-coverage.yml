@@ -47,7 +47,7 @@ jobs:
           python -m ruff check rre/repair_coverage.py scripts/run_repair_region_coverage.py tests/test_repair_coverage.py
 
   global-coverage-query:
-    if: github.event_name == 'workflow_dispatch'
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -78,7 +78,7 @@ jobs:
       - name: Build exact coverage CNF, recheck local proofs, and solve union query
         run: |
           python scripts/run_repair_region_coverage.py \
-            --manifest "${{ inputs.manifest_path }}" \
+            --manifest "${{ github.event_name == 'pull_request' && 'runs/source-repair/summary.json' || inputs.manifest_path }}" \
             --artifact-dir runs/source-repair \
             --output-dir artifacts/repair-region-coverage \
             --drat-trim third_party/drat-trim/drat-trim \
