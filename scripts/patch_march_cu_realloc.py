@@ -71,6 +71,8 @@ def main() -> None:
     args = parser.parse_args()
     source = args.source
     text = source.read_text(encoding="utf-8")
+    if "#include <stddef.h>" not in text:
+        text = text.replace("#include <stdlib.h>", "#include <stdlib.h>\\n#include <stddef.h>", 1)
     if NEW in text:
         print("March_cu realloc pointer fix already applied")
         return
