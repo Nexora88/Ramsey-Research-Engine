@@ -1,4 +1,4 @@
-from itertools import combinations
+from itertools import combinations, product
 
 import pytest
 
@@ -7,6 +7,7 @@ from rre.repair_coverage import (
     RepairRegion,
     build_uncovered_k5_free_cnf,
     edge_variable_map,
+    is_k5_free,
     graph_from_model,
     is_k5_free,
     region_exclusion_clause,
@@ -67,3 +68,21 @@ def test_rejects_mismatched_orders():
     region = RepairRegion(Graph.from_edges(5, []), (0,))
     with pytest.raises(ValueError):
         build_uncovered_k5_free_cnf(6, [region])
+
+def test_coverage_cnf_matches_bruteforce_on_all_order_five_colourings():
+    source_a = Graph.from_edges(5, [(0, 1), (0, 2), (1, 2), (3, 4)])
+    source_b = Graph.from_edges(5, [(0, 3), (1, 3), (2, 4), (3, 4)])
+    regions = [RepairRegion(source_a, (0, 1)), RepairRegion(source_b, (2, 4))]
+    mapping = edge_variable_map(5)
+    cnf = build_uncovered_k5_free_cnf(5, regions)
+
+    for bits in product((False, True), repeat=len(mapping)):
+        edges = [edge for edge, bit in zip(mapping, bits, strict=True) if bit]
+        graph = Graph.from_edges(5, edges)
+        assignment = {variable: bit for variable, bit in zip(mapping.values(), bits, strict=True)}
+        formula_satisfied = all(
+            any(assignment[abs(literal)] == (literal > 0) for literal in clause)
+            for clause in cnf.clauses
+        )
+        expected = is_k5_free(graph) and not any(region.contains(graph) for region in regions)
+        assert formula_satisfied == expected
