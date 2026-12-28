@@ -66,3 +66,8 @@ The next attempt should checkpoint at a finer granularity (per source graph and 
 ## Interpretation
 
 This batch is useful progress: six bounded regions have proof-checked exclusions, and the exact larger repair attempt has measured a much larger search budget without resolving the candidate. But the campaign has not produced a new Ramsey bound, a verified K43 witness, or an unrestricted K43 impossibility proof. The established interval remains unchanged.
+
+
+## Raw evidence pointer for the six restricted UNSAT results
+
+The multi-candidate archive from run [52137406722](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52137406722) is artifact ID `17990745505` (approximately 517 MB), GitHub ZIP SHA-256 `8d6d003b69c2224372bdb83954fa9af1b55a06d2a1d9e9d3ab4e8d8e68060235`. The six candidates reported with restricted-neighbourhood UNSAT and proof verification are: `archived-best`, `circulant-sa-03`, `circulant-sa-11`, `circulant-sa-02`, `circulant-sa-06`, and `circulant-sa-08`. The two UNKNOWN candidates are `circulant-sa-10` and `circulant-sa-09`. The four attempt-cap candidates are `circulant-sa-01`, `circulant-sa-07`, `circulant-sa-05`, and `circulant-sa-04`. For each of the six proof-bearing entries, the prior local audit recomputed CNF and DRUP file SHA-256 values and matched the archive manifest. That hash audit is not a substitute for a fresh independent DRAT-trim rerun.
