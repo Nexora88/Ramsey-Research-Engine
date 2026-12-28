@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       manifest_path:
-        description: Repository-relative rre.repair-region-manifest/v1 JSON manifest
+        description: Input manifest; default uses the archived proof-bearing K43 repair summary
         required: true
         default: runs/source-repair/summary.json
         type: string
@@ -74,7 +74,7 @@ jobs:
           path: runs/source-repair
       - name: Confirm region summary is available
         run: |
-          test -f "${{ inputs.manifest_path }}"
+          test -f "${{ github.event_name == 'pull_request' && 'runs/source-repair/summary.json' || inputs.manifest_path }}"
       - name: Build exact coverage CNF, recheck local proofs, and solve union query
         run: |
           python scripts/run_repair_region_coverage.py \
@@ -82,7 +82,7 @@ jobs:
             --artifact-dir runs/source-repair \
             --output-dir artifacts/repair-region-coverage \
             --drat-trim third_party/drat-trim/drat-trim \
-            --conflict-budget "${{ inputs.conflict_budget }}"
+            --conflict-budget "${{ inputs.conflict_budget || '100000000' }}"
       - name: Upload coverage CNF, witness/proof, audit and hashes
         if: always()
         uses: actions/upload-artifact@v4
