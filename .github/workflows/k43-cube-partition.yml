@@ -6,6 +6,7 @@ on:
     paths:
       - "rre/cube_and_conquer.py"
       - "scripts/run_k43_march_cu_partition.py"
+      - "scripts/run_k43_dual_cube_solvers.py"
       - ".github/workflows/k43-cube-partition.yml"
   workflow_dispatch:
     inputs:
@@ -13,6 +14,11 @@ on:
         description: March_cu wall-clock budget
         required: true
         default: "18000"
+        type: string
+      solver_timeout_seconds:
+        description: Per-solver timeout for each cube
+        required: true
+        default: "1800"
         type: string
 
 permissions:
@@ -63,11 +69,37 @@ jobs:
             --march-cu third_party/CnC/march_cu/march_cu \
             --output-dir artifacts/k43-march-cu-partition \
             --timeout-seconds "${{ inputs.timeout_seconds || '18000' }}"
-      - name: Upload raw partition, coverage certificate, logs and hashes
+      - name: Build pinned CaDiCaL and Kissat
+        if: success()
+        run: |
+          git clone https://github.com/arminbiere/cadical.git third_party/cadical
+          git -C third_party/cadical checkout e4d9bd93af444c6575a908a24da2c4130cb2a1c7
+          (cd third_party/cadical && ./configure && make -j2)
+          git clone https://github.com/arminbiere/kissat.git third_party/kissat
+          git -C third_party/kissat checkout 8af8e56f174b778aef3aa45af9f739b2a5f492c2
+          (cd third_party/kissat && ./configure && make -j2)
+          ./third_party/cadical/build/cadical --version
+          ./third_party/kissat/build/kissat --version
+          sha256sum third_party/cadical/build/cadical third_party/kissat/build/kissat
+      - name: Solve every exhaustive cube independently with CaDiCaL and Kissat
+        if: success()
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/run_k43_dual_cube_solvers.py \
+            --parent-cnf runs/k43-parent/parent/n43/run-001/sat/r55-43.cnf \
+            --partition artifacts/k43-march-cu-partition/march-cubes.icnf \
+            --cadical third_party/cadical/build/cadical \
+            --kissat third_party/kissat/build/kissat \
+            --output-dir artifacts/k43-dual-cube-solvers \
+            --timeout-seconds "${{ inputs.solver_timeout_seconds || '1800' }}"
+      - name: Upload raw partition, dual-solver results, logs and hashes
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rre-k43-march-cu-partition-${{ github.run_id }}
-          path: artifacts/k43-march-cu-partition/
+          path: |
+            artifacts/k43-march-cu-partition/
+            artifacts/k43-dual-cube-solvers/
           if-no-files-found: warn
           retention-days: 90
