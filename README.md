@@ -28,6 +28,7 @@ A SAT model is accepted as a witness only after complete graph reconstruction an
 
 | Area | Document |
 |---|---|
+| Latest verified research snapshot (28 Dec 2026) | [Research and evidence status](docs/RESEARCH_STATUS_2026-12-28.md) |
 | Research question, authorship and scope | [Academic research profile](docs/ACADEMIC_RESEARCH_PROFILE.md) |
 | Software and methods manuscript | [Working manuscript](paper/RRE_COMPUTATIONAL_FRAMEWORK.md) |
 | JOSS-style software paper | [paper.md](paper/paper.md) |
