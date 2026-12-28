@@ -96,3 +96,25 @@ The SHA-256 values above were recomputed from the downloaded ZIP bytes in this a
 ## Interpretation
 
 The fresh 328-core audit is a genuine reproducibility result; the corrected energy campaign fixes a real methodology defect; and the ten-core extension pilot provides 20 additional proof-checked, bounded exclusions. The switch and Kempe searches yielded no new K42 representatives. The larger K43 repair and structural coverage campaigns have not yet supplied a general result. None of these findings changes the known Ramsey interval or proves unrestricted K43 impossibility.
+
+## Latest PR-head evidence addendum — 2026-12-28
+
+Latest audited PR head: 9b1f103a604e4af443a2a3603e6762aa440b523a (PR #106 remains open, draft, and unmerged).
+
+### Latest CI and supporting workflows
+
+- CI run https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52309930345: all seven jobs completed successfully, including the Linux/Windows Python test matrix, lint, corrected K42 energy campaign, Kempe campaign, independent McKay proof audit, and 656-row inventory generation.
+- Independent McKay audit artifact 18057130716: ZIP SHA-256 fc52692feafe8ff846d8dc64009bfb00022fd8442674f2d3a844a08ae3e7f6b3. Standalone implementation (no RRE imports) independently rebuilt 328/328 CNFs with exact hash matches and freshly verified 328/328 DRAT proofs; zero failures; 49.184 seconds.
+- Corrected energy artifact 18054829784: ZIP SHA-256 13619e47e2e21defb811168a70c57ed658bb012cac3dbb322d2dd67329398591. The embedded energy JSON hash matches its manifest. Across 12 shared starts and 3,000 proposals per family, all 9,000 proposals were valid. Accepted moves: four-cycle 477, Kempe-cycle 137, multi-edge 604. Best energy was 10; no zero-energy graph was found. Sampled local minima were 3/12, 7/12, and 1/12 respectively; escape successes were 1/3, 1/7, and 1/1. These are bounded randomized measurements, not exhaustive neighbourhood proofs.
+- Kempe artifact 18057270088: ZIP SHA-256 4699b514a875a0207d5cab52466518b5f861996bdb7f9a72b0c35a37a697daae. The 500-trial log records 166 four-cycles, 157 six-cycles, and 177 eight-cycles; all 500 switched graphs were rejected by the exact verifier with a monochromatic K5 witness; zero new canonical K42 classes.
+- Single-vertex-cut discovery run https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52309930383, artifact 18055308229, ZIP SHA-256 d2959077f401c0ae6fab6707dd2cc2da5e73cd39c597fdab4fa996aae527db5d: 13,776 cut transformations (328 source records × 42 vertices), all 13,776 rejected by the exact K5 verifier; zero valid candidates and zero new representatives.
+- 656-row oriented inventory artifact 18054789283, ZIP SHA-256 733216e946b68bba25684f56c35a3179ae0d7b73fbdad6b867cee63b7b5a248e: 328 source records plus their 328 colour complements. Inventory and graph6 hashes match the manifest; complement involution, graph6 round-trip, and both verifiers pass for every oriented record. This validates the supplied corpus and its complements, not catalogue completeness.
+- 42-to-43 extension pilot run https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52309930378, artifact 18056816861, ZIP SHA-256 3e2cccfce92349842193c62b44c1b3bb1147cc60791f1f258fa8e9768470ed76: ten selected cores under baseline encoding and the same ten with neighbourhood interval constraints. All 20 CNFs and DRUP files match their manifests; all 20 results are UNSAT and externally DRAT-trim verified. This remains a ten-core pilot over the supplied corpus, not a proof over every possible K42 core.
+
+### Current long-running research jobs
+
+At the latest poll, the new-head runs below were pending and had no jobs yet: exact K43 repair https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52309930313, multi-candidate repair https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52309930397, and Gauthier/gluing/cycle coverage https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52309930451. Do not infer any result until their jobs start, finish, and raw artifacts are audited. The earlier structural run https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52137406754 was cancelled by a runner shutdown signal before the campaign command completed; upload was skipped and it produced no certificates.
+
+### Interpretation
+
+The strongest reproducibility result is now the fresh 328/328 independent fixed-core CNF rebuild and DRAT re-verification. The ten-core extension pilot adds 20 more bounded proof-checked exclusions. The energy search is methodologically repaired and all move proposals are valid, but its best energy remains 10. Kempe and cut-switch discovery have zero yield under their tested families. The exact K43 repair remains UNKNOWN and the structural campaign still needs a complete run. No result changes 43 ≤ R(5,5) ≤ 46 or proves unrestricted K43 impossibility.
