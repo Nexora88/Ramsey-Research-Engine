@@ -43,6 +43,11 @@ def main() -> None:
     started = time.monotonic()
     timed_out = False
     try:
+        import resource
+
+        def _unlimited_stack() -> None:
+            resource.setrlimit(resource.RLIMIT_STACK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
+
         process = subprocess.run(
             [str(args.march_cu), str(args.parent_cnf), "-o", str(partition_path)],
             check=False,
@@ -51,6 +56,7 @@ def main() -> None:
             encoding="utf-8",
             errors="replace",
             timeout=args.timeout_seconds,
+            preexec_fn=_unlimited_stack,
         )
         return_code: int | None = process.returncode
         stdout, stderr = process.stdout or "", process.stderr or ""
