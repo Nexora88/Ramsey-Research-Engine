@@ -1,4 +1,4 @@
-from itertools import combinations, product
+from itertools import combinations
 
 import pytest
 
@@ -36,7 +36,6 @@ def test_exclusion_clause_is_false_inside_and_true_outside():
     edge = region.fixed_edges[0]
     changed_edges = set(map(tuple, source.edges()))
     changed_edges.symmetric_difference_update({edge})
-    outside = Graph.from_edges(5, changed_edges)
     outside_model = {
         variable if (u, v) in changed_edges else -variable
         for (u, v), variable in edge_variable_map(5).items()
