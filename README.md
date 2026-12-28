@@ -124,7 +124,7 @@ The 328-core McKay collection is not claimed to be complete. Solver output is no
 
 ## Citing and archiving RRE
 
-The repository provides [CITATION.cff](CITATION.cff), [BibTeX references](REFERENCES.bib), and [Zenodo deposition metadata](.zenodo.json). The repository has not yet established a verified version-specific Zenodo DOI. A DOI must not be quoted until Zenodo confirms a deposit for an immutable, versioned GitHub Release.
+The repository provides [CITATION.cff](CITATION.cff), [BibTeX references](REFERENCES.bib), and [Zenodo deposition metadata](.zenodo.json). See [Zenodo release setup](docs/ZENODO_RELEASE.md) for the one-time GitHub connection and versioned DOI workflow. The repository has not yet established a verified version-specific Zenodo DOI. A DOI must not be quoted until Zenodo confirms a deposit for an immutable, versioned GitHub Release.
 
 Before publication, freeze the source commit, preserve raw inputs/formulas/proofs/logs/manifests, verify all checksums, publish the evidence package as a versioned release, deposit that release in Zenodo, and cite the DOI assigned to that exact version. Temporary GitHub Actions artifacts are not a permanent archive.
 
