@@ -6,6 +6,7 @@ on:
     paths:
       - "rre/cube_and_conquer.py"
       - "scripts/run_k43_march_cu_partition.py"
+      - "scripts/patch_march_cu_realloc.py"
       - "scripts/run_k43_dual_cube_solvers.py"
       - ".github/workflows/k43-cube-partition.yml"
   workflow_dispatch:
