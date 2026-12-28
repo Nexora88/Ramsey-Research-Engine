@@ -1,5 +1,8 @@
 # Zenodo release and DOI workflow
 
+> **Current repository status (28 December 2026):** The `Nexora88/Ramsey-Research-Engine` repository is already enabled in Zenodo's GitHub integration. GitHub currently has no published releases, so Zenodo has not yet minted a version-specific DOI. Do not create the first archival release until the intended source revision and its research evidence have passed review.
+
+
 RRE already includes `.zenodo.json` and `CITATION.cff`. These files provide deposition and citation metadata; they do **not** connect a GitHub repository to a Zenodo account or create a DOI by themselves.
 
 ## One-time account connection
