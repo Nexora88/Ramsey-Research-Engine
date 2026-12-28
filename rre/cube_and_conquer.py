@@ -19,7 +19,6 @@ from pathlib import Path
 from typing import Any
 
 from .external_proof import verify_with_drat_trim
-from .proof import read_dimacs
 
 
 def sha256_file(path: str | Path) -> str:
@@ -170,23 +169,51 @@ def verify_cube_partition(
         "partition_kind": "variable-depth-disjoint-exhaustive",
     }
 
+def read_dimacs_header(path: str | Path) -> tuple[int, int]:
+    """Read only DIMACS dimensions without loading a large CNF into memory."""
+    with Path(path).open(encoding="ascii") as stream:
+        for line_number, raw in enumerate(stream, start=1):
+            line = raw.strip()
+            if not line or line.startswith("c"):
+                continue
+            fields = line.split()
+            if len(fields) != 4 or fields[:2] != ["p", "cnf"]:
+                raise ValueError(f"invalid DIMACS header on line {line_number}")
+            variables, clauses = int(fields[2]), int(fields[3])
+            if variables < 0 or clauses < 0:
+                raise ValueError("negative DIMACS dimensions")
+            return variables, clauses
+    raise ValueError("missing DIMACS header")
+
+
 def write_child_cnf(
     parent_cnf: str | Path, assumptions: Sequence[int], output_cnf: str | Path
 ) -> str:
-    """Write parent CNF plus cube assumptions as unit clauses; return its SHA-256."""
-    variable_count, clauses = read_dimacs(parent_cnf)
+    """Stream parent CNF plus cube unit clauses without materializing its clauses."""
+    variable_count, clause_count = read_dimacs_header(parent_cnf)
     if any(type(lit) is not int or lit == 0 or abs(lit) > variable_count for lit in assumptions):
         raise ValueError("cube contains an invalid DIMACS literal")
     if len({abs(lit) for lit in assumptions}) != len(assumptions):
         raise ValueError("cube assigns a variable more than once")
     target = Path(output_cnf)
     target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("w", encoding="ascii", newline="\n") as stream:
-        stream.write(f"p cnf {variable_count} {len(clauses) + len(assumptions)}\n")
-        for clause in clauses:
-            stream.write(" ".join(map(str, clause)) + " 0\n")
+    header_written = False
+    with Path(parent_cnf).open(encoding="ascii") as source, target.open(
+        "w", encoding="ascii", newline="\\n"
+    ) as destination:
+        for raw in source:
+            stripped = raw.strip()
+            if not header_written and stripped.startswith("p"):
+                destination.write(
+                    f"p cnf {variable_count} {clause_count + len(assumptions)}\\n"
+                )
+                header_written = True
+            else:
+                destination.write(raw)
+        if not header_written:
+            raise ValueError("missing DIMACS header")
         for literal in assumptions:
-            stream.write(f"{literal} 0\n")
+            destination.write(f"{literal} 0\\n")
     return sha256_file(target)
 
 
@@ -208,7 +235,7 @@ def verify_cube_campaign(
     parent = (manifest_file.parent / manifest["parent_cnf"]).resolve()
     if not parent.is_file() or sha256_file(parent) != manifest.get("parent_sha256"):
         raise ValueError("parent CNF is missing or its SHA-256 does not match")
-    variable_count, _ = read_dimacs(parent)
+    variable_count, _ = read_dimacs_header(parent)
     expected = enumerate_cubes(manifest.get("split_variables", []), variable_count)
     records = manifest.get("cubes")
     if not isinstance(records, list) or len(records) != len(expected):
