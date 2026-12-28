@@ -24,6 +24,13 @@ A cache hit points to the original immutable record and artifact. It is not a ne
 | PR #84 K43 jobs | Runs 49093263927, 49093263905, 49093263874 | Research campaign and repair workflows | Pending at last inspection | No conclusions until terminal status and artifact review |
 | K42 oriented inventory | Run 49093263896; artifact 16667880564 | 328 supplied graphs + their colour complements | 656 oriented records; all source/complement records passed round-trip and independent/RRE verification | 656 is not 656 independent isomorphism classes; catalogue remains incomplete/unknown |
 
+## Latest 2026-12-28 records
+
+
+| K42 single-vertex-cut switch discovery | [Run 52369659326](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659326); artifact 18079843820; commit `830b30ae3958076587ea4ef01fcd3c282187794a` | All 328 supplied order-42 records and every one-vertex cut toggle (13,776 attempts) | 13,776 rejected by exact K5 verifier; 0 valid candidates; 0 new representatives; 0 duplicates | The tested switch family yielded no valid candidate. This does not establish catalogue completeness, rule out other transformations, or alter the known Ramsey interval. ZIP SHA-256: `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf`; manifest SHA-256: `81aa4b7764cb7173a195590e4e1f85c463066e1924a7739e67d30355cb3cf697`. |
+| K43 full-CNF March_cu partition retry | [Run 52369659273](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659273) | Exact 903-variable / 1,925,196-clause parent CNF; pinned March_cu with ASAN/UBSAN and RRE pointer-rebasing patch | In progress at 2026-12-28 19:35 UTC; no partition or child-solver result accepted yet | Not evidence of SAT or UNSAT. Do not claim full coverage until the partition verifier passes and every cube has two independent terminal solver outcomes. |
+| External DRAT-trim smoke check | [Run 52369659344](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659344) | 10-variable / 12-clause forced-red K5 toy CNF | Internal checker and DRAT-trim accepted the one-line proof; 6 targeted tests passed; Ruff failed on two lint findings | Only a tiny proof-pipeline smoke test. Not K43 evidence. Ruff findings were corrected in later commits; re-run pending. |
+
 ## Archived K43–K45 artifacts
 Run 48963988170 recorded:
 | Order | Artifact ID | Bytes | Status |
