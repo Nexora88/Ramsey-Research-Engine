@@ -43,7 +43,7 @@ def load_regions(
         raise ValueError("unsupported repair-region manifest schema")
     if source_summary and artifact_dir is None:
         raise ValueError("artifact_dir is required when importing a multi-candidate campaign summary")
-    n = manifest.get("order")
+    n = 43 if source_summary else manifest.get("order")
     if type(n) is not int or n < 5:
         raise ValueError("manifest order must be an integer >= 5")
     if source_summary:
@@ -61,7 +61,8 @@ def load_regions(
     audits: list[dict[str, Any]] = []
     for index, entry in entries:
         name = str(entry.get("candidate", entry.get("id", f"region-{index:04d}")))
-        graph = Graph.from_edges(n, [tuple(edge) for edge in entry["red_edges" if source_summary else "source_red_edges"]])
+        edge_field = "red_edges" if source_summary else "source_red_edges"
+        graph = Graph.from_edges(n, [tuple(edge) for edge in entry[edge_field]])
         repair = entry.get("repair", {})
         movable_vertices = repair.get("movable_vertices", entry.get("movable_vertices", []))
         region = RepairRegion(graph, tuple(movable_vertices))
