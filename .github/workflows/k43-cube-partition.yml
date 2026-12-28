@@ -56,7 +56,7 @@ jobs:
           sudo apt-get install -y build-essential git gdb
           git clone https://github.com/marijnheule/CnC.git third_party/CnC
           git -C third_party/CnC checkout 705b60c6491ef2b61988b3ce6ac674be1b90571d
-          make -C third_party/CnC/march_cu clean
+          rm -f third_party/CnC/march_cu/*.o third_party/CnC/march_cu/march_cu
           make -C third_party/CnC/march_cu CC='gcc -std=gnu17' CFLAGS='-O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-strict-aliasing -Wall -DNDEBUG -fcommon' -j2
           sha256sum third_party/CnC/march_cu/march_cu
       - name: Run pinned March_cu and verify exact partition coverage
