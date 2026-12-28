@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Apply the RRE-owned realloc pointer-rebasing fix to pinned March_cu.
 
 The upstream microsat database stores solver arrays inside S->DB. When realloc
