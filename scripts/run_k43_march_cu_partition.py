@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import argparse
-from collections import Counter
 import json
-from pathlib import Path
 import subprocess
 import time
+from collections import Counter
+from pathlib import Path
 from typing import Any
 
 from rre.cube_and_conquer import (
