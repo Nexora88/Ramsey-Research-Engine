@@ -5,6 +5,7 @@ import argparse
 import json
 import subprocess
 import time
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -69,21 +70,20 @@ def main() -> None:
     coverage = verify_cube_partition(cubes, variable_count=variables)
     selected = cubes if args.max_cubes == 0 else cubes[:args.max_cubes]
     output = args.output_dir
-    children_dir = output / "children"
     logs_dir = output / "logs"
-    children_dir.mkdir(parents=True, exist_ok=True)
     logs_dir.mkdir(parents=True, exist_ok=True)
 
     results: list[dict[str, Any]] = []
     for index, assumptions in enumerate(selected):
-        child = children_dir / f"cube-{index:08d}.cnf"
-        child_hash = write_child_cnf(args.parent_cnf, assumptions, child)
-        cadical = run_solver(args.cadical, child, args.timeout_seconds, logs_dir / f"cube-{index:08d}.cadical.log")
-        kissat = run_solver(args.kissat, child, args.timeout_seconds, logs_dir / f"cube-{index:08d}.kissat.log")
+        with tempfile.TemporaryDirectory(prefix=f"rre-k43-cube-{index:08d}-", dir=output) as temporary:
+            child = Path(temporary) / "child.cnf"
+            child_hash = write_child_cnf(args.parent_cnf, assumptions, child)
+            cadical = run_solver(args.cadical, child, args.timeout_seconds, logs_dir / f"cube-{index:08d}.cadical.log")
+            kissat = run_solver(args.kissat, child, args.timeout_seconds, logs_dir / f"cube-{index:08d}.kissat.log")
         same = cadical["status"] == kissat["status"] and cadical["status"] in {"SAT", "UNSAT"}
         results.append({
             "cube_index": index, "assumptions": list(assumptions),
-            "child_cnf": child.relative_to(output).as_posix(),
+            "child_cnf": "reproducible temporary: exact parent CNF plus listed assumptions",
             "child_cnf_sha256": child_hash,
             "cadical": cadical, "kissat": kissat,
             "independent_agreement": same,
