@@ -57,7 +57,7 @@ def load_regions(manifest_path: Path, checker: Path, work: Path) -> tuple[int, l
 
         # Rebuild the exact candidate-local formula from the declared graph and movable set.
         rebuilt_dir = work / "rebuilt-local" / name
-        rebuilt, _, _ = build_repair_cnf(
+        _rebuilt, _, _ = build_repair_cnf(
             graph, list(region.movable_vertices), monochromatic_k5s(graph), rebuilt_dir
         )
         rebuilt_path = rebuilt_dir / "repair.cnf"
