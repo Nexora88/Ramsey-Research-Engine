@@ -199,13 +199,13 @@ def write_child_cnf(
     target.parent.mkdir(parents=True, exist_ok=True)
     header_written = False
     with Path(parent_cnf).open(encoding="ascii") as source, target.open(
-        "w", encoding="ascii", newline="\\n"
+        "w", encoding="ascii", newline="\n"
     ) as destination:
         for raw in source:
             stripped = raw.strip()
             if not header_written and stripped.startswith("p"):
                 destination.write(
-                    f"p cnf {variable_count} {clause_count + len(assumptions)}\\n"
+                    f"p cnf {variable_count} {clause_count + len(assumptions)}\n"
                 )
                 header_written = True
             else:
@@ -213,7 +213,7 @@ def write_child_cnf(
         if not header_written:
             raise ValueError("missing DIMACS header")
         for literal in assumptions:
-            destination.write(f"{literal} 0\\n")
+            destination.write(f"{literal} 0\n")
     return sha256_file(target)
 
 
@@ -429,7 +429,7 @@ def verify_march_cu_lrat_campaign(
     parent = (manifest_file.parent / manifest["parent_cnf"]).resolve()
     if not parent.is_file() or sha256_file(parent) != manifest.get("parent_sha256"):
         raise ValueError("parent CNF is missing or its SHA-256 does not match")
-    variable_count, _ = read_dimacs(parent)
+    variable_count, _ = read_dimacs_header(parent)
 
     partition_file = (manifest_file.parent / manifest["partition_file"]).resolve()
     if (
