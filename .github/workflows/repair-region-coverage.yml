@@ -6,7 +6,7 @@ on:
       manifest_path:
         description: Repository-relative rre.repair-region-manifest/v1 JSON manifest
         required: true
-        default: research/repair-region-manifest.json
+        default: runs/source-repair/summary.json
         type: string
       conflict_budget:
         description: Glucose conflict budget for the global coverage query
