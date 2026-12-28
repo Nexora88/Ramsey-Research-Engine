@@ -31,27 +31,51 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_regions(manifest_path: Path, checker: Path, work: Path) -> tuple[int, list[RepairRegion], list[dict[str, Any]]]:
+def load_regions(
+    manifest_path: Path,
+    checker: Path,
+    work: Path,
+    artifact_dir: Path | None = None,
+) -> tuple[int, list[RepairRegion], list[dict[str, Any]]]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("schema") != "rre.repair-region-manifest/v1":
+    source_summary = manifest.get("schema") == "rre.k43.multicandidate-hitting-set-repair"
+    if not source_summary and manifest.get("schema") != "rre.repair-region-manifest/v1":
         raise ValueError("unsupported repair-region manifest schema")
+    if source_summary and artifact_dir is None:
+        raise ValueError("artifact_dir is required when importing a multi-candidate campaign summary")
     n = manifest.get("order")
     if type(n) is not int or n < 5:
         raise ValueError("manifest order must be an integer >= 5")
-    entries = manifest.get("regions")
-    if not isinstance(entries, list) or not entries:
-        raise ValueError("manifest must contain at least one region")
+    if source_summary:
+        entries = [
+            (index, entry)
+            for index, entry in enumerate(manifest.get("candidates", []), start=1)
+            if entry.get("status") == "restricted_neighbourhood_unsat_verified"
+        ]
+    else:
+        entries = [(index, entry) for index, entry in enumerate(manifest.get("regions", []), start=1)]
+    if not entries:
+        raise ValueError("manifest must contain at least one proof-bearing region")
 
     regions: list[RepairRegion] = []
     audits: list[dict[str, Any]] = []
-    for index, entry in enumerate(entries):
-        name = str(entry.get("id", f"region-{index:04d}"))
-        graph = Graph.from_edges(n, [tuple(edge) for edge in entry["source_red_edges"]])
-        region = RepairRegion(graph, tuple(entry["movable_vertices"]))
-        if graph.digest() != entry.get("source_graph_sha256"):
+    for index, entry in entries:
+        name = str(entry.get("candidate", entry.get("id", f"region-{index:04d}")))
+        graph = Graph.from_edges(n, [tuple(edge) for edge in entry["red_edges" if source_summary else "source_red_edges"]])
+        repair = entry.get("repair", {})
+        movable_vertices = repair.get("movable_vertices", entry.get("movable_vertices", []))
+        region = RepairRegion(graph, tuple(movable_vertices))
+        expected_digest = entry.get("graph_sha256", entry.get("source_graph_sha256"))
+        if graph.digest() != expected_digest:
             raise ValueError(f"{name}: source graph digest mismatch")
-        local_cnf = Path(entry["local_cnf"])
-        local_proof = Path(entry["local_proof"])
+        if source_summary:
+            assert artifact_dir is not None
+            candidate_dir = artifact_dir / f"candidate-{index:02d}"
+            local_cnf = candidate_dir / "repair.cnf"
+            local_proof = candidate_dir / "repair.drup"
+        else:
+            local_cnf = Path(entry["local_cnf"])
+            local_proof = Path(entry["local_proof"])
         if not local_cnf.is_file() or not local_proof.is_file():
             raise FileNotFoundError(f"{name}: local CNF and proof files are required")
 
@@ -90,6 +114,7 @@ def load_regions(manifest_path: Path, checker: Path, work: Path) -> tuple[int, l
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--artifact-dir", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--drat-trim", type=Path, required=True)
     parser.add_argument("--conflict-budget", type=int, default=100_000_000)
@@ -101,7 +126,7 @@ def main() -> None:
     output = args.output_dir
     output.mkdir(parents=True, exist_ok=True)
     n, regions, local_audits = load_regions(
-        args.manifest, args.drat_trim, output / "validation"
+        args.manifest, args.drat_trim, output / "validation", args.artifact_dir
     )
     cnf = build_uncovered_k5_free_cnf(n, regions)
     cnf_path = output / "uncovered-k5-free.cnf"
