@@ -100,3 +100,8 @@ The six proof-checked K43 repair neighbourhoods from run 49083514905 are closed 
 | Main order-43 research campaign 49083514969 | In progress | No terminal result/artifact yet. |
 
 **Workflow hygiene:** Broad PR triggers caused unintended K43 reruns. Once the current runs finish, add path filters or manual dispatch to prevent documentation/Ge-audit commits from re-running closed hitting-set neighbourhoods.
+
+
+## Latest archived experiments
+
+| K42 one-vertex-cut switch discovery | [Run 52369659326](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659326); artifact `18079843820` | 328 supplied order-42 records; 13,776 single-vertex-cut switch attempts | 13,776 rejected by exact K5 verifier; 0 valid candidates; 0 new canonical representatives; 0 duplicates | Negative result for this tested transformation family only; does not establish catalogue completeness or rule out other transformations. ZIP SHA-256: `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf`; manifest SHA-256: `81aa4b7764cb7173a195590e4e1f85c463066e1924a7739e67d30355cb3cf697`. |
