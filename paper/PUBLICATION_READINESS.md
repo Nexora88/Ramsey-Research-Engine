@@ -1,6 +1,6 @@
 # Publication Readiness — Ramsey Research Engine
 
-**Reviewed snapshot:** 8153a87e5b5f7dc268a2c021fa0cd8fe6223e5e0 (23 December 2026)  
+**Reviewed snapshot:** 29 December 2026; see [dated research snapshot](../docs/RESEARCH_STATUS_2026-12-29.md)  
 **Repository:** https://github.com/Nexora88/Ramsey-Research-Engine  
 **Manuscript:** [RRE computational framework](RRE_COMPUTATIONAL_FRAMEWORK.md)  
 **Status:** working draft; not peer reviewed; no DOI claimed.
@@ -50,7 +50,7 @@ The Ge et al. Example 6.2 count discrepancy remains a provisional example-level 
 
 ## Zenodo and release readiness
 
-The repository already contains .zenodo.json and CITATION.cff. These are metadata inputs, not proof that the Zenodo integration is enabled. No DOI is currently asserted. The PR #96 evidence ledger records temporary Actions artifact IDs and expiry dates. The manual-only immutable-release workflow is wired to run both the original evidence archiver and the PR #96 archiver, combine their indexes and checksums, and publish the validated ZIP packages. The workflow has deliberately not been dispatched during this documentation phase; a successful permanent release/deposit has not yet been verified.
+The repository contains .zenodo.json and CITATION.cff, and the repository is already enabled in Zenodo's GitHub integration. No version-specific DOI has yet been verified; do not assert one until Zenodo ingests a reviewed GitHub Release and the record is checked. The PR #96 evidence ledger records temporary Actions artifact IDs and expiry dates. The manual-only immutable-release workflow is wired to run both the original evidence archiver and the PR #96 archiver, combine their indexes and checksums, and publish the validated ZIP packages. The workflow has deliberately not been dispatched during this documentation phase; a successful permanent release/deposit has not yet been verified.
 
 The next archive operation must download the exact listed artifacts, compare GitHub API digests and ZIP SHA-256 values, validate embedded manifests/proofs, and publish the unchanged evidence. Do not launch research workflows or tests as part of this preparation step.
 
@@ -74,3 +74,10 @@ References:
 - JOSS submission requirements: https://joss.readthedocs.io/en/latest/submitting.html
 - Journal of Graph Theory: https://onlinelibrary.wiley.com/page/journal/10970118/homepage/productinformation.html
 - Experimental Mathematics: https://www.tandfonline.com/journals/uexm20
+
+
+## Current publication gate — 29 December 2026
+
+The latest dated research snapshot is [RESEARCH_STATUS_2026-12-29.md](../docs/RESEARCH_STATUS_2026-12-29.md). It records the 13,776-attempt K42 switch-family negative result with artifact and manifest digests, and explicitly states the limits of that result. The unrestricted K43 Cube-and-Conquer campaign remains incomplete; no global K43 exclusion or new Ramsey bound is claimed. The publication manuscript must not imply otherwise.
+
+The main-branch documentation update is not a scientific release, peer review, or proof validation. Keep the software/methods paper and any future mathematical-result paper separate. A public preprint should include the exact frozen commit and permanent evidence archive, not temporary Actions artifact links alone.
