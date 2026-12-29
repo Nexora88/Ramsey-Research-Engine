@@ -13,6 +13,7 @@ RRE is an open-source research codebase for finite graph experiments, currently 
 | Citation metadata | [CITATION.cff](CITATION.cff) |
 | Archival metadata | [.zenodo.json](.zenodo.json) |
 | Manuscript | [RRE computational framework](paper/RRE_COMPUTATIONAL_FRAMEWORK.md) |
+| Current research snapshot | [Research and publication status — 29 Dec 2026](docs/RESEARCH_STATUS_2026-12-29.md) |
 | Publication assessment | [Publication readiness](paper/PUBLICATION_READINESS.md) |
 
 > **Scientific status.** The established interval used by this project is $43 \leq R(5,5) \leq 46$. RRE has not solved $R(5,5)$ and does not claim a new global bound. The unrestricted order-43 search recorded to date is inconclusive.
