@@ -1,14 +1,13 @@
 """Run a pinned March_cu partition audit on the full order-43 Ramsey CNF."""
 from __future__ import annotations
 
-from collections import Counter
-from pathlib import Path
-from typing import Any
-
 import argparse
 import json
 import subprocess
 import time
+from collections import Counter
+from pathlib import Path
+from typing import Any
 
 from rre.cube_and_conquer import (
     parse_march_cu_cubes,
