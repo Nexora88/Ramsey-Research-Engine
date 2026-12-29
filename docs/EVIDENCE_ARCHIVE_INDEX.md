@@ -1,12 +1,13 @@
 # RRE research evidence archive index
 
-**Snapshot date:** 2026-12-23 (historical artifact inventory; verify retention at release time)  
+**Snapshot date:** 2026-12-29 (includes the verified K42 switch-family artifact; verify retention at release time)  
 **Repository:** https://github.com/Nexora88/Ramsey-Research-Engine  
 **Scientific status:** the known interval remains \(43 \le R(5,5) \le 46\). None of the benchmark artifacts below establishes a new Ramsey-number bound.
 
 ## Verified evidence packages
 
 | Package | Workflow / source | Artifact ID | SHA-256 | Current retention |
+| K42 one-vertex-cut switch family | [Run 52369659326](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659326) | 18079843820 | `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf` | Verify actual retention in GitHub before release |
 |---|---|---:|---|---|
 | 328 McKay fixed-core extensions | [Run 47616472533](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/47616472533), commit `6ae61ab467662b37257986db81027dbe6d084ae9` | 15973308634 | `b10d8a2b170c4e0247a92002d1be7bb059e1a0153f5417a2ad10d7c1549c5943` | 2027-01-05 |
 | K43 five-engine research campaign | [Run 47636792582](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/47636792582), RRE revision `f35a9fe07b8c631e956c21898ae0253fc83bff09` | 15991257985 | `e8556dfdec3f918c8897fde8713ee6b178fb344e16eeb9cbbda60c7519057b96` | 2027-01-05 |
@@ -71,3 +72,8 @@ The merged [PR #96 evidence ledger](../EVIDENCE_PR96_2026-12-22.md) is the autho
 - [ ] Verify the local circulant census archive and source revision, then decide whether it belongs in the permanent evidence package; it is not treated as publication-grade evidence in the current manuscript.
 - [ ] Generate the versioned release only after the artifact manifest is complete.
 - [ ] Confirm Zenodo integration and DOI resolution; until then, no DOI is claimed.
+
+
+### K42 one-vertex-cut switch family — 29 December 2026
+
+Run [52369659326](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659326) tested 13,776 single-vertex-cut switch attempts across 328 supplied order-42 records. The exact K5 verifier rejected all 13,776; there were zero valid candidates, zero new canonical representatives, and zero duplicates. Artifact ID: `18079843820`. ZIP SHA-256: `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf`. Manifest SHA-256: `81aa4b7764cb7173a195590e4e1f85c463066e1924a7739e67d30355cb3cf697`. This is a negative result for the tested switch family only; it does not establish catalogue completeness or exclude other transformations. Verify artifact availability and retention again before preparing a permanent release.
