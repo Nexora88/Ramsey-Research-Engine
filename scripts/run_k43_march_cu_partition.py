@@ -16,6 +16,23 @@ from rre.cube_and_conquer import (
     verify_cube_partition,
 )
 
+def _read_proc_memory_kib(pid: int) -> dict[str, int] | None:
+    """Return Linux process memory counters in KiB, or None when unavailable."""
+    status_path = Path(f"/proc/{pid}/status")
+    try:
+        content = status_path.read_text(encoding="ascii")
+    except (FileNotFoundError, PermissionError, OSError):
+        return None
+    values: dict[str, int] = {}
+    for line in content.splitlines():
+        key, separator, rest = line.partition(":")
+        if separator and key in {"VmRSS", "VmSize", "VmHWM"}:
+            fields = rest.split()
+            if fields and fields[0].isdigit():
+                values[key] = int(fields[0])
+    return values
+
+
 MARCH_CU_COMMIT = "705b60c6491ef2b61988b3ce6ac674be1b90571d"
 
 
@@ -41,37 +58,47 @@ def main() -> None:
 
     started = time.monotonic()
     timed_out = False
-    try:
+    peak_rss_kib = 0
+    peak_vms_kib = 0
+    memory_samples = 0
+
+    def _unlimited_stack() -> None:
         import resource
 
-        def _unlimited_stack() -> None:
-            resource.setrlimit(resource.RLIMIT_STACK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
+        resource.setrlimit(resource.RLIMIT_STACK, (resource.RLIM_INFINITY, resource.RLIM_INFINITY))
 
-        process = subprocess.run(
+    # Stream solver output directly to disk. A verbose lookahead run must not
+    # accumulate unbounded stdout/stderr in the Python parent process.
+    with stdout_path.open("w", encoding="utf-8") as stdout_file, stderr_path.open(
+        "w", encoding="utf-8"
+    ) as stderr_file:
+        process = subprocess.Popen(
             [str(args.march_cu), str(args.parent_cnf), "-o", str(partition_path)],
-            check=False,
-            capture_output=True,
+            stdout=stdout_file,
+            stderr=stderr_file,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=args.timeout_seconds,
             preexec_fn=_unlimited_stack,
+            start_new_session=True,
         )
-        return_code: int | None = process.returncode
-        stdout, stderr = process.stdout or "", process.stderr or ""
-    except subprocess.TimeoutExpired as exc:
-        timed_out = True
-        return_code = None
-        stdout = (
-            exc.stdout.decode("utf-8", errors="replace")
-            if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-        )
-        stderr = (
-            exc.stderr.decode("utf-8", errors="replace")
-            if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-        )
-    stdout_path.write_text(stdout, encoding="utf-8")
-    stderr_path.write_text(stderr, encoding="utf-8")
+        while process.poll() is None:
+            metrics = _read_proc_memory_kib(process.pid)
+            if metrics is not None:
+                peak_rss_kib = max(peak_rss_kib, metrics.get("VmRSS", 0))
+                peak_vms_kib = max(peak_vms_kib, metrics.get("VmSize", 0))
+                memory_samples += 1
+            if time.monotonic() - started >= args.timeout_seconds:
+                timed_out = True
+                process.kill()
+                break
+            time.sleep(5)
+        return_code: int | None = process.wait()
+        if timed_out:
+            return_code = None
+
+    stdout = stdout_path.read_text(encoding="utf-8", errors="replace")
+    stderr = stderr_path.read_text(encoding="utf-8", errors="replace")
 
     result: dict[str, Any] = {
         "schema": "rre.k43-march-cu-partition-audit/v1",
@@ -84,6 +111,9 @@ def main() -> None:
         "march_cu_binary_sha256": sha256_file(args.march_cu),
         "march_cu_return_code": return_code,
         "march_cu_timed_out": timed_out,
+        "march_cu_peak_observed_rss_kib": peak_rss_kib,
+        "march_cu_peak_observed_vms_kib": peak_vms_kib,
+        "march_cu_memory_samples": memory_samples,
         "march_cu_elapsed_seconds": round(time.monotonic() - started, 3),
         "march_stdout_sha256": sha256_file(stdout_path),
         "march_stderr_sha256": sha256_file(stderr_path),
