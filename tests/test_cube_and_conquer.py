@@ -213,3 +213,20 @@ def test_march_cu_lrat_campaign_rebuilds_children_and_requires_cake_acceptance(
     assert result["verified"] is True
     assert result["verified_cubes"] == 1
     assert result["partition"]["partition_kind"] == "variable-depth-disjoint-exhaustive"
+
+
+
+def test_read_proc_memory_kib_parses_rss_and_vms(tmp_path, monkeypatch):
+    from scripts.run_k43_march_cu_partition import _read_proc_memory_kib
+
+    proc = tmp_path / "123"
+    proc.mkdir()
+    (proc / "status").write_text(
+        "Name:\tmarch_cu\nVmPeak:\t999 kB\nVmSize:\t2048 kB\nVmRSS:\t512 kB\nVmHWM:\t640 kB\n",
+        encoding="ascii",
+    )
+    monkeypatch.setattr(
+        "scripts.run_k43_march_cu_partition.Path",
+        lambda value: proc / "status",
+    )
+    assert _read_proc_memory_kib(123) == {"VmSize": 2048, "VmRSS": 512, "VmHWM": 640}
