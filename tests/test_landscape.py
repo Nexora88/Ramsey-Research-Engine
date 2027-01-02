@@ -41,3 +41,25 @@ def test_shared_start_campaign_archives_all_move_families_and_hashes(tmp_path):
     assert all(item["runs"] == 1 for item in summary["families"].values())
     assert (tmp_path / "energy_landscape.json").is_file()
     assert (tmp_path / "energy_landscape.sha256").is_file()
+
+
+def test_cycle_move_proposals_are_sampled_from_real_alternating_cycles():
+    import random
+
+    from rre.landscape import _proposal
+
+    # The perimeter is an alternating red/blue 8-cycle; all non-perimeter
+    # edges are blue, so the sampler has many valid cycle choices.
+    graph = Graph.from_edges(8, [(0, 1), (2, 3), (4, 5), (6, 7)])
+    original_degrees = tuple(row.bit_count() for row in graph.adjacency)
+    for family in ("four-cycle", "kempe-cycle"):
+        proposals = [
+            _proposal(graph, family, random.Random(seed))
+            for seed in range(32)
+        ]
+        valid = [candidate for candidate in proposals if candidate is not None]
+        assert valid, f"{family} sampler produced no valid proposals"
+        assert all(
+            tuple(row.bit_count() for row in candidate.adjacency) == original_degrees
+            for candidate in valid
+        )

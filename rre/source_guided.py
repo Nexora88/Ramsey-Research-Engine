@@ -177,8 +177,10 @@ def run_source_guided_campaign(
     trials_log: list[dict[str, Any]] = []
     new_graphs: list[Graph] = []
     for trial in range(1, trials + 1):
+        source_index = (trial - 1) % len(source_graphs)
+        trial_source = source_graphs[source_index]
         perturbation_size = perturbation_sizes[(trial - 1) % len(perturbation_sizes)]
-        start_edges = {tuple(edge) for edge in source.edges()}
+        start_edges = {tuple(edge) for edge in trial_source.edges()}
         flipped = rng.sample(edge_pool, perturbation_size)
         for edge in flipped:
             if edge in start_edges:
@@ -242,7 +244,10 @@ def run_source_guided_campaign(
                 "classification": classification,
             })
         trials_log.append({
-            "trial": trial, "perturbation_size": perturbation_size,
+            "trial": trial,
+            "source_index": source_index,
+            "source_sha256": trial_source.digest(),
+            "perturbation_size": perturbation_size,
             "flipped_edges": [list(edge) for edge in flipped],
             "start_native_energy": start_energy_native,
             "start_python_energy": start_energy_python,
@@ -267,6 +272,12 @@ def run_source_guided_campaign(
         "control_stages": len(control_records),
         "control_orders": [record["order"] for record in control_records],
         "trials": trials, "perturbation_sizes": list(perturbation_sizes),
+        "source_start_schedule": [
+            {"trial": index + 1, "source_index": index % len(source_graphs),
+             "source_sha256": source_graphs[index % len(source_graphs)].digest(),
+             "perturbation_size": perturbation_sizes[index % len(perturbation_sizes)]}
+            for index in range(trials)
+        ],
         "annealing_iterations": annealing_iterations, "cycles_per_trial": cycles_per_trial,
         "new_k42_isomorphism_classes": len(new_graphs),
         "candidate_file": candidate_path.name, "control_file": "induced_control.json",

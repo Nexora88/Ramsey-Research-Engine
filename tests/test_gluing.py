@@ -64,3 +64,17 @@ def test_pointed_overlap_audit_rejects_colour_mismatch():
     audit = audit_pointed_overlap(left, right, 2)
     assert not audit["all_labelled_pointed_records_match"]
     assert not audit["coverage_complete_on_labelled_overlap"]
+
+
+def test_edge_gluing_assignment_audit_counts_valid_and_rejected_masks():
+    from rre.gluing import audit_edge_gluing_space
+
+    left = Graph.from_edges(4, combinations(range(4), 2))
+    right = Graph.from_edges(4, combinations(range(4), 2))
+    report = audit_edge_gluing_space(left, right, 3)
+    assert report["total_assignments"] == 2
+    assert report["assignments_evaluated"] == 2
+    assert report["valid_k5_free_gluings"] == 1
+    assert report["rejected_assignments"] == 1
+    assert report["coverage_complete"] is True
+    assert len(report["assignment_transcript_sha256"]) == 64

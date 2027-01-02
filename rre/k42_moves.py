@@ -255,3 +255,105 @@ def run_k42_kempe_discovery(
         json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     return summary
+
+
+def enumerate_alternating_cycles(
+    graph: Graph,
+    length: int,
+) -> tuple[tuple[tuple[int, ...], ...], dict[str, Any]]:
+    """Exhaustively enumerate unique simple alternating cycles of one even length.
+
+    Candidate extensions are generated from colour-specific adjacency bitsets,
+    rather than scanning every vertex at every DFS node. This preserves the
+    exact exhaustive search while avoiding repeated O(n) Python-level scans.
+    """
+    if type(length) is not int or length < 4 or length > graph.n or length % 2:
+        raise ValueError("length must be even and in [4, graph.n]")
+
+    cycles: list[tuple[int, ...]] = []
+    visited_branches = 0
+    completed_simple_cycles = 0
+    pruned_nonminimal = 0
+    all_vertices = (1 << graph.n) - 1
+    red_masks = tuple(graph.adjacency)
+    blue_masks = tuple(all_vertices ^ mask for mask in red_masks)
+
+    for start in range(graph.n):
+        path = [start]
+        used = 1 << start
+        greater_than_start = all_vertices ^ ((1 << (start + 1)) - 1)
+
+        def dfs(
+            previous_colour: bool,
+            used_mask: int,
+            *,
+            start_vertex: int = start,
+            path_vertices: list[int] = path,
+            allowed_vertices: int = greater_than_start,
+        ) -> None:
+            nonlocal visited_branches, completed_simple_cycles, pruned_nonminimal
+            current = path_vertices[-1]
+            if len(path_vertices) == length:
+                completed_simple_cycles += 1
+                if path_vertices[1] >= path_vertices[-1]:
+                    pruned_nonminimal += 1
+                    return
+                closing_colour = bool(red_masks[current] & (1 << start_vertex))
+                if closing_colour == previous_colour:
+                    return
+                first_colour = bool(
+                    red_masks[start_vertex] & (1 << path_vertices[1])
+                )
+                if first_colour != previous_colour:
+                    return
+                cycles.append(tuple(path_vertices))
+                return
+
+            # The next edge must have the opposite colour to the previous edge.
+            colour_mask = blue_masks[current] if previous_colour else red_masks[current]
+            candidates = colour_mask & allowed_vertices & ~used_mask
+            while candidates:
+                bit = candidates & -candidates
+                candidates ^= bit
+                nxt = bit.bit_length() - 1
+                visited_branches += 1
+                path_vertices.append(nxt)
+                dfs(
+                    not previous_colour,
+                    used_mask | bit,
+                    start_vertex=start_vertex,
+                    path_vertices=path_vertices,
+                    allowed_vertices=allowed_vertices,
+                )
+                path_vertices.pop()
+
+        # The first edge is unrestricted; each later edge alternates by bitset.
+        candidates = greater_than_start
+        while candidates:
+            bit = candidates & -candidates
+            candidates ^= bit
+            second = bit.bit_length() - 1
+            visited_branches += 1
+            path.append(second)
+            first_colour = bool(red_masks[start] & bit)
+            dfs(first_colour, used | bit)
+            path.pop()
+
+    report = {
+        "schema": "rre.alternating-cycle-enumeration/v1",
+        "graph_order": graph.n,
+        "cycle_length": length,
+        "visited_dfs_branches": visited_branches,
+        "completed_simple_paths_with_closure": completed_simple_cycles,
+        "noncanonical_orientation_pruned": pruned_nonminimal,
+        "alternating_cycles": len(cycles),
+        "exhaustive": True,
+        "deduplication": "minimum vertex fixed as start; second vertex < last vertex",
+        "pruning": [
+            "vertices below the fixed minimum start are excluded",
+            "repeated vertices are excluded by a bitset",
+            "opposite-colour adjacency bitsets generate only legal next vertices",
+            "reverse orientation is excluded at closure",
+        ],
+    }
+    return tuple(cycles), report

@@ -15,7 +15,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--catalog", type=Path, default=Path("data/mckay_r55_42some.graph6"))
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--trials", type=int, default=8)
+    parser.add_argument("--trials", type=int, default=32)
     parser.add_argument("--seed", type=int, default=20261225)
     parser.add_argument("--annealing-iterations", type=int, default=100_000)
     parser.add_argument("--cycles-per-trial", type=int, default=16)

@@ -138,10 +138,10 @@ jobs:
           python scripts/run_k42_energy_landscape.py \
             --catalog data/mckay_r55_42some.graph6 \
             --output-dir artifacts/k42-energy-landscape \
-            --starts 4 \
-            --proposals-per-start 100 \
-            --local-probe-trials 24 \
-            --escape-steps 64 \
+            --starts 12 \
+            --proposals-per-start 250 \
+            --local-probe-trials 64 \
+            --escape-steps 128 \
             --seed 20261226
       - name: Upload energy distributions and manifest
         if: always()

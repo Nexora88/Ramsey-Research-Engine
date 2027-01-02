@@ -1,0 +1,107 @@
+name: K43 full-CNF March_cu exhaustive partition
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "rre/cube_and_conquer.py"
+      - "scripts/run_k43_march_cu_partition.py"
+      - "scripts/patch_march_cu_realloc.py"
+      - "scripts/run_k43_dual_cube_solvers.py"
+      - ".github/workflows/k43-cube-partition.yml"
+  workflow_dispatch:
+    inputs:
+      timeout_seconds:
+        description: March_cu wall-clock budget
+        required: true
+        default: "18000"
+        type: string
+      solver_timeout_seconds:
+        description: Per-solver timeout for each cube
+        required: true
+        default: "1800"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: rre-k43-cube-partition
+  cancel-in-progress: false
+
+jobs:
+  march-cu-partition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install RRE and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,solvers]"
+      - name: Download the exact 43-order parent CNF archive
+        uses: actions/download-artifact@v4
+        with:
+          name: rre-k43-hitting-set-repair-52137406686
+          run-id: 52137406686
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: runs/k43-parent
+      - name: Build pinned March_cu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git gdb
+          git clone https://github.com/marijnheule/CnC.git third_party/CnC
+          git -C third_party/CnC checkout 705b60c6491ef2b61988b3ce6ac674be1b90571d
+          python scripts/patch_march_cu_realloc.py third_party/CnC/march_cu/microsat.c
+          rm -f third_party/CnC/march_cu/*.o third_party/CnC/march_cu/march_cu
+          make -C third_party/CnC/march_cu CC='gcc -std=gnu17' CFLAGS='-O1 -g3 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-strict-aliasing -Wall -DNDEBUG -fcommon' -j2
+          sha256sum third_party/CnC/march_cu/march_cu
+      - name: Run pinned March_cu and verify exact partition coverage
+        env:
+          ASAN_OPTIONS: detect_leaks=0:abort_on_error=1:print_stacktrace=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: |
+          python scripts/run_k43_march_cu_partition.py \
+            --parent-cnf runs/k43-parent/parent/n43/run-001/sat/r55-43.cnf \
+            --march-cu third_party/CnC/march_cu/march_cu \
+            --output-dir artifacts/k43-march-cu-partition \
+            --timeout-seconds "${{ inputs.timeout_seconds || '18000' }}"
+      - name: Build pinned CaDiCaL and Kissat
+        if: success()
+        run: |
+          git clone https://github.com/arminbiere/cadical.git third_party/cadical
+          git -C third_party/cadical checkout e4d9bd93af444c6575a908a24da2c4130cb2a1c7
+          (cd third_party/cadical && ./configure && make -j2)
+          git clone https://github.com/arminbiere/kissat.git third_party/kissat
+          git -C third_party/kissat checkout 8af8e56f174b778aef3aa45af9f739b2a5f492c2
+          (cd third_party/kissat && ./configure && make -j2)
+          ./third_party/cadical/build/cadical --version
+          ./third_party/kissat/build/kissat --version
+          sha256sum third_party/cadical/build/cadical third_party/kissat/build/kissat
+      - name: Solve every exhaustive cube independently with CaDiCaL and Kissat
+        if: success()
+        env:
+          PYTHONPATH: .
+        run: |
+          python scripts/run_k43_dual_cube_solvers.py \
+            --parent-cnf runs/k43-parent/parent/n43/run-001/sat/r55-43.cnf \
+            --partition artifacts/k43-march-cu-partition/march-cubes.icnf \
+            --cadical third_party/cadical/build/cadical \
+            --kissat third_party/kissat/build/kissat \
+            --output-dir artifacts/k43-dual-cube-solvers \
+            --timeout-seconds "${{ inputs.solver_timeout_seconds || '1800' }}"
+      - name: Upload raw partition, dual-solver results, logs and hashes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rre-k43-march-cu-partition-${{ github.run_id }}
+          path: |
+            artifacts/k43-march-cu-partition/
+            artifacts/k43-dual-cube-solvers/
+          if-no-files-found: warn
+          retention-days: 90

@@ -3,6 +3,14 @@
 **Researcher:** Ahmet Eymen Bakraç  
 **Last recorded status:** 2026-12-13 (UTC)
 
+## Current validation update — 2026-12-28
+
+The latest full-CNF March_cu attempt did **not** produce a partition. AddressSanitizer identified a heap-use-after-free in the pinned upstream `microsat.c`: `getMemory()` can move the clause database with `realloc()` while solver arrays and watch-list pointers still refer to the old allocation; the subsequent `addWatch()` read then accesses freed memory. This is an infrastructure defect in the pinned March_cu implementation, not a SAT/UNSAT result.
+
+RRE now carries an exact-match, fail-closed patch script that rebases all database-relative solver pointers when the allocation moves. The patch and the rebuilt full-CNF workflow are awaiting fresh CI validation. Until that run passes, the K43 partition is **FAILED VALIDATION / OPEN**, no cubes have been independently dual-solved, and no global K43 conclusion follows.
+
+The repository is enabled in Zenodo's GitHub integration (confirmed by the account owner's settings screenshot). No GitHub Release or version-specific Zenodo DOI has yet been verified. The first archival release remains gated on reviewed source, passing CI, and an evidence package with verified hashes and proof scope.
+
 ## Mathematical status
 RRE has not solved R(5,5). The project baseline is 43 ≤ R(5,5) ≤ 46. No verified K43 witness is recorded in the evidence summarized here. No new global upper-bound proof is recorded here.
 
