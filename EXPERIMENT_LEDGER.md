@@ -24,13 +24,6 @@ A cache hit points to the original immutable record and artifact. It is not a ne
 | PR #84 K43 jobs | Runs 49093263927, 49093263905, 49093263874 | Research campaign and repair workflows | Pending at last inspection | No conclusions until terminal status and artifact review |
 | K42 oriented inventory | Run 49093263896; artifact 16667880564 | 328 supplied graphs + their colour complements | 656 oriented records; all source/complement records passed round-trip and independent/RRE verification | 656 is not 656 independent isomorphism classes; catalogue remains incomplete/unknown |
 
-## Latest 2026-12-28 records
-
-
-| K42 single-vertex-cut switch discovery | [Run 52369659326](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659326); artifact 18079843820; commit `830b30ae3958076587ea4ef01fcd3c282187794a` | All 328 supplied order-42 records and every one-vertex cut toggle (13,776 attempts) | 13,776 rejected by exact K5 verifier; 0 valid candidates; 0 new representatives; 0 duplicates | The tested switch family yielded no valid candidate. This does not establish catalogue completeness, rule out other transformations, or alter the known Ramsey interval. ZIP SHA-256: `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf`; manifest SHA-256: `81aa4b7764cb7173a195590e4e1f85c463066e1924a7739e67d30355cb3cf697`. |
-| K43 full-CNF March_cu partition retry | [Run 52369659273](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659273) | Exact 903-variable / 1,925,196-clause parent CNF; pinned March_cu with ASAN/UBSAN and RRE pointer-rebasing patch | In progress at 2026-12-28 19:35 UTC; no partition or child-solver result accepted yet | Not evidence of SAT or UNSAT. Do not claim full coverage until the partition verifier passes and every cube has two independent terminal solver outcomes. |
-| External DRAT-trim smoke check | [Run 52369659344](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659344) | 10-variable / 12-clause forced-red K5 toy CNF | Internal checker and DRAT-trim accepted the one-line proof; 6 targeted tests passed; Ruff failed on two lint findings | Only a tiny proof-pipeline smoke test. Not K43 evidence. Ruff findings were corrected in later commits; re-run pending. |
-
 ## Archived K43–K45 artifacts
 Run 48963988170 recorded:
 | Order | Artifact ID | Bytes | Status |
@@ -109,9 +102,17 @@ The six proof-checked K43 repair neighbourhoods from run 49083514905 are closed 
 **Workflow hygiene:** Broad PR triggers caused unintended K43 reruns. Once the current runs finish, add path filters or manual dispatch to prevent documentation/Ge-audit commits from re-running closed hitting-set neighbourhoods.
 
 
-## Current audit snapshot — 2026-12-27
+## Latest archived experiments
 
-| Experiment | Run / artifacts | Observed result | Interpretation |
-|---|---|---|---|
-| R(5,5) orders 43–46 | Run [52083753908](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52083753908); artifacts 17971960109 (43), 17971233995 (44), 17977088639 (45), 17976688817 (46) | All four jobs completed and uploaded archives. Each final summary reports DFS/SAT/SMT/cvc5/native DFS = UNKNOWN; no DRUP/Alethe proof or verified witness. | Completed workload, mathematically inconclusive. GitHub ZIP digests are recorded in `research/R55_ORDER43_46_CAMPAIGN_52083753908.md`; internal manifests and ZIP hashes still require independent audit before publication. |
-| PR #106 current head | Commit `7db4c6a4759228287f20e90a06c56f316c63fca9`; runs 52134386431, 52134386499, 52134386396, 52134386482, 52134386349 | CI, solver integration, external proof checker, switch discovery, and extension pilot succeeded. Structural coverage and two K43 repair workflows were pending without jobs at the latest poll. | Do not merge or infer campaign completion until queued workflows actually start, reach terminal state, and their artifacts/logs are audited. |
+| K42 one-vertex-cut switch discovery | [Run 52369659326](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659326); artifact `18079843820` | 328 supplied order-42 records; 13,776 single-vertex-cut switch attempts | 13,776 rejected by exact K5 verifier; 0 valid candidates; 0 new canonical representatives; 0 duplicates | Negative result for this tested transformation family only; does not establish catalogue completeness or rule out other transformations. ZIP SHA-256: `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf`; manifest SHA-256: `81aa4b7764cb7173a195590e4e1f85c463066e1924a7739e67d30355cb3cf697`. |
+
+## Latest 2026-12-28 records
+
+
+| K42 single-vertex-cut switch discovery | [Run 52369659326](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659326); artifact 18079843820; commit `830b30ae3958076587ea4ef01fcd3c282187794a` | All 328 supplied order-42 records and every one-vertex cut toggle (13,776 attempts) | 13,776 rejected by exact K5 verifier; 0 valid candidates; 0 new representatives; 0 duplicates | The tested switch family yielded no valid candidate. This does not establish catalogue completeness, rule out other transformations, or alter the known Ramsey interval. ZIP SHA-256: `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf`; manifest SHA-256: `81aa4b7764cb7173a195590e4e1f85c463066e1924a7739e67d30355cb3cf697`. |
+| K43 full-CNF March_cu partition retry | [Run 52369659273](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659273) | Exact 903-variable / 1,925,196-clause parent CNF; pinned March_cu with ASAN/UBSAN and RRE pointer-rebasing patch | Timed out after the 18,000-second budget; no complete partition or child-solver result was accepted | Not evidence of SAT or UNSAT. Do not claim full coverage until the partition verifier passes and every cube has two independent terminal solver outcomes. |
+| External DRAT-trim smoke check (historical) | [Run 52369659344](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659344) | 10-variable / 12-clause forced-red K5 toy CNF | Internal checker and DRAT-trim accepted the one-line proof; 6 targeted tests passed; Ruff failed on two lint findings | Only a tiny proof-pipeline smoke test. Not K43 evidence. Ruff findings were corrected in later commits; re-run pending. |
+
+## K43 March_cu diagnostic update — 2027-01-02
+
+The full 903-variable / 1,925,196-clause parent-CNF run reached its 18,000-second wall-clock limit without producing a verified complete partition. Instrumentation records process memory (VmSize, VmRSS, VmHWM) and redirects solver output to files; the available evidence does not establish an out-of-memory failure. The timeout is therefore recorded as inconclusive. The next experiment must compare branching/lookahead and cube-splitting configurations on the same hashed parent CNF, with per-cube depth, size, elapsed time, peak RSS, and partition-coverage checks. No K43 nonexistence claim follows.
