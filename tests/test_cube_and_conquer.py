@@ -215,7 +215,6 @@ def test_march_cu_lrat_campaign_rebuilds_children_and_requires_cake_acceptance(
     assert result["partition"]["partition_kind"] == "variable-depth-disjoint-exhaustive"
 
 
-
 def test_read_proc_memory_kib_parses_rss_and_vms(tmp_path, monkeypatch):
     from scripts.run_k43_march_cu_partition import _read_proc_memory_kib
 
