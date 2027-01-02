@@ -61,6 +61,7 @@ def main() -> None:
     timed_out = False
     peak_rss_kib = 0
     peak_vms_kib = 0
+    peak_hwm_kib = 0
     memory_samples = 0
 
     def _unlimited_stack() -> None:
@@ -88,6 +89,7 @@ def main() -> None:
             if metrics is not None:
                 peak_rss_kib = max(peak_rss_kib, metrics.get("VmRSS", 0))
                 peak_vms_kib = max(peak_vms_kib, metrics.get("VmSize", 0))
+                peak_hwm_kib = max(peak_hwm_kib, metrics.get("VmHWM", 0))
                 memory_samples += 1
             if time.monotonic() - started >= args.timeout_seconds:
                 timed_out = True
@@ -114,6 +116,7 @@ def main() -> None:
         "march_cu_timed_out": timed_out,
         "march_cu_peak_observed_rss_kib": peak_rss_kib,
         "march_cu_peak_observed_vms_kib": peak_vms_kib,
+        "march_cu_peak_observed_hwm_kib": peak_hwm_kib,
         "march_cu_memory_samples": memory_samples,
         "march_cu_elapsed_seconds": round(time.monotonic() - started, 3),
         "march_stdout_sha256": sha256_file(stdout_path),
