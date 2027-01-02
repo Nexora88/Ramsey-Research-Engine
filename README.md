@@ -55,7 +55,6 @@ Every published result must identify its source revision, inputs, formula and ar
 - Optional C++20 native search with Python/native parity checks.
 - External DRAT proof-checking integration for supported proof formats.
 - SHA-256 manifests and content-addressed experiment archives.
-- Content-addressed candidate graph6 archives with independent K5 revalidation and a read-only importer for inside-out SQLite frontiers.
 
 ## Selected documented evidence
 
