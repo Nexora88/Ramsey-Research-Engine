@@ -16,6 +16,7 @@ from rre.cube_and_conquer import (
     verify_cube_partition,
 )
 
+
 def _read_proc_memory_kib(pid: int) -> dict[str, int] | None:
     """Return Linux process memory counters in KiB, or None when unavailable."""
     status_path = Path(f"/proc/{pid}/status")
