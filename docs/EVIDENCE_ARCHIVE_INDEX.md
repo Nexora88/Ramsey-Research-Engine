@@ -1,13 +1,13 @@
 # RRE research evidence archive index
 
-**Snapshot date:** 2026-12-28 (includes the latest verified K42 switch-discovery artifact; verify retention at release time)  
+**Snapshot date:** 2026-12-29 (includes the verified K42 switch-family artifact; verify retention at release time)  
 **Repository:** https://github.com/Nexora88/Ramsey-Research-Engine  
 **Scientific status:** the known interval remains \(43 \le R(5,5) \le 46\). None of the benchmark artifacts below establishes a new Ramsey-number bound.
 
 ## Verified evidence packages
 
 | Package | Workflow / source | Artifact ID | SHA-256 | Current retention |
-| K42 single-vertex-cut switch discovery | [Run 52369659326](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659326), commit `830b30ae3958076587ea4ef01fcd3c282187794a` | 18079843820 | `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf` | 2027-03-28 |
+| K42 one-vertex-cut switch family | [Run 52369659326](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659326) | 18079843820 | `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf` | Verify actual retention in GitHub before release |
 |---|---|---:|---|---|
 | 328 McKay fixed-core extensions | [Run 47616472533](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/47616472533), commit `6ae61ab467662b37257986db81027dbe6d084ae9` | 15973308634 | `b10d8a2b170c4e0247a92002d1be7bb059e1a0153f5417a2ad10d7c1549c5943` | 2027-01-05 |
 | K43 five-engine research campaign | [Run 47636792582](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/47636792582), RRE revision `f35a9fe07b8c631e956c21898ae0253fc83bff09` | 15991257985 | `e8556dfdec3f918c8897fde8713ee6b178fb344e16eeb9cbbda60c7519057b96` | 2027-01-05 |
@@ -17,16 +17,6 @@
 | C++20 DFS orders 45–46 | [Run 47567562119](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/47567562119), commit `d481d8b8c2a4d09f21a8ecf51b291918ebc49102` | 15952856440 | `7b23d0177fe2629b98fbb04dd86de3139700c874c26fe12f06a742664500355b` | 2027-01-04 |
 
 The ZIP digests above were recomputed after downloading the artifacts and matched the digests returned by GitHub's artifact API.
-
-## Latest 2026-12-28 package verification
-
-### K42 single-vertex-cut switch discovery
-
-The run tested every one-vertex cut toggle for all 328 supplied order-42 catalogue records: 13,776 candidate attempts. The exact K5 verifier rejected all 13,776; there were zero valid candidates, zero new representatives, and zero duplicates. The artifact ZIP digest is `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf`; the run manifest SHA-256 is `81aa4b7764cb7173a195590e4e1f85c463066e1924a7739e67d30355cb3cf697`. This is a negative result for the tested switch family only; it does not establish catalogue completeness or exclude other transformations.
-
-### K43 full-CNF March_cu retry
-
-Run [52369659273](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659273) is the ASAN/UBSAN retry against the exact 903-variable, 1,925,196-clause parent CNF, with the RRE pointer-rebasing patch. At the last recorded inspection it was still running and had not produced an accepted exhaustive partition. No dual-solver cube results or global K43 conclusion are recorded.
 
 ## Package-specific verification
 
@@ -84,6 +74,10 @@ The merged [PR #96 evidence ledger](../EVIDENCE_PR96_2026-12-22.md) is the autho
 - [ ] Confirm Zenodo integration and DOI resolution; until then, no DOI is claimed.
 
 
+### K42 one-vertex-cut switch family — 29 December 2026
+
+Run [52369659326](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52369659326) tested 13,776 single-vertex-cut switch attempts across 328 supplied order-42 records. The exact K5 verifier rejected all 13,776; there were zero valid candidates, zero new canonical representatives, and zero duplicates. Artifact ID: `18079843820`. ZIP SHA-256: `9faf00c0b312e50f5e8162cca7cb27ecc1337a67df1d1ec6f8d49f0e62cfe7bf`. Manifest SHA-256: `81aa4b7764cb7173a195590e4e1f85c463066e1924a7739e67d30355cb3cf697`. This is a negative result for the tested switch family only; it does not establish catalogue completeness or exclude other transformations. Verify artifact availability and retention again before preparing a permanent release.
+
 ## R(5,5) order 43–46 campaign — 2026-12-27
 
 Run [52083753908](https://github.com/Nexora88/Ramsey-Research-Engine/actions/runs/52083753908) completed all four order-specific jobs and uploaded artifacts for orders 43–46. The final job summaries report DFS, SAT, SMT, cvc5, and native DFS as UNKNOWN for every order; no DRUP/Alethe proof or verified witness was emitted. This is a completed-but-inconclusive experiment, not a new Ramsey bound. GitHub-reported ZIP digests, artifact IDs, retention dates, and audit checklist are recorded in [the campaign report](../research/R55_ORDER43_46_CAMPAIGN_52083753908.md). The ZIPs and embedded manifests still require independent download and verification before permanent publication.
@@ -118,3 +112,7 @@ The new-head exact K43 repair https://github.com/Nexora88/Ramsey-Research-Engine
 Important budget clarification for the earlier 12-candidate repair: the campaign allowed eight repair attempts total. The first eight candidates used that allowance; the last four (circulant-sa-01, circulant-sa-07, circulant-sa-05, circulant-sa-04) were skipped (repair_skipped=true), not solver-UNSAT. The six verified UNSAT results remain limited to their individual candidate-specific neighbourhoods.
 
 These results do not change 43 ≤ R(5,5) ≤ 46 and do not establish unrestricted K43 impossibility. Actions artifacts are temporary; permanent release/DOI publication remains outstanding.
+
+## K43 March_cu diagnostic update — 2027-01-02
+
+The exact parent CNF has 903 variables and 1,925,196 clauses (SHA-256 `4b931bc6fc5d50900b9f6920375dec5281ef23c2ff44199854ef1836288c296c`). The full March_cu attempt exhausted an 18,000-second wall-clock budget and did not produce a complete, independently verified partition. Memory telemetry was added, but the observed data do not demonstrate an OOM event. The run is inconclusive; a full dual-solver cube campaign cannot start until the partition is complete and its coverage verifier passes. Follow-up runs should vary split heuristics/lookahead and record cube-count/depth distributions, per-cube runtime, peak RSS, and solver progress under fixed resource budgets.
